@@ -7,6 +7,7 @@ import Car from "./Car";
 import Track from "./Track";
 import BoostPads from "./BoostPads";
 import Environment from "./Environment";
+import AiBots from "./AiBots";
 import type { HudState } from "./Car";
 
 const KEY_MAP = [
@@ -54,6 +55,7 @@ export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameScene
             onBoost={handleBoost}
             carPosition={carPositionRef}
           />
+          <AiBots />
           <Car
             isRacing={isRacing}
             onHudUpdate={onHudUpdate}
