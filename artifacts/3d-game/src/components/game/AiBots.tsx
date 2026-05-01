@@ -12,6 +12,9 @@ const BOT_CONFIGS = [
 const LOOKAHEAD = 4;
 const WAYPOINT_THRESHOLD = 3.5;
 
+// Pre-allocated to avoid per-frame GC pressure
+const _toTarget = new THREE.Vector3();
+
 interface BotConfig {
   startSegment: number;
   speed: number;
@@ -42,10 +45,10 @@ function AiBot({ config }: { config: BotConfig }) {
     const targetSeg = (segRef.current + LOOKAHEAD) % TRACK_SEGMENTS;
     const target = pts[targetSeg];
 
-    const toTarget = new THREE.Vector3(target.x - pos.x, 0, target.z - pos.z);
-    if (toTarget.lengthSq() > 0.0001) {
-      toTarget.normalize();
-      dir.lerp(toTarget, Math.min(1, 5 * dt));
+    _toTarget.set(target.x - pos.x, 0, target.z - pos.z);
+    if (_toTarget.lengthSq() > 0.0001) {
+      _toTarget.normalize();
+      dir.lerp(_toTarget, Math.min(1, 5 * dt));
       dir.normalize();
     }
 

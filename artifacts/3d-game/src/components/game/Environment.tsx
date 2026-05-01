@@ -103,13 +103,6 @@ function CityScape() {
               opacity={0.04}
             />
           </mesh>
-          {/* Rooftop beacon */}
-          <pointLight
-            position={[0, b.h + 1, 0]}
-            intensity={0.3}
-            distance={20}
-            color={i % 2 === 0 ? "#00ffff" : "#ff00ff"}
-          />
         </group>
       ))}
     </>

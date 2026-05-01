@@ -18,6 +18,12 @@ import {
   TRACK_WIDTH,
 } from "@/lib/trackData";
 
+// Pre-allocated vectors — reused every frame to avoid GC pressure
+const _yAxis = new THREE.Vector3(0, 1, 0);
+const _camOffset = new THREE.Vector3();
+const _camTargetPos = new THREE.Vector3();
+const _lookAt = new THREE.Vector3();
+
 export enum Controls {
   forward = "forward",
   back = "back",
@@ -133,16 +139,10 @@ export default function Car({
       const turnFactor = Math.min(1, Math.abs(speed.current) / 10);
       const actualTurnSpeed = CAR_TURN_SPEED * turnFactor;
       if (controls.left) {
-        direction.current.applyAxisAngle(
-          new THREE.Vector3(0, 1, 0),
-          actualTurnSpeed * dt * Math.sign(speed.current)
-        );
+        direction.current.applyAxisAngle(_yAxis, actualTurnSpeed * dt * Math.sign(speed.current));
       }
       if (controls.right) {
-        direction.current.applyAxisAngle(
-          new THREE.Vector3(0, 1, 0),
-          -actualTurnSpeed * dt * Math.sign(speed.current)
-        );
+        direction.current.applyAxisAngle(_yAxis, -actualTurnSpeed * dt * Math.sign(speed.current));
       }
     }
     direction.current.normalize();
@@ -242,13 +242,14 @@ export default function Car({
   function updateCamera(state: any, delta: number) {
     if (!carRef.current) return;
 
-    const offset = new THREE.Vector3(0, 7, -16);
-    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), carRef.current.rotation.y);
-    const targetPos = carRef.current.position.clone().add(offset);
+    _camOffset.set(0, 7, -16);
+    _camOffset.applyAxisAngle(_yAxis, carRef.current.rotation.y);
+    _camTargetPos.copy(carRef.current.position).add(_camOffset);
 
-    state.camera.position.lerp(targetPos, delta * 8);
-    const lookTarget = carRef.current.position.clone().add(new THREE.Vector3(0, 1, 0));
-    state.camera.lookAt(lookTarget);
+    state.camera.position.lerp(_camTargetPos, delta * 8);
+    _lookAt.copy(carRef.current.position);
+    _lookAt.y += 1;
+    state.camera.lookAt(_lookAt);
   }
 
   return (

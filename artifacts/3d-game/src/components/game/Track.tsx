@@ -55,8 +55,6 @@ export default function Track() {
       {/* Start/finish line */}
       <StartFinishLine />
 
-      {/* Track lighting */}
-      <TrackLights />
     </>
   );
 }
