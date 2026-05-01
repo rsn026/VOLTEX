@@ -135,13 +135,13 @@ export default function Car({
       if (controls.left) {
         direction.current.applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
-          -actualTurnSpeed * dt * Math.sign(speed.current)
+          actualTurnSpeed * dt * Math.sign(speed.current)
         );
       }
       if (controls.right) {
         direction.current.applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
-          actualTurnSpeed * dt * Math.sign(speed.current)
+          -actualTurnSpeed * dt * Math.sign(speed.current)
         );
       }
     }
