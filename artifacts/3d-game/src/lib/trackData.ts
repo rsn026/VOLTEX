@@ -74,6 +74,29 @@ export function findNearestSegment(position: THREE.Vector3): number {
   return nearest;
 }
 
+/** Fast local search — only scans ±40 segments around hint. Returns index, point coords and distance. */
+export function getNearestTrackInfo(
+  position: THREE.Vector3,
+  hint: number
+): { index: number; pointX: number; pointZ: number; dist: number } {
+  const pts = getSampledTrackPoints();
+  const n = pts.length;
+  let minDistSq = Infinity;
+  let nearest = hint;
+  for (let i = -40; i <= 40; i++) {
+    const idx = ((hint + i) % n + n) % n;
+    const dx = position.x - pts[idx].x;
+    const dz = position.z - pts[idx].z;
+    const dsq = dx * dx + dz * dz;
+    if (dsq < minDistSq) {
+      minDistSq = dsq;
+      nearest = idx;
+    }
+  }
+  const pt = pts[nearest];
+  return { index: nearest, pointX: pt.x, pointZ: pt.z, dist: Math.sqrt(minDistSq) };
+}
+
 export function getDistanceFromTrackCenter(position: THREE.Vector3): number {
   const pts = getSampledTrackPoints();
   let minDist = Infinity;
