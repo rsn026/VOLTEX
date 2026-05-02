@@ -13,666 +13,606 @@ interface MenuPageProps {
   balance: number;
 }
 
-const DIFFICULTY_COLOR: Record<string, string> = {
-  Easy: "#39ff14",
-  Medium: "#ffb300",
-  Hard: "#ff3c3c",
+/* ─── colour tokens ─────────────────────────────────────────────────────── */
+const C = {
+  bg:        "#08090b",
+  panel:     "#101215",
+  panelMid:  "#141619",
+  border:    "#22252d",
+  borderLit: "#30353f",
+  red:       "#d42214",
+  redHot:    "#ff3318",
+  blue:      "#1556e0",
+  blueHot:   "#2a72ff",
+  orange:    "#e06018",
+  silver:    "#8898a8",
+  chrome:    "#c0ccd8",
+  chromeBrt: "#dce8f4",
+  text:      "#c8d4dc",
+  textDim:   "#485058",
+  textMid:   "#707e8a",
+  carbon:    "#0d0f12",
 };
 
-const DIFFICULTY_GLOW: Record<string, string> = {
-  Easy: "#39ff1466",
-  Medium: "#ffb30066",
-  Hard: "#ff3c3c66",
+const DIFF_COLORS: Record<string, { fg: string; track: string }> = {
+  Easy:   { fg: "#22cc44", track: "#22cc44" },
+  Medium: { fg: "#e08818", track: "#e08818" },
+  Hard:   { fg: "#d42214", track: "#d42214" },
 };
 
-function CityTrackSVG() {
-  return (
-    <svg viewBox="0 0 200 120" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="citysky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#03030f" />
-          <stop offset="100%" stopColor="#0a0a2a" />
-        </linearGradient>
-        <linearGradient id="cityfloor" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#05051a" />
-          <stop offset="100%" stopColor="#010108" />
-        </linearGradient>
-        <filter id="glow1">
-          <feGaussianBlur stdDeviation="1.5" result="blur" />
-          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-      <rect width="200" height="120" fill="url(#citysky)" />
-      {/* Buildings */}
-      <rect x="0" y="55" width="18" height="65" fill="#0d0d20" />
-      <rect x="3" y="58" width="2" height="3" fill="#00ffff" opacity="0.9" />
-      <rect x="7" y="62" width="2" height="2" fill="#00ffff" opacity="0.6" />
-      <rect x="3" y="66" width="2" height="2" fill="#00ffff" opacity="0.7" />
-      <rect x="10" y="60" width="2" height="2" fill="#ff00aa" opacity="0.8" />
-      <rect x="10" y="64" width="2" height="2" fill="#ff00aa" opacity="0.6" />
-
-      <rect x="20" y="35" width="24" height="85" fill="#080818" />
-      <rect x="21" y="38" width="3" height="4" fill="#00ffff" opacity="0.8" />
-      <rect x="25" y="38" width="3" height="4" fill="#00ffff" opacity="0.6" />
-      <rect x="29" y="38" width="3" height="4" fill="#00ffff" opacity="0.8" />
-      <rect x="21" y="45" width="3" height="4" fill="#ff00aa" opacity="0.7" />
-      <rect x="25" y="45" width="3" height="4" fill="#ff00aa" opacity="0.5" />
-      <rect x="29" y="45" width="3" height="4" fill="#ff00aa" opacity="0.7" />
-      <rect x="21" y="52" width="3" height="4" fill="#00ffff" opacity="0.5" />
-      <rect x="29" y="52" width="3" height="4" fill="#00ffff" opacity="0.5" />
-      <rect x="20" y="36" width="24" height="1" fill="#00ffff" opacity="0.6" />
-
-      <rect x="50" y="20" width="30" height="100" fill="#05051a" />
-      <rect x="52" y="23" width="4" height="5" fill="#00ffff" opacity="0.9" />
-      <rect x="57" y="23" width="4" height="5" fill="#00ffff" opacity="0.7" />
-      <rect x="62" y="23" width="4" height="5" fill="#ff00aa" opacity="0.8" />
-      <rect x="67" y="23" width="4" height="5" fill="#00ffff" opacity="0.6" />
-      <rect x="52" y="31" width="4" height="5" fill="#00ffff" opacity="0.6" />
-      <rect x="57" y="31" width="4" height="5" fill="#ff00aa" opacity="0.8" />
-      <rect x="62" y="31" width="4" height="5" fill="#00ffff" opacity="0.7" />
-      <rect x="67" y="31" width="4" height="5" fill="#00ffff" opacity="0.5" />
-      <rect x="52" y="39" width="4" height="5" fill="#ff00aa" opacity="0.5" />
-      <rect x="57" y="39" width="4" height="5" fill="#00ffff" opacity="0.4" />
-      <rect x="50" y="21" width="30" height="1.5" fill="#00ffff" opacity="0.8" />
-      <rect x="50" y="21" width="1.5" height="100" fill="#00ffff" opacity="0.3" />
-
-      <rect x="90" y="40" width="22" height="80" fill="#07071e" />
-      <rect x="92" y="43" width="3" height="4" fill="#ff00aa" opacity="0.9" />
-      <rect x="96" y="43" width="3" height="4" fill="#ff00aa" opacity="0.7" />
-      <rect x="100" y="43" width="3" height="4" fill="#00ffff" opacity="0.8" />
-      <rect x="92" y="50" width="3" height="4" fill="#00ffff" opacity="0.6" />
-      <rect x="100" y="50" width="3" height="4" fill="#ff00aa" opacity="0.6" />
-
-      <rect x="118" y="30" width="28" height="90" fill="#08081c" />
-      <rect x="120" y="33" width="4" height="5" fill="#00ffff" opacity="0.9" />
-      <rect x="125" y="33" width="4" height="5" fill="#00ffff" opacity="0.6" />
-      <rect x="130" y="33" width="4" height="5" fill="#ff00aa" opacity="0.8" />
-      <rect x="120" y="41" width="4" height="5" fill="#ff00aa" opacity="0.7" />
-      <rect x="125" y="41" width="4" height="5" fill="#00ffff" opacity="0.8" />
-      <rect x="130" y="41" width="4" height="5" fill="#00ffff" opacity="0.5" />
-      <rect x="118" y="31" width="28" height="1.5" fill="#ff00aa" opacity="0.7" />
-
-      <rect x="152" y="50" width="20" height="70" fill="#06061a" />
-      <rect x="154" y="53" width="3" height="4" fill="#00ffff" opacity="0.8" />
-      <rect x="158" y="53" width="3" height="4" fill="#00ffff" opacity="0.6" />
-      <rect x="154" y="60" width="3" height="4" fill="#ff00aa" opacity="0.7" />
-      <rect x="158" y="60" width="3" height="4" fill="#00ffff" opacity="0.5" />
-
-      <rect x="178" y="45" width="22" height="75" fill="#070718" />
-      <rect x="180" y="48" width="3" height="4" fill="#ff00aa" opacity="0.9" />
-      <rect x="184" y="48" width="3" height="4" fill="#00ffff" opacity="0.7" />
-      <rect x="180" y="55" width="3" height="4" fill="#00ffff" opacity="0.6" />
-
-      {/* Ground / road reflection */}
-      <rect x="0" y="88" width="200" height="32" fill="url(#cityfloor)" />
-      <rect x="0" y="88" width="200" height="1" fill="#00ffff" opacity="0.15" />
-
-      {/* Track oval outline */}
-      <ellipse cx="100" cy="75" rx="80" ry="18" fill="none" stroke="#00ffff" strokeWidth="1.5" opacity="0.7" filter="url(#glow1)" />
-      <ellipse cx="100" cy="75" rx="72" ry="12" fill="none" stroke="#00ffff" strokeWidth="0.5" opacity="0.3" />
-
-      {/* Track glow pools */}
-      <ellipse cx="20" cy="75" rx="8" ry="4" fill="#00ffff" opacity="0.08" />
-      <ellipse cx="180" cy="75" rx="8" ry="4" fill="#ff00aa" opacity="0.08" />
-
-      {/* Car tiny dot on track */}
-      <rect x="96" y="57.5" width="8" height="4" rx="1" fill="#00ffff" opacity="0.9" filter="url(#glow1)" />
-
-      {/* Neon reflections on ground */}
-      <rect x="0" y="89" width="200" height="31" fill="url(#cityfloor)" opacity="0.5" />
-      <rect x="21" y="90" width="1.5" height="18" fill="#00ffff" opacity="0.07" />
-      <rect x="51" y="90" width="1.5" height="22" fill="#00ffff" opacity="0.1" />
-      <rect x="119" y="90" width="1.5" height="18" fill="#ff00aa" opacity="0.08" />
-    </svg>
-  );
-}
-
-function DesertTrackSVG() {
-  return (
-    <svg viewBox="0 0 200 120" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="desertsky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1a0500" />
-          <stop offset="40%" stopColor="#3d1200" />
-          <stop offset="100%" stopColor="#7a3000" />
-        </linearGradient>
-        <linearGradient id="desertground" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5c2800" />
-          <stop offset="100%" stopColor="#2a1000" />
-        </linearGradient>
-        <radialGradient id="sun" cx="50%" cy="38%" r="18%">
-          <stop offset="0%" stopColor="#ffcc00" stopOpacity="0.95" />
-          <stop offset="40%" stopColor="#ff7700" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#ff4400" stopOpacity="0" />
-        </radialGradient>
-        <filter id="glow2">
-          <feGaussianBlur stdDeviation="1.5" result="blur" />
-          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-      <rect width="200" height="120" fill="url(#desertsky)" />
-      {/* Sun halo */}
-      <circle cx="100" cy="46" r="34" fill="url(#sun)" />
-      <circle cx="100" cy="46" r="11" fill="#ffdd55" opacity="0.85" />
-      {/* Heat shimmer lines */}
-      <line x1="30" y1="68" x2="70" y2="67" stroke="#ff8800" strokeWidth="0.5" opacity="0.3" />
-      <line x1="110" y1="67" x2="160" y2="68" stroke="#ff8800" strokeWidth="0.5" opacity="0.3" />
-      {/* Dune layers */}
-      <path d="M0,78 C30,65 50,80 80,70 C110,60 130,78 160,68 C180,62 195,72 200,70 L200,120 L0,120 Z" fill="#3d1a00" />
-      <path d="M0,88 C25,80 55,92 90,84 C120,77 150,90 200,82 L200,120 L0,120 Z" fill="#2a1200" />
-      <path d="M0,98 C40,92 80,100 120,94 C155,89 180,98 200,95 L200,120 L0,120 Z" fill="url(#desertground)" />
-      {/* Distant mesas */}
-      <rect x="10" y="60" width="20" height="18" fill="#2a0e00" opacity="0.7" />
-      <rect x="168" y="55" width="22" height="22" fill="#2a0e00" opacity="0.6" />
-      <rect x="145" y="60" width="15" height="17" fill="#220c00" opacity="0.5" />
-      {/* Road through desert */}
-      <path d="M5,92 Q50,78 100,76 Q150,74 195,85" stroke="#c87000" strokeWidth="6" fill="none" opacity="0.7" />
-      <path d="M5,92 Q50,78 100,76 Q150,74 195,85" stroke="#ffb300" strokeWidth="2.5" fill="none" opacity="0.5" filter="url(#glow2)" />
-      {/* Road dashes */}
-      <path d="M30,86 Q35,83 40,82" stroke="#fff8" strokeWidth="1" fill="none" strokeDasharray="4,8" />
-      <path d="M70,80 Q80,78 90,77" stroke="#fff8" strokeWidth="1" fill="none" strokeDasharray="4,8" />
-      <path d="M120,76 Q135,75 145,76" stroke="#fff8" strokeWidth="1" fill="none" strokeDasharray="4,8" />
-      {/* Dust particles */}
-      <circle cx="40" cy="74" r="1.5" fill="#ff8800" opacity="0.3" />
-      <circle cx="70" cy="70" r="1" fill="#ff8800" opacity="0.2" />
-      <circle cx="140" cy="72" r="1.5" fill="#ffaa00" opacity="0.25" />
-      <circle cx="170" cy="69" r="1" fill="#ffaa00" opacity="0.2" />
-      {/* Racing car silhouette */}
-      <rect x="92" y="73" width="16" height="5" rx="1.5" fill="#ffb300" opacity="0.9" filter="url(#glow2)" />
-      {/* Speed lines */}
-      <line x1="50" y1="75" x2="88" y2="75" stroke="#ffb300" strokeWidth="0.5" opacity="0.5" strokeDasharray="3,5" />
-    </svg>
-  );
-}
-
-function MountainTrackSVG() {
-  return (
-    <svg viewBox="0 0 200 120" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="mountainsky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#020d04" />
-          <stop offset="100%" stopColor="#031a08" />
-        </linearGradient>
-        <linearGradient id="mountainground" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0a1e0c" />
-          <stop offset="100%" stopColor="#020a03" />
-        </linearGradient>
-        <filter id="glow3">
-          <feGaussianBlur stdDeviation="1.5" result="blur" />
-          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-      <rect width="200" height="120" fill="url(#mountainsky)" />
-      {/* Stars */}
-      <circle cx="15" cy="8" r="0.8" fill="white" opacity="0.8" />
-      <circle cx="35" cy="5" r="0.6" fill="white" opacity="0.7" />
-      <circle cx="55" cy="12" r="0.9" fill="white" opacity="0.6" />
-      <circle cx="75" cy="6" r="0.7" fill="white" opacity="0.8" />
-      <circle cx="95" cy="9" r="0.8" fill="white" opacity="0.7" />
-      <circle cx="120" cy="4" r="0.6" fill="white" opacity="0.8" />
-      <circle cx="145" cy="10" r="0.9" fill="white" opacity="0.6" />
-      <circle cx="165" cy="6" r="0.7" fill="white" opacity="0.7" />
-      <circle cx="185" cy="11" r="0.8" fill="white" opacity="0.8" />
-      <circle cx="25" cy="18" r="0.5" fill="white" opacity="0.5" />
-      <circle cx="110" cy="15" r="0.6" fill="white" opacity="0.5" />
-      <circle cx="175" cy="20" r="0.5" fill="white" opacity="0.6" />
-      {/* Moon */}
-      <circle cx="170" cy="18" r="8" fill="#c8e8d0" opacity="0.75" />
-      <circle cx="173" cy="15" r="7" fill="#020d04" opacity="0.5" />
-      {/* Distant mountains */}
-      <polygon points="0,70 30,35 60,70" fill="#061408" />
-      <polygon points="25,70 65,25 100,70" fill="#081808" />
-      <polygon points="70,70 105,20 140,70" fill="#071606" />
-      <polygon points="110,70 145,30 180,70" fill="#062008" />
-      <polygon points="155,70 185,38 200,58 200,70" fill="#051204" />
-      {/* Snow caps */}
-      <polygon points="30,35 38,43 22,43" fill="white" opacity="0.5" />
-      <polygon points="65,25 74,38 56,38" fill="white" opacity="0.6" />
-      <polygon points="105,20 115,34 95,34" fill="white" opacity="0.55" />
-      <polygon points="145,30 153,42 137,42" fill="white" opacity="0.5" />
-      {/* Tree line */}
-      <path d="M0,72 L5,65 L10,72 L15,63 L20,72 L26,64 L32,72 L37,62 L43,72 L48,64 L54,72 L60,63 L66,72 L70,65 L75,72 L80,62 L86,72 L92,64 L97,72 L103,63 L109,72 L114,65 L119,72 L125,63 L131,72 L137,64 L143,72 L148,63 L154,72 L160,65 L166,72 L171,64 L177,72 L183,63 L189,72 L195,65 L200,72 L200,75 L0,75 Z" fill="#0d2410" />
-      {/* Ground */}
-      <rect x="0" y="75" width="200" height="45" fill="url(#mountainground)" />
-      {/* Winding track */}
-      <path d="M10,95 C30,88 50,84 70,82 C90,80 100,78 120,80 C140,82 160,88 190,92" stroke="#1a4a1a" strokeWidth="7" fill="none" />
-      <path d="M10,95 C30,88 50,84 70,82 C90,80 100,78 120,80 C140,82 160,88 190,92" stroke="#44ff44" strokeWidth="2" fill="none" opacity="0.5" filter="url(#glow3)" strokeDasharray="8,4" />
-      {/* Track barriers */}
-      <path d="M10,92 C30,85 50,81 70,79" stroke="#ffffff" strokeWidth="0.8" fill="none" opacity="0.25" />
-      {/* Car */}
-      <rect x="88" y="77.5" width="14" height="5" rx="1.5" fill="#44ff44" opacity="0.9" filter="url(#glow3)" />
-      {/* Pine trees foreground */}
-      <polygon points="5,75 9,65 13,75" fill="#0a1e0c" />
-      <polygon points="18,75 22,62 26,75" fill="#0e2412" />
-      <polygon points="175,75 179,63 183,75" fill="#0a1e0c" />
-      <polygon points="190,75 194,66 198,75" fill="#0e2412" />
-    </svg>
-  );
-}
-
-const MAP_SVG_COMPONENTS = [CityTrackSVG, DesertTrackSVG, MountainTrackSVG];
-
-const MAP_THEMES = [
-  { label: "NEON CITY CIRCUIT", accent: "#00ffff", glow: "#00ffff55", border: "#00ffff44" },
-  { label: "DESERT HIGHWAY", accent: "#ffb300", glow: "#ffb30055", border: "#ffb30044" },
-  { label: "MOUNTAIN RALLY", accent: "#44ff88", glow: "#44ff8855", border: "#44ff8844" },
+/* ─── card themes (per map index) ──────────────────────────────────────── */
+const CARD_THEMES = [
+  { label: "CITY CIRCUIT",   accent: C.blue,   glow: "#1556e044" },
+  { label: "DESERT HIGHWAY", accent: C.orange,  glow: "#e0601844" },
+  { label: "MOUNTAIN RALLY", accent: "#22bb44", glow: "#22bb4444" },
 ];
 
+/* ─── CSS helpers ───────────────────────────────────────────────────────── */
+const CF = `
+  repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 7px),
+  repeating-linear-gradient(-45deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 7px),
+  ${C.carbon}`;
+
+const BRUSHED = (angle = 180) =>
+  `linear-gradient(${angle}deg,#1c2028 0%,#252930 20%,#1a1e24 45%,#20242c 70%,#1c2028 100%)`;
+
+const CHROME_TEXT =
+  `linear-gradient(180deg, ${C.chromeBrt} 0%, ${C.chrome} 30%, #8898a8 55%, ${C.chromeBrt} 80%, #6070808 100%)`;
+
+/* ─── Track SVGs ─────────────────────────────────────────────────────────── */
+function CityCircuitSVG() {
+  return (
+    <svg viewBox="0 0 220 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="c_sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#06080f"/>
+          <stop offset="100%" stopColor="#0d1020"/>
+        </linearGradient>
+        <linearGradient id="c_road" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#141820"/>
+          <stop offset="100%" stopColor="#0a0c12"/>
+        </linearGradient>
+        <linearGradient id="c_roadglow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1556e0" stopOpacity="0.5"/>
+          <stop offset="100%" stopColor="#1556e0" stopOpacity="0"/>
+        </linearGradient>
+        <filter id="cf_blur"><feGaussianBlur stdDeviation="1.2"/></filter>
+        <filter id="cf_glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      {/* Sky */}
+      <rect width="220" height="100" fill="url(#c_sky)"/>
+      {/* Building silhouettes */}
+      {[[0,42,16,58],[17,28,20,72],[38,18,28,82],[67,30,14,70],[82,12,22,88],[105,22,16,78],[122,34,12,66],[135,8,26,92],[162,25,18,75],[181,38,12,62],[194,20,26,80]].map(([x,y,w,h],i)=>(
+        <rect key={i} x={x} y={y} width={w} height={h} fill={i%3===0?"#0e1018":i%3===1?"#0a0d14":"#0c0f18"}/>
+      ))}
+      {/* Window lights */}
+      {[[84,16,3,3],[88,16,3,3],[84,22,3,3],[88,22,3,3],[92,16,3,3],[137,12,3,3],[141,12,3,3],[137,18,3,3],[141,18,3,3],[137,24,3,3],[40,22,3,3],[44,22,3,3],[40,28,3,3],[44,28,3,3]].map(([x,y,w,h],i)=>(
+        <rect key={i} x={x} y={y} width={w} height={h} fill={i%4===0?"#ffe090":i%4===1?"#90b8ff":"#ffe090"} opacity="0.85"/>
+      ))}
+      {/* Neon building edges */}
+      <rect x="135" y="8" width="1.5" height="92" fill="#1556e0" opacity="0.6"/>
+      <rect x="82" y="12" width="1.5" height="88" fill="#e06018" opacity="0.4"/>
+      {/* Road */}
+      <rect x="0" y="66" width="220" height="34" fill="url(#c_road)"/>
+      <rect x="0" y="66" width="220" height="1" fill="#1556e0" opacity="0.4"/>
+      {/* Track lane markings */}
+      <rect x="0" y="74" width="220" height="1" fill="#ffffff" opacity="0.08"/>
+      <rect x="0" y="84" width="220" height="1" fill="#ffffff" opacity="0.06"/>
+      {[0,28,56,84,112,140,168,196].map((x,i)=>(
+        <rect key={i} x={x} y={78} width={18} height={1.5} fill="#ffffff" opacity="0.3"/>
+      ))}
+      {/* Road wet reflection */}
+      <rect x="0" y="67" width="220" height="33" fill="url(#c_roadglow)" opacity="0.3"/>
+      {/* Street lights */}
+      {[30,90,150,195].map((x,i)=>(
+        <g key={i}>
+          <rect x={x} y={56} width="2" height="12" fill="#4a5060"/>
+          <rect x={x-5} y={54} width="12" height="2.5" rx="1" fill="#4a5060"/>
+          <ellipse cx={x+1} cy={56} rx="5" ry="3" fill="#ffe090" opacity="0.6" filter="url(#cf_blur)"/>
+        </g>
+      ))}
+      {/* Racing car with headlights */}
+      <rect x="94" y="70" width="22" height="8" rx="2" fill="#1c2030"/>
+      <rect x="94" y="70" width="22" height="3" rx="1" fill="#252c40"/>
+      <rect x="112" y="71" width="5" height="2" rx="0.5" fill="#ffe8a0" opacity="0.95"/>
+      <rect x="112" y="73" width="5" height="1.5" rx="0.5" fill="#ff4020" opacity="0.8"/>
+      <circle cx="97" cy="79" r="2.5" fill="#222" stroke="#444" strokeWidth="1"/>
+      <circle cx="113" cy="79" r="2.5" fill="#222" stroke="#444" strokeWidth="1"/>
+      {/* Headlight beams */}
+      <path d="M117,72 L160,68 L160,70 L117,73 Z" fill="#ffe8a0" opacity="0.1"/>
+      <path d="M117,72.5 L155,69 L155,70.5 L117,73 Z" fill="#ffe8a0" opacity="0.08"/>
+      {/* Track barrier lines */}
+      <rect x="0" y="66" width="220" height="2" fill={C.blue} opacity="0.25" filter="url(#cf_glow)"/>
+    </svg>
+  );
+}
+
+function DesertHighwaySVG() {
+  return (
+    <svg viewBox="0 0 220 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="d_sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1a0c04"/>
+          <stop offset="50%" stopColor="#3a1808"/>
+          <stop offset="100%" stopColor="#5c2c10"/>
+        </linearGradient>
+        <linearGradient id="d_road" x1="0.5" y1="0" x2="0.5" y2="1">
+          <stop offset="0%" stopColor="#1e1612"/>
+          <stop offset="100%" stopColor="#120e0a"/>
+        </linearGradient>
+        <radialGradient id="d_sun" cx="50%" cy="42%" r="20%">
+          <stop offset="0%" stopColor="#ffdd44" stopOpacity="0.95"/>
+          <stop offset="35%" stopColor="#ff8820" stopOpacity="0.7"/>
+          <stop offset="100%" stopColor="#ff4400" stopOpacity="0"/>
+        </radialGradient>
+        <radialGradient id="d_suncore" cx="50%" cy="40%" r="8%">
+          <stop offset="0%" stopColor="#fff8cc"/>
+          <stop offset="100%" stopColor="#ffcc44"/>
+        </radialGradient>
+        <filter id="df_glow"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width="220" height="100" fill="url(#d_sky)"/>
+      {/* Sun atmosphere */}
+      <circle cx="110" cy="42" r="44" fill="url(#d_sun)"/>
+      <circle cx="110" cy="42" r="12" fill="url(#d_suncore)"/>
+      {/* Heat shimmer */}
+      {[40,70,105,140,170].map((x,i)=>(
+        <line key={i} x1={x} y1={58} x2={x+10} y2={56} stroke="#ff9933" strokeWidth="0.4" opacity="0.25"/>
+      ))}
+      {/* Mesa / rock formations */}
+      <polygon points="0,70 0,55 22,38 42,55 42,70" fill="#2a1206"/>
+      <polygon points="178,70 178,48 196,32 215,48 220,52 220,70" fill="#261004"/>
+      <polygon points="40,70 40,60 58,46 74,58 74,70" fill="#30160a" opacity="0.8"/>
+      <polygon points="155,70 155,55 168,44 183,56 183,70" fill="#2a1008" opacity="0.8"/>
+      {/* Ground */}
+      <rect x="0" y="68" width="220" height="32" fill="#1a0e06"/>
+      <rect x="0" y="68" width="220" height="1.5" fill="#3a2010" opacity="0.8"/>
+      {/* Road perspective */}
+      <polygon points="70,68 150,68 180,100 40,100" fill="url(#d_road)"/>
+      {/* Road edge lines */}
+      <line x1="70" y1="68" x2="40" y2="100" stroke="#e06018" strokeWidth="1.5" opacity="0.6"/>
+      <line x1="150" y1="68" x2="180" y2="100" stroke="#e06018" strokeWidth="1.5" opacity="0.6"/>
+      {/* Road center dashes */}
+      <line x1="108" y1="69" x2="104" y2="80" stroke="#e0c060" strokeWidth="1.2" opacity="0.6" strokeDasharray="5,5"/>
+      <line x1="104" y1="82" x2="100" y2="94" stroke="#e0c060" strokeWidth="1.2" opacity="0.6" strokeDasharray="5,5"/>
+      {/* Road surface lines */}
+      <line x1="80" y1="75" x2="140" y2="75" stroke="#ffffff" strokeWidth="0.4" opacity="0.06"/>
+      <line x1="65" y1="85" x2="155" y2="85" stroke="#ffffff" strokeWidth="0.4" opacity="0.06"/>
+      {/* Racing car */}
+      <rect x="98" y="64" width="24" height="9" rx="1.5" fill="#1a1008"/>
+      <rect x="100" y="64.5" width="20" height="4" rx="1" fill="#241610"/>
+      <rect x="118" y="65.5" width="5" height="2" fill="#ffe090" opacity="0.9" filter="url(#df_glow)"/>
+      <rect x="98" y="65.5" width="4" height="2" fill="#ff2200" opacity="0.7"/>
+      {/* Dust trail */}
+      {[0,1,2,3].map(i=>(
+        <ellipse key={i} cx={90-i*12} cy={71+i*1} rx={3+i*2} ry={1.5+i} fill="#c87840" opacity={0.15-i*0.03}/>
+      ))}
+      {/* Tire marks */}
+      <line x1="103" y1="73" x2="80" y2="100" stroke="#1a0e06" strokeWidth="2" opacity="0.5"/>
+      <line x1="117" y1="73" x2="140" y2="100" stroke="#1a0e06" strokeWidth="2" opacity="0.5"/>
+      {/* Guardrails */}
+      {[0,1,2,3,4,5].map(i=>(
+        <rect key={i} x={42+i*14} y={66} width="2" height="4" fill="#604020" opacity="0.6"/>
+      ))}
+      {[0,1,2,3,4,5].map(i=>(
+        <rect key={i} x={152+i*12} y={66} width="2" height="4" fill="#604020" opacity="0.6"/>
+      ))}
+    </svg>
+  );
+}
+
+function MountainRallySVG() {
+  return (
+    <svg viewBox="0 0 220 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="m_sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#080c10"/>
+          <stop offset="60%" stopColor="#0c1420"/>
+          <stop offset="100%" stopColor="#101c18"/>
+        </linearGradient>
+        <linearGradient id="m_ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#0a1410"/>
+          <stop offset="100%" stopColor="#060c08"/>
+        </linearGradient>
+        <filter id="mf_glow"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="mf_soft"><feGaussianBlur stdDeviation="0.8"/></filter>
+      </defs>
+      <rect width="220" height="100" fill="url(#m_sky)"/>
+      {/* Stars */}
+      {[[12,8],[28,5],[44,11],[62,4],[78,9],[98,6],[118,3],[138,8],[158,5],[174,11],[192,6],[208,9],[20,18],[55,15],[100,14],[160,17],[200,16]].map(([x,y],i)=>(
+        <circle key={i} cx={x} cy={y} r={i%3===0?1:0.7} fill="white" opacity={0.5+Math.sin(i)*0.3}/>
+      ))}
+      {/* Moon */}
+      <circle cx="185" cy="14" r="9" fill="#c8d8d0" opacity="0.7"/>
+      <circle cx="188" cy="11" r="8" fill="#0c1420" opacity="0.55"/>
+      {/* Far mountains */}
+      <polygon points="0,65 0,55 18,32 38,55 55,65" fill="#0a0f14"/>
+      <polygon points="30,65 30,48 55,22 80,48 80,65" fill="#0c1218"/>
+      <polygon points="65,65 65,42 95,18 125,42 125,65" fill="#0a1016"/>
+      <polygon points="100,65 100,45 128,25 158,45 158,65" fill="#0c1218"/>
+      <polygon points="140,65 140,50 165,28 190,50 190,65" fill="#0a0f14"/>
+      <polygon points="175,65 175,55 195,38 215,50 220,55 220,65" fill="#09100c"/>
+      {/* Snow caps */}
+      <polygon points="55,22 64,36 46,36" fill="#d0e0e8" opacity="0.55"/>
+      <polygon points="95,18 105,33 85,33" fill="#d0e0e8" opacity="0.6"/>
+      <polygon points="128,25 137,38 119,38" fill="#d0e0e8" opacity="0.5"/>
+      {/* Tree line */}
+      <path d="M0,65 L5,58 L10,65 L15,56 L20,65 L25,57 L30,65 L36,55 L42,65 L47,57 L53,65 L58,56 L64,65 L70,57 L76,65 L82,55 L88,65 L94,57 L100,65 L106,56 L112,65 L118,57 L124,65 L130,55 L136,65 L142,57 L148,65 L154,56 L160,65 L166,58 L172,65 L178,56 L184,65 L190,57 L196,65 L202,58 L208,65 L214,57 L220,65" fill="none" stroke="#1a2e20" strokeWidth="6"/>
+      <path d="M0,65 L5,58 L10,65 L15,56 L20,65 L25,57 L30,65 L36,55 L42,65 L47,57 L53,65 L58,56 L64,65 L70,57 L76,65 L82,55 L88,65 L94,57 L100,65 L106,56 L112,65 L118,57 L124,65 L130,55 L136,65 L142,57 L148,65 L154,56 L160,65 L166,58 L172,65 L178,56 L184,65 L190,57 L196,65 L202,58 L208,65 L214,57 L220,65 L220,70 L0,70 Z" fill="#0f1e14"/>
+      {/* Ground */}
+      <rect x="0" y="68" width="220" height="32" fill="url(#m_ground)"/>
+      {/* Rally road — winding */}
+      <path d="M20,100 C30,90 40,82 60,78 C80,74 90,72 110,71 C130,70 150,72 170,76 C190,80 205,88 215,100" stroke="#182818" strokeWidth="12" fill="none"/>
+      <path d="M20,100 C30,90 40,82 60,78 C80,74 90,72 110,71 C130,70 150,72 170,76 C190,80 205,88 215,100" stroke="#22bb44" strokeWidth="1.5" fill="none" opacity="0.5" strokeDasharray="8,5" filter="url(#mf_glow)"/>
+      {/* Road edge markings */}
+      <path d="M20,100 C30,90 40,82 60,78 C80,74 90,72 110,71 C130,70 150,72 170,76 C190,80 205,88 215,100" stroke="#ffffff" strokeWidth="0.5" fill="none" opacity="0.15" strokeDasharray="16,8"/>
+      {/* Stage timing markers */}
+      <rect x="42" y="68" width="3" height="8" fill="#e0e8f0"/>
+      <rect x="42" y="68" width="3" height="3" fill="#e03020"/>
+      <rect x="175" y="68" width="3" height="8" fill="#e0e8f0"/>
+      <rect x="175" y="68" width="3" height="3" fill="#22bb44"/>
+      {/* Rally car */}
+      <rect x="103" y="67" width="18" height="7" rx="1.5" fill="#1a2818"/>
+      <rect x="105" y="67.5" width="14" height="3.5" rx="1" fill="#243020"/>
+      <rect x="118" y="68.5" width="3.5" height="2" fill="#d8f0e0" opacity="0.9" filter="url(#mf_glow)"/>
+      <rect x="103" y="68.5" width="3" height="2" fill="#ff2200" opacity="0.7"/>
+      <circle cx="107" cy="75" r="2.5" fill="#111" stroke="#334433" strokeWidth="1"/>
+      <circle cx="117" cy="75" r="2.5" fill="#111" stroke="#334433" strokeWidth="1"/>
+      {/* Mud spray */}
+      {[0,1,2].map(i=>(
+        <ellipse key={i} cx={98-i*8} cy={73+i} rx={2+i*1.5} ry={1+i} fill="#3a4a30" opacity={0.25-i*0.06}/>
+      ))}
+    </svg>
+  );
+}
+
+const TRACK_SVGS = [CityCircuitSVG, DesertHighwaySVG, MountainRallySVG];
+
+/* ─── Key cap component ─────────────────────────────────────────────────── */
+function KeyCap({ label }: { label: string }) {
+  return (
+    <div
+      className="key-cap flex items-center justify-center select-none"
+      style={{
+        width: 38, height: 38,
+        background: BRUSHED(160),
+        border: `1px solid ${C.borderLit}`,
+        borderBottom: `3px solid #06080a`,
+        borderRight: `1px solid ${C.border}`,
+        boxShadow: `0 3px 8px #00000088, inset 0 1px 0 rgba(255,255,255,0.1)`,
+        color: C.textMid,
+        fontFamily: "monospace",
+        fontWeight: 700,
+        fontSize: 13,
+        cursor: "default",
+        position: "relative",
+      }}
+    >
+      <div style={{ position: "absolute", top: 3, left: 4, right: 4, height: 1, background: "rgba(255,255,255,0.09)" }}/>
+      {label}
+    </div>
+  );
+}
+
+/* ─── Main component ────────────────────────────────────────────────────── */
 export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer, onGarage, balance }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const selectedMap = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
-  const selectedIndex = MAPS.findIndex((m) => m.id === selectedMapId);
+  const selectedMap  = MAPS.find(m => m.id === selectedMapId) ?? MAPS[0];
+  const selectedIdx  = MAPS.findIndex(m => m.id === selectedMapId);
+  const selectedTheme = CARD_THEMES[selectedIdx] ?? CARD_THEMES[0];
 
-  const eco = loadEconomy();
+  const eco       = loadEconomy();
   const activeCar = getCarById(eco.selectedCarId);
 
+  /* title scramble */
   useEffect(() => {
     const el = titleRef.current;
     if (!el) return;
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    const original = "HYPER DRIVE";
-    let iteration = 0;
-    const interval = setInterval(() => {
-      el.textContent = original
-        .split("")
-        .map((letter, index) => {
-          if (index < iteration) return original[index];
-          if (letter === " ") return " ";
-          return chars[Math.floor(Math.random() * chars.length)];
-        })
-        .join("");
-      if (iteration >= original.length) clearInterval(interval);
-      iteration += 0.35;
+    const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const WORD  = "HYPER DRIVE";
+    let it = 0;
+    const iv = setInterval(() => {
+      el.textContent = WORD.split("").map((ch, i) => {
+        if (ch === " ") return " ";
+        if (i < it)    return WORD[i];
+        return CHARS[Math.floor(Math.random() * CHARS.length)];
+      }).join("");
+      if (it >= WORD.length) clearInterval(iv);
+      it += 0.35;
     }, 40);
-    return () => clearInterval(interval);
+    return () => clearInterval(iv);
   }, []);
 
-  const cfBg = `
-    repeating-linear-gradient(
-      45deg,
-      rgba(255,255,255,0.025) 0px,
-      rgba(255,255,255,0.025) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255,255,255,0.025) 0px,
-      rgba(255,255,255,0.025) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    #080c10
-  `;
-
-  const metalBg = `linear-gradient(180deg,
-    #1e2228 0%, #2a2f38 15%, #1a1e25 30%,
-    #222730 50%, #1e2228 70%, #2a2f38 85%, #1a1e25 100%
-  )`;
-
-  const selectedTheme = MAP_THEMES[selectedIndex] ?? MAP_THEMES[0];
-
   return (
-    <div
-      className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none"
-      style={{ background: "#050810", fontFamily: "monospace" }}
-    >
+    <div className="relative w-full h-full overflow-hidden select-none" style={{ background: C.bg, fontFamily: "monospace" }}>
       <style>{`
-        @keyframes scanPulse {
-          0%, 100% { opacity: 0.04; transform: translateY(-100%); }
-          50% { opacity: 0.08; }
-          100% { transform: translateY(100vh); }
+        @keyframes spotSweep {
+          0%,100%{opacity:.7} 50%{opacity:.9}
         }
-        @keyframes neonFlicker {
-          0%, 95%, 100% { opacity: 1; }
-          96% { opacity: 0.6; }
-          97% { opacity: 1; }
-          98% { opacity: 0.5; }
-          99% { opacity: 1; }
+        @keyframes revNeedle {
+          0%,100%{transform:rotate(-120deg)} 50%{transform:rotate(-30deg)}
         }
-        @keyframes neonPulse {
-          0%, 100% { opacity: 0.7; }
-          50% { opacity: 1; }
+        @keyframes speedPulse {
+          0%,100%{opacity:.55} 50%{opacity:.85}
         }
-        @keyframes ambientFloat {
-          0%, 100% { transform: translateY(0px) scale(1); opacity: 0.06; }
-          50% { transform: translateY(-18px) scale(1.05); opacity: 0.1; }
+        @keyframes titleShine {
+          0%{background-position:200% center}
+          100%{background-position:-200% center}
         }
-        @keyframes titlePulse {
-          0%, 100% { text-shadow: 0 0 20px #00ffff, 0 0 50px #00ffff88, 0 0 90px #00ffff33, 2px 2px 0 #003344, 4px 4px 0 #001a22; }
-          50% { text-shadow: 0 0 30px #00ffff, 0 0 70px #00ffffaa, 0 0 120px #00ffff55, 2px 2px 0 #003344, 4px 4px 0 #001a22; }
+        @keyframes ignPulse {
+          0%,100%{box-shadow:0 0 18px ${C.red}99,0 6px 28px #00000099,inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.5)}
+          50%{box-shadow:0 0 32px ${C.redHot}cc,0 8px 36px #000000bb,inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.5)}
         }
-        @keyframes cardHover {
-          from { transform: translateY(0); }
-          to { transform: translateY(-4px); }
+        @keyframes ledOn {
+          0%,45%,55%,100%{opacity:1} 50%{opacity:.2}
         }
-        @keyframes igniteGlow {
-          0%, 100% { box-shadow: 0 0 20px #00ffff88, 0 6px 24px #00000088, inset 0 1px 0 #00ffff55, inset 0 -1px 0 #00000088; }
-          50% { box-shadow: 0 0 35px #00ffffbb, 0 6px 30px #00000099, inset 0 1px 0 #00ffff77, inset 0 -1px 0 #00000088; }
+        @keyframes tireMark {
+          0%{opacity:0;transform:scaleX(0)} 100%{opacity:1;transform:scaleX(1)}
         }
-        @keyframes ledBlink {
-          0%, 45%, 55%, 100% { opacity: 1; }
-          50% { opacity: 0.3; }
+        @keyframes scanBar {
+          0%{transform:translateY(-100%);opacity:0}
+          5%{opacity:.04}
+          95%{opacity:.04}
+          100%{transform:translateY(100vh);opacity:0}
         }
-        @keyframes particleDrift {
-          0% { transform: translateY(0) translateX(0); opacity: 0; }
-          10% { opacity: 0.6; }
-          90% { opacity: 0.3; }
-          100% { transform: translateY(-60px) translateX(15px); opacity: 0; }
-        }
-        @keyframes exhaustSmoke {
-          0% { opacity: 0; transform: translateY(0) scale(0.5); }
-          30% { opacity: 0.4; }
-          100% { opacity: 0; transform: translateY(-30px) scale(1.8); }
-        }
-        .map-card-btn:hover .map-card-inner { transform: translateY(-3px) scale(1.01); }
-        .map-card-inner { transition: transform 0.25s ease, box-shadow 0.25s ease; }
-        .start-btn:hover { filter: brightness(1.15); transform: scale(1.03); }
-        .start-btn:active { transform: scale(0.97); filter: brightness(0.9); }
-        .dash-btn:hover { filter: brightness(1.2); transform: translateX(3px); }
-        .dash-btn:active { transform: translateX(1px) scaleX(0.98); }
-        .key-cap:hover { transform: translateY(-2px); filter: brightness(1.3); }
-        .key-cap:active { transform: translateY(1px); }
-        .key-cap { transition: transform 0.1s ease, filter 0.15s ease; }
+        .map-card:hover .card-inner{transform:translateY(-3px);filter:brightness(1.1)}
+        .card-inner{transition:transform .22s ease,filter .22s ease}
+        .start-btn:hover{filter:brightness(1.18);transform:translateY(-1px)}
+        .start-btn:active{transform:translateY(1px) scale(.98);filter:brightness(.88)}
+        .dash-btn:hover{filter:brightness(1.22);transform:translateX(2px)}
+        .dash-btn:active{transform:scale(.97)}
+        .key-cap:hover{transform:translateY(-1px);filter:brightness(1.25)}
+        .key-cap:active{transform:translateY(2px)}
+        .key-cap{transition:transform .08s,filter .12s}
+        .start-btn,.dash-btn{transition:transform .12s,filter .12s}
       `}</style>
 
-      {/* ── DEEP SPACE BACKGROUND ── */}
-      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 60%, #0a1020 0%, #040608 70%, #020305 100%)" }} />
+      {/* ── BACKGROUND LAYERS ──────────────────────────────────────── */}
 
-      {/* Ambient orbs */}
-      <div className="absolute" style={{ top: "10%", left: "15%", width: 400, height: 400, borderRadius: "50%", background: "#00ffff", filter: "blur(120px)", animation: "ambientFloat 8s ease-in-out infinite", opacity: 0.05 }} />
-      <div className="absolute" style={{ top: "40%", right: "10%", width: 300, height: 300, borderRadius: "50%", background: "#ff00aa", filter: "blur(100px)", animation: "ambientFloat 11s ease-in-out infinite reverse", opacity: 0.04 }} />
-      <div className="absolute" style={{ bottom: "15%", left: "35%", width: 350, height: 200, borderRadius: "50%", background: "#3300ff", filter: "blur(90px)", animation: "ambientFloat 14s ease-in-out infinite", opacity: 0.04 }} />
+      {/* Carbon floor panel */}
+      <div className="absolute inset-0" style={{ backgroundImage: CF }}/>
 
-      {/* ── GARAGE WALL PANELS (left + right) ── */}
-      <div className="absolute left-0 top-0 bottom-0 w-28 flex flex-col gap-0.5 overflow-hidden" style={{ background: "linear-gradient(90deg, #03040a 0%, #060a12 100%)", borderRight: "1px solid #00ffff18" }}>
-        {/* Neon strip top */}
-        <div style={{ height: 3, background: "linear-gradient(90deg, transparent, #00ffff, transparent)", animation: "neonFlicker 5s ease-in-out infinite", boxShadow: "0 0 12px #00ffff, 0 0 24px #00ffff55" }} />
-        {/* Panel lines */}
-        {Array.from({ length: 18 }).map((_, i) => (
-          <div key={i} style={{ height: i % 4 === 0 ? 3 : 1, background: i % 4 === 0 ? "#0d1520" : "#0a0f18", marginTop: i % 4 === 0 ? 2 : 0 }} />
+      {/* Dramatic spotlight cone from top */}
+      <div className="absolute inset-0 pointer-events-none" style={{
+        background: "radial-gradient(ellipse 55% 70% at 50% -5%, rgba(200,210,220,.07) 0%, transparent 70%)",
+        animation: "spotSweep 8s ease-in-out infinite",
+      }}/>
+
+      {/* Vignette */}
+      <div className="absolute inset-0 pointer-events-none" style={{
+        background: "radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgba(4,5,7,.85) 100%)",
+      }}/>
+
+      {/* Speed lines (subtle diagonals) */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.025]" viewBox="0 0 1280 720" preserveAspectRatio="none">
+        {[0,1,2,3,4,5,6,7,8,9].map(i=>(
+          <line key={i} x1={500+i*70} y1="0" x2={200+i*70} y2="720" stroke="white" strokeWidth={i%3===0?2:1}/>
         ))}
-        {/* Bolt details */}
-        <div className="absolute top-8 left-3 w-2 h-2 rounded-full" style={{ background: "#1a2030", border: "1px solid #ffffff12", boxShadow: "inset 0 1px 0 #ffffff08" }} />
-        <div className="absolute top-8 right-3 w-2 h-2 rounded-full" style={{ background: "#1a2030", border: "1px solid #ffffff12", boxShadow: "inset 0 1px 0 #ffffff08" }} />
-        <div className="absolute bottom-12 left-3 w-2 h-2 rounded-full" style={{ background: "#1a2030", border: "1px solid #ffffff12" }} />
-        <div className="absolute bottom-12 right-3 w-2 h-2 rounded-full" style={{ background: "#1a2030", border: "1px solid #ffffff12" }} />
-        {/* Tech circuit lines */}
-        <svg className="absolute" style={{ left: 8, top: 80, opacity: 0.12 }} width="100" height="300" viewBox="0 0 100 300">
-          <line x1="20" y1="0" x2="20" y2="60" stroke="#00ffff" strokeWidth="1" />
-          <line x1="20" y1="60" x2="60" y2="60" stroke="#00ffff" strokeWidth="1" />
-          <line x1="60" y1="60" x2="60" y2="100" stroke="#00ffff" strokeWidth="1" />
-          <circle cx="60" cy="60" r="3" fill="#00ffff" />
-          <line x1="60" y1="130" x2="60" y2="160" stroke="#00ffff" strokeWidth="1" />
-          <line x1="60" y1="160" x2="30" y2="160" stroke="#00ffff" strokeWidth="1" />
-          <circle cx="60" cy="130" r="3" fill="#00ffff" />
-          <line x1="30" y1="200" x2="30" y2="240" stroke="#00ffff" strokeWidth="1" />
-          <line x1="30" y1="240" x2="70" y2="240" stroke="#00ffff" strokeWidth="1" />
-          <circle cx="30" cy="200" r="3" fill="#00ffff" />
-          <circle cx="70" cy="240" r="3" fill="#00ffff" />
+      </svg>
+
+      {/* Scan bar */}
+      <div className="absolute inset-x-0 pointer-events-none" style={{
+        height: 90,
+        background: "linear-gradient(180deg,transparent,rgba(200,210,220,.04),transparent)",
+        animation: "scanBar 7s linear infinite",
+      }}/>
+
+      {/* Red bottom accent stripe */}
+      <div className="absolute bottom-0 left-0 right-0" style={{ height: 2, background: `linear-gradient(90deg, transparent 0%, ${C.red} 30%, ${C.red} 70%, transparent 100%)`, opacity: .5 }}/>
+
+      {/* ── LEFT PANEL — tachometer ───────────────────────────────── */}
+      <div className="absolute left-0 top-0 bottom-0 overflow-hidden" style={{ width: 110, background: `linear-gradient(90deg,${C.bg} 0%,${C.panel} 100%)`, borderRight: `1px solid ${C.border}` }}>
+        {/* Tachometer arc */}
+        <svg className="absolute" style={{ top: 30, left: -10, opacity: .18 }} width="130" height="130" viewBox="0 0 130 130">
+          <circle cx="65" cy="65" r="55" fill="none" stroke={C.silver} strokeWidth="2" strokeDasharray="250 100"/>
+          <circle cx="65" cy="65" r="44" fill="none" stroke={C.red} strokeWidth="1" strokeDasharray="190 100"/>
+          {[0,1,2,3,4,5,6,7,8].map(i=>{
+            const a=-150+i*37.5, r=a*Math.PI/180;
+            return <line key={i} x1={65+48*Math.cos(r)} y1={65+48*Math.sin(r)} x2={65+55*Math.cos(r)} y2={65+55*Math.sin(r)} stroke={i>=7?C.red:C.silver} strokeWidth={i%2===0?2:1}/>;
+          })}
+          <line x1="65" y1="65" x2={65+38*Math.cos(-110*Math.PI/180)} y2={65+38*Math.sin(-110*Math.PI/180)} stroke={C.red} strokeWidth="1.5" strokeLinecap="round" style={{animation:"revNeedle 4s ease-in-out infinite"}}/>
+          <circle cx="65" cy="65" r="5" fill={C.panelMid} stroke={C.borderLit} strokeWidth="1"/>
         </svg>
+        {/* RPM label */}
+        <div className="absolute" style={{ top: 125, left: 0, right: 0, textAlign: "center", color: C.textDim, fontSize: 7, letterSpacing: "0.3em" }}>×1000 RPM</div>
+        {/* Vertical panel seams */}
+        {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>(
+          <div key={i} className="absolute left-0 right-0" style={{ top: 170+i*38, height: i%3===0?2:1, background: i%3===0?C.panelMid:C.border }}/>
+        ))}
+        {/* Bolt */}
+        {[[14,160],[90,160],[14,550],[90,550]].map(([x,y],i)=>(
+          <div key={i} className="absolute" style={{ left: x, top: y, width: 7, height: 7, borderRadius: "50%", background: BRUSHED(), border: `1px solid ${C.borderLit}`, boxShadow:"inset 0 1px 0 rgba(255,255,255,.1)" }}/>
+        ))}
         {/* Status LEDs */}
-        <div className="absolute" style={{ bottom: 60, left: 0, right: 0, display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
-          {["#00ff44", "#ffb300", "#00ffff"].map((c, i) => (
-            <div key={i} style={{ width: 6, height: 6, borderRadius: "50%", background: c, boxShadow: `0 0 8px ${c}`, animation: `ledBlink ${2 + i * 0.7}s ease-in-out infinite` }} />
+        <div className="absolute bottom-16 left-0 right-0 flex flex-col items-center gap-2.5">
+          {[C.red, "#e06018", "#22cc44"].map((c,i)=>(
+            <div key={i} style={{ width:6,height:6,borderRadius:"50%",background:c,boxShadow:`0 0 7px ${c}`,animation:`ledOn ${1.8+i*.6}s ease-in-out infinite`}}/>
           ))}
         </div>
-        {/* Neon strip bottom */}
-        <div className="absolute bottom-0 left-0 right-0" style={{ height: 3, background: "linear-gradient(90deg, transparent, #00ffff, transparent)", animation: "neonFlicker 7s ease-in-out infinite reverse", boxShadow: "0 0 12px #00ffff" }} />
+        {/* Red accent stripe at top */}
+        <div style={{ position:"absolute",top:0,left:0,right:0,height:3,background:`linear-gradient(90deg,transparent,${C.red},transparent)`,opacity:.6 }}/>
       </div>
 
-      <div className="absolute right-0 top-0 bottom-0 w-28 flex flex-col gap-0.5 overflow-hidden" style={{ background: "linear-gradient(270deg, #03040a 0%, #060a12 100%)", borderLeft: "1px solid #ff00aa18" }}>
-        <div style={{ height: 3, background: "linear-gradient(90deg, transparent, #ff00aa, transparent)", animation: "neonFlicker 6s ease-in-out infinite", boxShadow: "0 0 12px #ff00aa, 0 0 24px #ff00aa55" }} />
-        {Array.from({ length: 18 }).map((_, i) => (
-          <div key={i} style={{ height: i % 4 === 0 ? 3 : 1, background: i % 4 === 0 ? "#150810" : "#100710" }} />
+      {/* ── RIGHT PANEL — timing board ───────────────────────────── */}
+      <div className="absolute right-0 top-0 bottom-0 overflow-hidden" style={{ width: 110, background:`linear-gradient(270deg,${C.bg} 0%,${C.panel} 100%)`, borderLeft:`1px solid ${C.border}` }}>
+        {/* Vertical seams */}
+        {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>(
+          <div key={i} className="absolute left-0 right-0" style={{ top:170+i*38,height:i%3===0?2:1,background:i%3===0?C.panelMid:C.border }}/>
         ))}
-        <div className="absolute top-8 left-3 w-2 h-2 rounded-full" style={{ background: "#201428", border: "1px solid #ffffff12" }} />
-        <div className="absolute top-8 right-3 w-2 h-2 rounded-full" style={{ background: "#201428", border: "1px solid #ffffff12" }} />
-        <div className="absolute bottom-12 left-3 w-2 h-2 rounded-full" style={{ background: "#201428", border: "1px solid #ffffff12" }} />
-        <div className="absolute bottom-12 right-3 w-2 h-2 rounded-full" style={{ background: "#201428", border: "1px solid #ffffff12" }} />
-        <svg className="absolute" style={{ right: 8, top: 80, opacity: 0.12 }} width="100" height="300" viewBox="0 0 100 300">
-          <line x1="70" y1="0" x2="70" y2="60" stroke="#ff00aa" strokeWidth="1" />
-          <line x1="70" y1="60" x2="30" y2="60" stroke="#ff00aa" strokeWidth="1" />
-          <line x1="30" y1="60" x2="30" y2="110" stroke="#ff00aa" strokeWidth="1" />
-          <circle cx="30" cy="60" r="3" fill="#ff00aa" />
-          <line x1="30" y1="140" x2="30" y2="170" stroke="#ff00aa" strokeWidth="1" />
-          <line x1="30" y1="170" x2="65" y2="170" stroke="#ff00aa" strokeWidth="1" />
-          <circle cx="30" cy="140" r="3" fill="#ff00aa" />
-          <circle cx="65" cy="170" r="3" fill="#ff00aa" />
-          <line x1="50" y1="210" x2="50" y2="260" stroke="#ff00aa" strokeWidth="1" />
-          <circle cx="50" cy="210" r="3" fill="#ff00aa" />
-          <circle cx="50" cy="260" r="3" fill="#ff00aa" />
+        {[[14,160],[90,160],[14,550],[90,550]].map(([x,y],i)=>(
+          <div key={i} className="absolute" style={{ left:x,top:y,width:7,height:7,borderRadius:"50%",background:BRUSHED(),border:`1px solid ${C.borderLit}`,boxShadow:"inset 0 1px 0 rgba(255,255,255,.1)"}}/>
+        ))}
+        {/* Lap timing display mock */}
+        <div className="absolute" style={{ top:30,left:8,right:8 }}>
+          <div style={{background:C.panelMid,border:`1px solid ${C.border}`,padding:"8px 10px"}}>
+            <div style={{color:C.textDim,fontSize:7,letterSpacing:"0.3em",marginBottom:4}}>LAP TIME</div>
+            <div style={{color:C.chrome,fontSize:13,fontWeight:700,fontFamily:"monospace",letterSpacing:"0.1em",animation:"speedPulse 2.5s ease-in-out infinite"}}>1:24.338</div>
+            <div style={{marginTop:4,height:1,background:`linear-gradient(90deg,${C.blue},transparent)`}}/>
+            <div style={{color:C.textDim,fontSize:7,marginTop:4}}>BEST LAP</div>
+            <div style={{color:"#22cc44",fontSize:11,fontWeight:700,fontFamily:"monospace"}}>1:22.105</div>
+          </div>
+        </div>
+        {/* Speed gauge lines */}
+        <svg className="absolute" style={{top:140,left:5,opacity:.14}} width="100" height="100" viewBox="0 0 100 100">
+          {[0,1,2,3,4,5,6,7].map(i=>{
+            const a=-140+i*40, r2=a*Math.PI/180;
+            return <line key={i} x1={50+35*Math.cos(r2)} y1={50+35*Math.sin(r2)} x2={50+44*Math.cos(r2)} y2={50+44*Math.sin(r2)} stroke={i>=6?C.orange:C.silver} strokeWidth={i%2===0?2:1}/>;
+          })}
+          <circle cx="50" cy="50" r="40" fill="none" stroke={C.silver} strokeWidth="1.5" strokeDasharray="180 90"/>
         </svg>
-        <div className="absolute" style={{ bottom: 60, left: 0, right: 0, display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
-          {["#ff3c3c", "#ff00aa", "#ffb300"].map((c, i) => (
-            <div key={i} style={{ width: 6, height: 6, borderRadius: "50%", background: c, boxShadow: `0 0 8px ${c}`, animation: `ledBlink ${2.3 + i * 0.5}s ease-in-out infinite` }} />
+        <div className="absolute" style={{top:225,left:0,right:0,textAlign:"center",color:C.textDim,fontSize:7,letterSpacing:"0.25em"}}>KM/H</div>
+        {/* Status LEDs */}
+        <div className="absolute bottom-16 left-0 right-0 flex flex-col items-center gap-2.5">
+          {[C.blue,C.orange,C.chrome].map((c,i)=>(
+            <div key={i} style={{width:6,height:6,borderRadius:"50%",background:c,boxShadow:`0 0 7px ${c}`,animation:`ledOn ${2.1+i*.5}s ease-in-out infinite`}}/>
           ))}
         </div>
-        <div className="absolute bottom-0 left-0 right-0" style={{ height: 3, background: "linear-gradient(90deg, transparent, #ff00aa, transparent)", animation: "neonFlicker 8s ease-in-out infinite", boxShadow: "0 0 12px #ff00aa" }} />
+        <div style={{position:"absolute",top:0,left:0,right:0,height:3,background:`linear-gradient(90deg,transparent,${C.blue},transparent)`,opacity:.5}}/>
       </div>
 
-      {/* ── CEILING NEON STRIPS ── */}
-      <div className="absolute top-0 left-28 right-28 flex flex-col" style={{ pointerEvents: "none" }}>
-        <div style={{ height: 4, background: "linear-gradient(90deg, transparent 0%, #00ffff 20%, #00ffff 80%, transparent 100%)", boxShadow: "0 0 18px #00ffff, 0 0 40px #00ffff88", animation: "neonFlicker 4s ease-in-out infinite" }} />
-        <div style={{ height: 1, background: "linear-gradient(90deg, transparent 0%, #00ffff44 30%, #00ffff44 70%, transparent 100%)", marginTop: 3 }} />
-        {/* Hanging light fixtures */}
-        {[15, 35, 55, 75].map((pct) => (
-          <div key={pct} className="absolute" style={{ left: `${pct}%`, top: 4, width: 2, height: 14, background: "linear-gradient(180deg, #aabbcc 0%, #667788 100%)", boxShadow: "0 0 4px #00ffff44" }} />
-        ))}
-        {[15, 35, 55, 75].map((pct) => (
-          <div key={pct} className="absolute" style={{ left: `calc(${pct}% - 8px)`, top: 18, width: 18, height: 5, borderRadius: 2, background: "#00ffff", boxShadow: "0 0 12px #00ffff, 0 2px 20px #00ffff66" }} />
-        ))}
-      </div>
-
-      {/* ── PERSPECTIVE FLOOR GRID ── */}
-      <div
-        className="absolute bottom-0 left-28 right-28"
-        style={{
-          height: "45%",
-          backgroundImage: "linear-gradient(#00ffff18 1px, transparent 1px), linear-gradient(90deg, #00ffff18 1px, transparent 1px)",
-          backgroundSize: "50px 50px",
-          transform: "perspective(300px) rotateX(65deg) translateY(10%)",
-          transformOrigin: "bottom center",
-          opacity: 0.45,
-        }}
-      />
-      {/* Floor reflection sheen */}
-      <div className="absolute bottom-0 left-28 right-28" style={{ height: "25%", background: "linear-gradient(0deg, #00ffff08 0%, transparent 100%)" }} />
-
-      {/* ── SCAN LINE ── */}
-      <div
-        className="absolute left-0 right-0"
-        style={{ height: 120, background: "linear-gradient(180deg, transparent, #00ffff08, transparent)", animation: "scanPulse 6s linear infinite", pointerEvents: "none" }}
-      />
-
-      {/* ── TOP-RIGHT TELEMETRY HUD ── */}
-      <div
-        className="absolute top-5 right-36 z-30"
-        style={{
-          background: cfBg,
-          border: "1px solid #00ffff22",
-          padding: "8px 14px",
-          minWidth: 220,
-          boxShadow: "0 0 20px #00000066, inset 0 1px 0 #ffffff08",
-        }}
-      >
-        {/* Header */}
-        <div className="flex items-center gap-2 mb-2" style={{ borderBottom: "1px solid #00ffff18", paddingBottom: 6 }}>
-          <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#00ff44", boxShadow: "0 0 8px #00ff44", animation: "ledBlink 2s ease-in-out infinite" }} />
-          <span style={{ color: "#00ffff88", fontSize: 9, letterSpacing: "0.25em" }}>DRIVER TELEMETRY</span>
-        </div>
-        {/* Car info */}
-        <div className="flex items-center gap-2 mb-1">
-          <div style={{ width: 8, height: 8, borderRadius: 1, background: activeCar.accentColor, boxShadow: `0 0 6px ${activeCar.accentColor}` }} />
-          <button
-            onClick={onGarage}
-            style={{ color: activeCar.accentColor, fontSize: 11, letterSpacing: "0.2em", fontWeight: 700, fontFamily: "monospace", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-            className="hover:brightness-125 transition-all"
-          >
-            {activeCar.name}
-          </button>
-        </div>
-        {/* Balance */}
-        <div className="flex items-center justify-between mt-1">
-          <span style={{ color: "#ffffff44", fontSize: 9, letterSpacing: "0.15em" }}>CREDITS</span>
-          <div className="flex items-center gap-1">
-            <span style={{ color: "#ffb30088", fontSize: 9 }}>CR</span>
-            <span style={{ color: "#ffb300", fontSize: 14, fontWeight: 700, fontFamily: "monospace" }}>{balance.toLocaleString()}</span>
+      {/* ── TELEMETRY HUD — top right ─────────────────────────────── */}
+      <div className="absolute z-30" style={{ top:16,right:128,minWidth:210 }}>
+        <div style={{background:BRUSHED(),border:`1px solid ${C.borderLit}`,boxShadow:`0 4px 20px #00000088,inset 0 1px 0 rgba(255,255,255,.08)`}}>
+          {/* Header strip */}
+          <div style={{background:C.panelMid,borderBottom:`1px solid ${C.border}`,padding:"5px 12px",display:"flex",alignItems:"center",gap:8}}>
+            <div style={{width:5,height:5,borderRadius:"50%",background:"#22cc44",boxShadow:"0 0 7px #22cc44",animation:"ledOn 2s ease-in-out infinite"}}/>
+            <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.3em"}}>DRIVER TELEMETRY</span>
+          </div>
+          <div style={{padding:"8px 12px"}}>
+            {/* Car name */}
+            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+              <div style={{width:10,height:10,borderRadius:1,background:activeCar.accentColor,boxShadow:`0 0 8px ${activeCar.accentColor}`}}/>
+              <button onClick={onGarage} style={{color:C.chromeBrt,fontWeight:700,fontSize:12,letterSpacing:"0.18em",background:"none",border:"none",cursor:"pointer",fontFamily:"monospace",padding:0}} className="hover:brightness-125 transition-all">
+                {activeCar.name}
+              </button>
+            </div>
+            {/* Stats row */}
+            <div style={{display:"flex",gap:8,marginBottom:6}}>
+              {[["SPD","A+"],["ACC","B+"],["HDL","A"]].map(([k,v])=>(
+                <div key={k} style={{flex:1,background:C.panelMid,border:`1px solid ${C.border}`,padding:"3px 5px",textAlign:"center"}}>
+                  <div style={{color:C.textDim,fontSize:7,letterSpacing:"0.2em"}}>{k}</div>
+                  <div style={{color:C.chrome,fontSize:10,fontWeight:700}}>{v}</div>
+                </div>
+              ))}
+            </div>
+            {/* Credits */}
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",borderTop:`1px solid ${C.border}`,paddingTop:6}}>
+              <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.2em"}}>CREDITS</span>
+              <div style={{display:"flex",alignItems:"center",gap:4}}>
+                <span style={{color:C.orange,fontSize:8}}>CR</span>
+                <span style={{color:C.orange,fontSize:14,fontWeight:700,fontFamily:"monospace"}}>{balance.toLocaleString()}</span>
+              </div>
+            </div>
           </div>
         </div>
-        {/* Decorative bar */}
-        <div className="mt-2" style={{ height: 2, background: `linear-gradient(90deg, ${activeCar.accentColor}, transparent)`, opacity: 0.5 }} />
       </div>
 
-      {/* ── MAIN CONTENT ── */}
-      <div className="relative z-10 flex flex-col items-center gap-5" style={{ marginLeft: 16, marginRight: 16 }}>
+      {/* ── CENTRE CONTENT ────────────────────────────────────────── */}
+      <div className="relative z-10 flex flex-col items-center gap-4" style={{marginLeft:110,marginRight:110}}>
 
-        {/* Championship badge */}
-        <div className="flex items-center gap-3">
-          <div style={{ height: 1, width: 60, background: "linear-gradient(90deg, transparent, #00ffff66)" }} />
-          <span style={{ color: "#00ffff99", fontSize: 9, letterSpacing: "0.45em", fontFamily: "monospace" }}>FUTURISTIC RACING CHAMPIONSHIP</span>
-          <div style={{ height: 1, width: 60, background: "linear-gradient(90deg, #00ffff66, transparent)" }} />
+        {/* Series badge */}
+        <div style={{marginTop:18,display:"flex",alignItems:"center",gap:12}}>
+          <div style={{height:1,width:55,background:`linear-gradient(90deg,transparent,${C.textDim})`}}/>
+          <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.45em"}}>FUTURISTIC RACING CHAMPIONSHIP</span>
+          <div style={{height:1,width:55,background:`linear-gradient(90deg,${C.textDim},transparent)`}}/>
         </div>
 
-        {/* ── MAIN TITLE ── */}
-        <div className="relative flex flex-col items-center">
-          {/* Shadow layers for 3D depth */}
-          <h1
-            className="absolute select-none"
-            style={{
-              fontSize: "clamp(56px, 8vw, 88px)",
-              fontWeight: 900,
-              fontFamily: "monospace",
-              letterSpacing: "0.06em",
-              color: "transparent",
-              WebkitTextStroke: "1px #001a22",
-              transform: "translate(6px, 6px)",
-              userSelect: "none",
-              opacity: 0.5,
-            }}
-          >
-            HYPER DRIVE
-          </h1>
-          <h1
-            className="absolute select-none"
-            style={{
-              fontSize: "clamp(56px, 8vw, 88px)",
-              fontWeight: 900,
-              fontFamily: "monospace",
-              letterSpacing: "0.06em",
-              color: "transparent",
-              WebkitTextStroke: "1px #003344",
-              transform: "translate(3px, 3px)",
-              userSelect: "none",
-              opacity: 0.7,
-            }}
-          >
-            HYPER DRIVE
-          </h1>
-          <h1
-            ref={titleRef}
-            style={{
-              fontSize: "clamp(56px, 8vw, 88px)",
-              fontWeight: 900,
-              fontFamily: "monospace",
-              letterSpacing: "0.06em",
-              color: "#00ffff",
-              position: "relative",
-              animation: "titlePulse 3s ease-in-out infinite",
-              userSelect: "none",
-            }}
-          >
-            HYPER DRIVE
-          </h1>
-          {/* Chrome underline */}
-          <div style={{ height: 3, width: "80%", background: metalBg, marginTop: 4, boxShadow: "0 0 8px #00ffff44" }} />
-          <div style={{ height: 1, width: "60%", background: "linear-gradient(90deg, transparent, #00ffff88, transparent)", marginTop: 2 }} />
+        {/* ── TITLE ─────────────────────────────────────────────── */}
+        <div style={{position:"relative",textAlign:"center",paddingBottom:4}}>
+          {/* Depth shadow copies */}
+          {[8,5,2].map((offset,i)=>(
+            <h1 key={i} style={{
+              position:"absolute",top:offset,left:offset,
+              fontSize:"clamp(52px,7.5vw,84px)",fontWeight:900,fontFamily:"monospace",letterSpacing:"0.06em",
+              color:i===0?"#06070a":i===1?"#0f1218":"#181e26",
+              userSelect:"none",
+            }}>HYPER DRIVE</h1>
+          ))}
+          {/* Chrome title */}
+          <h1 ref={titleRef} style={{
+            position:"relative",
+            fontSize:"clamp(52px,7.5vw,84px)",fontWeight:900,fontFamily:"monospace",letterSpacing:"0.06em",
+            background:`linear-gradient(180deg, ${C.chromeBrt} 0%, ${C.chrome} 28%, ${C.silver} 52%, ${C.chromeBrt} 76%, #889098 100%)`,
+            WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",
+            backgroundClip:"text",
+            userSelect:"none",
+            filter:"drop-shadow(0 2px 8px rgba(0,0,0,.8))",
+          }}>HYPER DRIVE</h1>
+          {/* Red racing stripe underline */}
+          <div style={{height:3,background:C.red,boxShadow:`0 0 12px ${C.red}`,marginTop:2}}/>
+          <div style={{height:1,background:`linear-gradient(90deg,transparent,${C.redHot}88,transparent)`,marginTop:2}}/>
         </div>
 
-        {/* Diamond divider */}
-        <div className="flex items-center gap-4" style={{ width: 280 }}>
-          <div style={{ flex: 1, height: 1, background: "linear-gradient(90deg, transparent, #00ffff44)" }} />
-          <div style={{ width: 8, height: 8, transform: "rotate(45deg)", background: "#00ffff", boxShadow: "0 0 10px #00ffff" }} />
-          <div style={{ flex: 1, height: 1, background: "linear-gradient(90deg, #00ffff44, transparent)" }} />
-        </div>
-
-        {/* ── MAP SELECTION ── */}
-        <div className="flex flex-col items-center gap-3 w-full" style={{ maxWidth: 680 }}>
-          <div className="flex items-center gap-3">
-            <div style={{ height: 1, width: 40, background: "#ffffff18" }} />
-            <span style={{ color: "#ffffff44", fontSize: 9, letterSpacing: "0.4em", fontFamily: "monospace" }}>SELECT CIRCUIT</span>
-            <div style={{ height: 1, width: 40, background: "#ffffff18" }} />
+        {/* ── CIRCUIT SELECTOR ──────────────────────────────────── */}
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:680}}>
+          {/* Label */}
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{height:1,width:32,background:C.borderLit}}/>
+            <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>SELECT CIRCUIT</span>
+            <div style={{height:1,width:32,background:C.borderLit}}/>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 w-full px-2">
-            {MAPS.map((map, i) => {
+          {/* Cards */}
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14,width:"100%",padding:"0 8px"}}>
+            {MAPS.map((map,i)=>{
               const isSelected = map.id === selectedMapId;
-              const theme = MAP_THEMES[i] ?? MAP_THEMES[0];
-              const SvgComp = MAP_SVG_COMPONENTS[i] ?? MAP_SVG_COMPONENTS[0];
+              const theme = CARD_THEMES[i] ?? CARD_THEMES[0];
+              const Svg   = TRACK_SVGS[i]  ?? TRACK_SVGS[0];
+              const diff  = DIFF_COLORS[map.difficulty] ?? DIFF_COLORS.Easy;
 
               return (
-                <button
-                  key={map.id}
-                  onClick={() => onSelectMap(map)}
-                  className="map-card-btn relative text-left focus:outline-none"
-                  style={{ padding: 0, background: "none", border: "none", cursor: "pointer" }}
-                >
-                  <div
-                    className="map-card-inner relative overflow-hidden"
-                    style={{
-                      background: cfBg,
-                      border: isSelected ? `1.5px solid ${theme.accent}` : "1.5px solid #ffffff14",
-                      boxShadow: isSelected
-                        ? `0 0 20px ${theme.glow}, 0 8px 32px #00000088, inset 0 1px 0 ${theme.accent}33`
-                        : "0 4px 20px #00000066, inset 0 1px 0 #ffffff08",
-                    }}
-                  >
-                    {/* Selected indicator strip */}
-                    {isSelected && (
-                      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${theme.accent}, transparent)`, boxShadow: `0 0 10px ${theme.accent}` }} />
-                    )}
+                <button key={map.id} className="map-card text-left focus:outline-none" onClick={()=>onSelectMap(map)} style={{padding:0,background:"none",border:"none",cursor:"pointer"}}>
+                  <div className="card-inner" style={{
+                    background:BRUSHED(),
+                    border:`1px solid ${isSelected ? theme.accent : C.borderLit}`,
+                    boxShadow:isSelected ? `0 0 18px ${theme.glow},0 8px 28px #00000099,inset 0 1px 0 rgba(255,255,255,.1)` : `0 4px 18px #00000077,inset 0 1px 0 rgba(255,255,255,.06)`,
+                    overflow:"hidden",
+                  }}>
+                    {/* Top selection indicator */}
+                    {isSelected && <div style={{height:2,background:theme.accent,boxShadow:`0 0 8px ${theme.accent}`}}/>}
 
-                    {/* Environment preview */}
-                    <div className="relative overflow-hidden" style={{ height: 90, background: "#020408" }}>
-                      <SvgComp />
-                      {/* Holographic overlay */}
-                      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, transparent 60%, ${cfBg.split(",")[2] ?? "#080c10"} 100%)`, pointerEvents: "none" }} />
-                      {/* Corner HUD brackets */}
-                      <div style={{ position: "absolute", top: 4, left: 4, width: 10, height: 10, borderTop: `1px solid ${theme.accent}`, borderLeft: `1px solid ${theme.accent}`, opacity: 0.7 }} />
-                      <div style={{ position: "absolute", top: 4, right: 4, width: 10, height: 10, borderTop: `1px solid ${theme.accent}`, borderRight: `1px solid ${theme.accent}`, opacity: 0.7 }} />
-                      <div style={{ position: "absolute", bottom: 4, left: 4, width: 10, height: 10, borderBottom: `1px solid ${theme.accent}`, borderLeft: `1px solid ${theme.accent}`, opacity: 0.7 }} />
-                      <div style={{ position: "absolute", bottom: 4, right: 4, width: 10, height: 10, borderBottom: `1px solid ${theme.accent}`, borderRight: `1px solid ${theme.accent}`, opacity: 0.7 }} />
-                      {/* Track label overlay */}
-                      <div style={{ position: "absolute", bottom: 5, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-                        <span style={{ color: theme.accent, fontSize: 8, letterSpacing: "0.25em", background: "#00000088", padding: "1px 6px", fontFamily: "monospace" }}>
-                          {theme.label}
-                        </span>
+                    {/* Track environment preview */}
+                    <div style={{height:88,background:"#05060a",overflow:"hidden",position:"relative"}}>
+                      <Svg/>
+                      {/* Vignette */}
+                      <div style={{position:"absolute",inset:0,background:"linear-gradient(180deg,transparent 55%,#1a1e24 100%)"}}/>
+                      {/* Corner brackets */}
+                      {[[4,4,"top","left"],[4,4,"top","right"],[4,4,"bottom","left"],[4,4,"bottom","right"]].map(([t,l,vy,hx],bi)=>(
+                        <div key={bi} style={{
+                          position:"absolute",
+                          [vy]:t, [hx]:l,
+                          width:9,height:9,
+                          borderTop:vy==="top"?`1.5px solid ${theme.accent}`:"none",
+                          borderBottom:vy==="bottom"?`1.5px solid ${theme.accent}`:"none",
+                          borderLeft:hx==="left"?`1.5px solid ${theme.accent}`:"none",
+                          borderRight:hx==="right"?`1.5px solid ${theme.accent}`:"none",
+                          opacity:.7,
+                        }}/>
+                      ))}
+                      {/* Circuit label */}
+                      <div style={{position:"absolute",bottom:5,left:0,right:0,display:"flex",justifyContent:"center"}}>
+                        <span style={{color:theme.accent,fontSize:8,letterSpacing:"0.22em",background:"rgba(0,0,0,.75)",padding:"1px 7px",fontFamily:"monospace"}}>{theme.label}</span>
                       </div>
                     </div>
 
-                    {/* Card info panel */}
-                    <div style={{ padding: "8px 10px", background: "linear-gradient(180deg, #0a0e14 0%, #060810 100%)" }}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span style={{ color: isSelected ? theme.accent : "#aabbcc", fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", fontFamily: "monospace" }}>
-                          {map.name}
-                        </span>
-                        {/* Selected dot */}
-                        {isSelected && <div style={{ width: 5, height: 5, borderRadius: "50%", background: theme.accent, boxShadow: `0 0 6px ${theme.accent}` }} />}
+                    {/* Info */}
+                    <div style={{padding:"8px 10px",background:"linear-gradient(180deg,#0f1214 0%,#0a0c0f 100%)"}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:3}}>
+                        <span style={{color:isSelected?theme.accent:C.text,fontSize:11,fontWeight:700,letterSpacing:"0.14em"}}>{map.name}</span>
+                        {isSelected && <div style={{width:5,height:5,background:theme.accent,boxShadow:`0 0 5px ${theme.accent}`,transform:"rotate(45deg)"}}/>}
                       </div>
-                      <p style={{ color: "#ffffff44", fontSize: 9, lineHeight: 1.4, marginBottom: 6, letterSpacing: "0.05em" }}>{map.description}</p>
-                      {/* Difficulty indicator */}
-                      <div className="flex items-center gap-2">
-                        <div style={{ flex: 1, height: 3, background: "#ffffff0a", position: "relative", overflow: "hidden" }}>
+                      <p style={{color:C.textMid,fontSize:9,lineHeight:1.45,marginBottom:7}}>{map.description}</p>
+                      {/* Difficulty */}
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <div style={{flex:1,height:3,background:C.panelMid,position:"relative",overflow:"hidden"}}>
                           <div style={{
-                            position: "absolute", left: 0, top: 0, bottom: 0,
-                            width: map.difficulty === "Easy" ? "33%" : map.difficulty === "Medium" ? "66%" : "100%",
-                            background: DIFFICULTY_COLOR[map.difficulty] ?? "#ffffff",
-                            boxShadow: `0 0 6px ${DIFFICULTY_GLOW[map.difficulty] ?? "#ffffff44"}`,
-                          }} />
+                            position:"absolute",left:0,top:0,bottom:0,
+                            width:map.difficulty==="Easy"?"33%":map.difficulty==="Medium"?"66%":"100%",
+                            background:diff.track,
+                            boxShadow:`0 0 5px ${diff.track}88`,
+                          }}/>
                         </div>
-                        <span style={{ color: DIFFICULTY_COLOR[map.difficulty], fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", fontFamily: "monospace" }}>
-                          {map.difficulty.toUpperCase()}
-                        </span>
+                        <span style={{color:diff.fg,fontSize:9,fontWeight:700,letterSpacing:"0.18em"}}>{map.difficulty.toUpperCase()}</span>
                       </div>
                     </div>
                   </div>
@@ -682,67 +622,59 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
           </div>
         </div>
 
-        {/* ── BUTTONS ── */}
-        <div className="flex flex-col items-center gap-2.5 w-full" style={{ maxWidth: 400 }}>
+        {/* ── BUTTONS ───────────────────────────────────────────── */}
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420}}>
 
-          {/* START RACE — ignition button */}
+          {/* START RACE — ignition */}
           <button
-            className="start-btn relative w-full transition-all duration-150"
-            onClick={() => onStart(selectedMap)}
+            className="start-btn relative w-full"
+            onClick={()=>onStart(selectedMap)}
             style={{
-              background: `linear-gradient(180deg, ${selectedTheme.accent}cc 0%, ${selectedTheme.accent}88 40%, ${selectedTheme.accent}aa 100%)`,
-              border: `1px solid ${selectedTheme.accent}`,
-              padding: "14px 32px",
-              color: "#050810",
-              fontFamily: "monospace",
-              fontWeight: 900,
-              fontSize: 17,
-              letterSpacing: "0.25em",
-              cursor: "pointer",
-              clipPath: "polygon(14px 0%, 100% 0%, calc(100% - 14px) 100%, 0% 100%)",
-              animation: "igniteGlow 2.5s ease-in-out infinite",
-              textShadow: `0 1px 0 ${selectedTheme.accent}88`,
-              position: "relative",
+              background:`linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`,
+              border:`1px solid ${C.red}`,
+              padding:"13px 28px",
+              color:"#fff",
+              fontFamily:"monospace",
+              fontWeight:900,
+              fontSize:16,
+              letterSpacing:"0.28em",
+              cursor:"pointer",
+              clipPath:"polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%)",
+              animation:"ignPulse 2.5s ease-in-out infinite",
+              textShadow:"0 1px 4px rgba(0,0,0,.6)",
+              position:"relative",
             }}
           >
-            {/* Inner highlight */}
-            <div style={{ position: "absolute", top: 0, left: "14px", right: "14px", height: 2, background: "rgba(255,255,255,0.4)", pointerEvents: "none" }} />
-            {/* Ignition icon */}
-            <span style={{ marginRight: 10, fontSize: 14 }}>▶</span>
+            <div style={{position:"absolute",top:0,left:"14px",right:"14px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>
+            <div style={{position:"absolute",bottom:0,left:"14px",right:"14px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>
+            <span style={{marginRight:10,fontSize:12,verticalAlign:"middle"}}>▶</span>
             START RACE
-            {/* Press depth shadow */}
-            <div style={{ position: "absolute", bottom: 0, left: "14px", right: "14px", height: 3, background: "rgba(0,0,0,0.5)", pointerEvents: "none" }} />
           </button>
 
-          {/* Secondary buttons row */}
-          <div className="grid grid-cols-3 gap-2 w-full">
+          {/* Secondary buttons */}
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,width:"100%"}}>
             {[
-              { label: "GARAGE", color: "#ffb300", glow: "#ffb30044", fn: onGarage, icon: "⬡" },
-              { label: "MULTI", color: "#aa55ff", glow: "#aa55ff44", fn: onMultiplayer, icon: "⊕" },
-              { label: "RECORDS", color: "#00ffff", glow: "#00ffff33", fn: onLeaderboard, icon: "◈" },
-            ].map(({ label, color, glow, fn, icon }) => (
-              <button
-                key={label}
-                onClick={fn}
-                className="dash-btn relative transition-all duration-150 focus:outline-none"
-                style={{
-                  background: metalBg,
-                  border: `1px solid ${color}44`,
-                  padding: "9px 8px",
-                  color,
-                  fontFamily: "monospace",
-                  fontWeight: 700,
-                  fontSize: 10,
-                  letterSpacing: "0.2em",
-                  cursor: "pointer",
-                  boxShadow: `0 0 12px ${glow}, 0 4px 12px #00000088, inset 0 1px 0 #ffffff14, inset 0 -2px 0 #00000066`,
-                  clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
-                }}
-              >
-                {/* Top shine */}
-                <div style={{ position: "absolute", top: 0, left: "8px", right: "8px", height: 1, background: "rgba(255,255,255,0.15)" }} />
-                <div className="flex flex-col items-center gap-0.5">
-                  <span style={{ fontSize: 14, opacity: 0.8 }}>{icon}</span>
+              {label:"GARAGE",    color:C.orange, icon:"⬡", fn:onGarage},
+              {label:"MULTI",     color:C.blue,   icon:"⊕", fn:onMultiplayer},
+              {label:"RECORDS",   color:C.silver, icon:"◈", fn:onLeaderboard},
+            ].map(({label,color,icon,fn})=>(
+              <button key={label} className="dash-btn" onClick={fn} style={{
+                background:BRUSHED(),
+                border:`1px solid ${C.borderLit}`,
+                padding:"10px 8px",
+                color,
+                fontFamily:"monospace",
+                fontWeight:700,
+                fontSize:10,
+                letterSpacing:"0.22em",
+                cursor:"pointer",
+                boxShadow:`0 0 10px rgba(0,0,0,.6),0 4px 14px #00000088,inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.5)`,
+                clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                position:"relative",
+              }}>
+                <div style={{position:"absolute",top:0,left:"8px",right:"8px",height:1,background:"rgba(255,255,255,.12)"}}/>
+                <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
+                  <span style={{fontSize:13,opacity:.8}}>{icon}</span>
                   <span>{label}</span>
                 </div>
               </button>
@@ -750,63 +682,32 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
           </div>
         </div>
 
-        {/* ── WASD CONTROLS ── */}
-        <div className="flex flex-col items-center gap-1">
-          <span style={{ color: "#ffffff28", fontSize: 8, letterSpacing: "0.3em", marginBottom: 2 }}>CONTROLS</span>
-          {/* Carbon fiber platform */}
-          <div
-            style={{
-              padding: "8px 14px 10px",
-              backgroundImage: cfBg,
-              border: "1px solid #ffffff0a",
-              boxShadow: "0 0 20px #00ffff0a, inset 0 -3px 0 #00000066",
-            }}
-          >
-            {/* Neon underglow line */}
-            <div style={{ position: "absolute", bottom: 0, left: "10%", right: "10%", height: 1, background: "linear-gradient(90deg, transparent, #00ffff44, transparent)" }} />
-            <div className="flex justify-center mb-1.5">
-              <Key label="W" accent="#00ffff" />
+        {/* ── CONTROLS ──────────────────────────────────────────── */}
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:6,marginBottom:20}}>
+          <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.35em"}}>CONTROLS</span>
+          {/* Carbon platform */}
+          <div style={{
+            padding:"10px 16px 12px",
+            backgroundImage:CF,
+            border:`1px solid ${C.border}`,
+            boxShadow:`0 -2px 12px rgba(0,0,0,.6),inset 0 -3px 0 rgba(0,0,0,.6)`,
+            position:"relative",
+          }}>
+            {/* Red underglow */}
+            <div style={{position:"absolute",bottom:0,left:"15%",right:"15%",height:1,background:`linear-gradient(90deg,transparent,${C.red}55,transparent)`}}/>
+            <div style={{display:"flex",justifyContent:"center",marginBottom:6}}>
+              <KeyCap label="W"/>
             </div>
-            <div className="flex gap-1.5">
-              <Key label="A" accent="#00ffff" />
-              <Key label="S" accent="#00ffff" />
-              <Key label="D" accent="#00ffff" />
+            <div style={{display:"flex",gap:6}}>
+              <KeyCap label="A"/><KeyCap label="S"/><KeyCap label="D"/>
             </div>
-            <div className="flex justify-center mt-1.5">
-              <span style={{ color: "#ffffff22", fontSize: 8, letterSpacing: "0.2em" }}>SHIFT = BOOST</span>
+            <div style={{display:"flex",justifyContent:"center",marginTop:6}}>
+              <span style={{color:C.textDim,fontSize:7,letterSpacing:"0.22em"}}>SHIFT = BOOST</span>
             </div>
           </div>
         </div>
 
       </div>
-    </div>
-  );
-}
-
-function Key({ label, accent }: { label: string; accent: string }) {
-  const metalBg = `linear-gradient(180deg, #2a2f38 0%, #1e2228 30%, #252a32 70%, #2a2f38 100%)`;
-  return (
-    <div
-      className="key-cap flex items-center justify-center cursor-default"
-      style={{
-        width: 36,
-        height: 36,
-        background: metalBg,
-        border: `1px solid #ffffff18`,
-        borderBottom: `3px solid #000000aa`,
-        borderRight: `1px solid #ffffff0a`,
-        fontFamily: "monospace",
-        fontWeight: 700,
-        fontSize: 13,
-        color: accent,
-        letterSpacing: 0,
-        boxShadow: `0 0 8px ${accent}22, 0 3px 8px #00000088, inset 0 1px 0 #ffffff18`,
-        position: "relative",
-        userSelect: "none",
-      }}
-    >
-      <div style={{ position: "absolute", top: 2, left: 3, right: 3, height: 1, background: "rgba(255,255,255,0.12)" }} />
-      {label}
     </div>
   );
 }

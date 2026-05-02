@@ -1,0 +1,66 @@
+Use the attached layout as a reference for spacing and composition only, but completely redesign the visual theme, colors, and styling.
+
+Create a bold, premium gaming-and-cars themed main menu for a racing game. The interface must feel like a futuristic automotive game hub, not a cyberpunk neon screen.
+
+Theme direction:
+- Racing game
+- Car culture
+- Garage / pit lane / performance workshop
+- Game UI inspired by speed, engines, dashboards, tires, and track technology
+- Strong connection to motorsport and gaming
+
+Visual style:
+- Dark graphite, matte black, steel gray, carbon fiber, brushed metal
+- Accents of racing red, electric blue, neon orange, and metallic silver
+- Clean but powerful gaming UI
+- More mechanical, more automotive, less generic neon
+- Add subtle tire marks, engine textures, gauge elements, tachometer rings, speed lines, and track indicators
+
+Main title:
+- Make the title feel like a racing brand logo or game title from a AAA car game
+- Use heavy metallic 3D letters, chrome edges, carbon fiber inlays, and glowing engine-like highlights
+- The title should look fast, powerful, and automotive
+
+Background:
+- Replace the current abstract dark neon background with a real car-game atmosphere
+- Show a futuristic garage, race pit, or performance workshop
+- Include vehicle parts, headlights, wheel rims, tool walls, road markings, track lights, or a race tunnel
+- Use dramatic lighting, reflections, and depth
+- The environment should clearly feel like a game about cars
+
+Map cards:
+- Redesign the three map cards as race track selection panels
+- Each card should have a different car/racing environment:
+  1. City street circuit
+  2. Desert highway
+  3. Mountain rally track
+- Make them look like compact game stage cards with car-related imagery, track icons, and performance labels
+- Use strong automotive styling instead of abstract shapes
+
+Buttons:
+- Replace the current flat buttons with gaming dashboard controls
+- START RACE should look like a large ignition / launch button
+- GARAGE should look like a car customization menu
+- MULTIPLAYER should look like a racing network control
+- RECORDS / LEADERBOARD should feel like a motorsport stats panel
+- Add real button depth, metallic frames, and responsive light effects
+
+Stats panel:
+- Make the top-right panel look like a vehicle telemetry display
+- Show driver name, credits, car stats, fuel, speed, or rank
+- Use a dashboard / HUD design inspired by racing games
+
+Controls:
+- Turn the WASD area into a steering / driving control overlay
+- Make it look like part of a car cockpit or arcade racing cabinet
+
+Overall feeling:
+- This should look like a modern racing game menu
+- Strong automotive identity
+- Premium gaming UI
+- More realistic, mechanical, and performance-focused
+- No generic cyberpunk look
+- No random neon-only aesthetic
+- Clear connection to cars, speed, racing, and games
+
+Keep the same menu layout structure, but completely change the theme, colors, textures, and mood.
