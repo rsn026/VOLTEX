@@ -1,16 +1,16 @@
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { getBoostPadPositions, BOOST_COOLDOWN } from "@/lib/trackData";
+import { getBoostPadPositions, BOOST_COOLDOWN, BOOST_ENERGY_MAX } from "@/lib/trackData";
 
 interface BoostPadProps {
   position: THREE.Vector3;
-  onBoost: () => void;
+  boostEnergyRef: React.MutableRefObject<number>;
   carPosition: React.MutableRefObject<THREE.Vector3>;
   index: number;
 }
 
-function BoostPad({ position, onBoost, carPosition, index }: BoostPadProps) {
+function BoostPad({ position, boostEnergyRef, carPosition }: BoostPadProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
   const ringRef = useRef<THREE.Mesh>(null!);
   const cooldownRef = useRef(0);
@@ -24,7 +24,6 @@ function BoostPad({ position, onBoost, carPosition, index }: BoostPadProps) {
 
     const isReady = cooldownRef.current <= 0;
 
-    // Animate pad
     if (meshRef.current) {
       meshRef.current.rotation.y += delta * 1.5;
       const scale = isReady ? 1 : 0.4;
@@ -47,14 +46,13 @@ function BoostPad({ position, onBoost, carPosition, index }: BoostPadProps) {
         : 0;
     }
 
-    // Check pickup
+    // On pickup: fill boost energy, don't auto-activate
     if (isReady) {
       const dx = carPosition.current.x - position.x;
       const dz = carPosition.current.z - position.z;
-      const dist = Math.sqrt(dx * dx + dz * dz);
-      if (dist < PICKUP_RADIUS) {
+      if (dx * dx + dz * dz < PICKUP_RADIUS * PICKUP_RADIUS) {
         cooldownRef.current = BOOST_COOLDOWN;
-        onBoost();
+        boostEnergyRef.current = BOOST_ENERGY_MAX;
       }
     }
   });
@@ -64,11 +62,7 @@ function BoostPad({ position, onBoost, carPosition, index }: BoostPadProps) {
       {/* Base glow pad */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.25, 0]}>
         <circleGeometry args={[3.5, 32]} />
-        <meshBasicMaterial
-          color="#ffaa00"
-          transparent
-          opacity={0.15}
-        />
+        <meshBasicMaterial color="#ffaa00" transparent opacity={0.15} />
       </mesh>
 
       {/* Main pad */}
@@ -86,50 +80,32 @@ function BoostPad({ position, onBoost, carPosition, index }: BoostPadProps) {
       {/* Rotating ring */}
       <mesh ref={ringRef} position={[0, 0.5, 0]}>
         <torusGeometry args={[1.8, 0.12, 8, 32]} />
-        <meshStandardMaterial
-          color="#ffdd00"
-          emissive="#ffdd00"
-          emissiveIntensity={2}
-        />
+        <meshStandardMaterial color="#ffdd00" emissive="#ffdd00" emissiveIntensity={2} />
       </mesh>
 
       {/* Second ring tilted */}
       <mesh position={[0, 0.8, 0]} rotation={[Math.PI / 3, 0, 0]}>
         <torusGeometry args={[1.4, 0.08, 8, 32]} />
-        <meshStandardMaterial
-          color="#ff8800"
-          emissive="#ff8800"
-          emissiveIntensity={2}
-        />
+        <meshStandardMaterial color="#ff8800" emissive="#ff8800" emissiveIntensity={2} />
       </mesh>
 
-      {/* Light */}
-      <pointLight
-        ref={lightRef}
-        color="#ff9900"
-        intensity={1.5}
-        distance={15}
-      />
+      <pointLight ref={lightRef} color="#ff9900" intensity={1.5} distance={15} />
 
       {/* Arrow indicator */}
       <mesh position={[0, 1.5, 0]}>
         <coneGeometry args={[0.3, 0.8, 4]} />
-        <meshStandardMaterial
-          color="#ffff00"
-          emissive="#ffff00"
-          emissiveIntensity={2}
-        />
+        <meshStandardMaterial color="#ffff00" emissive="#ffff00" emissiveIntensity={2} />
       </mesh>
     </group>
   );
 }
 
 interface BoostPadsProps {
-  onBoost: () => void;
+  boostEnergyRef: React.MutableRefObject<number>;
   carPosition: React.MutableRefObject<THREE.Vector3>;
 }
 
-export default function BoostPads({ onBoost, carPosition }: BoostPadsProps) {
+export default function BoostPads({ boostEnergyRef, carPosition }: BoostPadsProps) {
   const positions = useMemo(() => getBoostPadPositions(), []);
 
   return (
@@ -139,7 +115,7 @@ export default function BoostPads({ onBoost, carPosition }: BoostPadsProps) {
           key={i}
           index={i}
           position={pos}
-          onBoost={onBoost}
+          boostEnergyRef={boostEnergyRef}
           carPosition={carPosition}
         />
       ))}

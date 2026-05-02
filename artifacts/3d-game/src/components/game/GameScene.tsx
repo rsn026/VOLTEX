@@ -12,7 +12,7 @@ import AiBots from "./AiBots";
 import RemotePlayer from "./RemotePlayer";
 import type { HudState } from "./Car";
 import type { MultiplayerPlayer } from "@/lib/useMultiplayer";
-import { getActiveMap } from "@/lib/trackData";
+import { getActiveMap, BOOST_ENERGY_MAX } from "@/lib/trackData";
 
 const KEY_MAP = [
   { name: Controls.forward, keys: ["ArrowUp", "KeyW"] },
@@ -46,11 +46,8 @@ export default function GameScene({
 
   const carPositionRef = useRef(new THREE.Vector3(startPos.x, startPos.y, startPos.z));
   const boostActiveRef = useRef(false);
+  const boostEnergyRef = useRef(BOOST_ENERGY_MAX);
   const carRotationYRef = useRef(0);
-
-  const handleBoost = () => {
-    boostActiveRef.current = true;
-  };
 
   return (
     <KeyboardControls map={KEY_MAP}>
@@ -72,7 +69,7 @@ export default function GameScene({
         <Suspense fallback={null}>
           <Environment />
           <Track />
-          <BoostPads onBoost={handleBoost} carPosition={carPositionRef} />
+          <BoostPads boostEnergyRef={boostEnergyRef} carPosition={carPositionRef} />
           {!multiplayerMode && <AiBots onUpdate={onBotUpdate} />}
           <Car
             isRacing={isRacing}
@@ -80,6 +77,7 @@ export default function GameScene({
             onFinish={onFinish}
             carPositionRef={carPositionRef}
             boostActiveRef={boostActiveRef}
+            boostEnergyRef={boostEnergyRef}
             carRotationYRef={carRotationYRef}
             onPositionUpdate={onPositionUpdate}
           />

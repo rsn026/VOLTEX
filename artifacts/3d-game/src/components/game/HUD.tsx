@@ -229,7 +229,7 @@ export default function HUD({ state }: HUDProps) {
             transition: "color 0.2s",
           }}
         >
-          {isActive ? "⚡ BOOSTING!" : isReady ? "READY" : isEmpty ? "RECHARGING..." : "HOLD SHIFT"}
+          {isActive ? "⚡ BOOSTING!" : isReady ? "READY — PRESS SHIFT" : "RECHARGING..."}
         </span>
 
         <div className="flex items-center gap-1 mt-0.5">

@@ -17,8 +17,8 @@ import {
   TRACK_SEGMENTS,
   TRACK_WIDTH,
   BOOST_ENERGY_MAX,
-  BOOST_ENERGY_DRAIN,
-  BOOST_ENERGY_RECHARGE,
+  BOOST_RECHARGE_TIME,
+  BOOST_DURATION,
 } from "@/lib/trackData";
 
 const _yAxis = new THREE.Vector3(0, 1, 0);
@@ -54,6 +54,7 @@ interface CarProps {
   onFinish: (time: number) => void;
   carPositionRef: React.MutableRefObject<THREE.Vector3>;
   boostActiveRef: React.MutableRefObject<boolean>;
+  boostEnergyRef: React.MutableRefObject<number>;
   carRotationYRef: React.MutableRefObject<number>;
   onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
 }
@@ -64,6 +65,7 @@ export default function Car({
   onFinish,
   carPositionRef,
   boostActiveRef,
+  boostEnergyRef,
   carRotationYRef,
   onPositionUpdate,
 }: CarProps) {
@@ -79,7 +81,7 @@ export default function Car({
   const direction = useRef(getStartDirection());
   const speed = useRef(0);
   const boostTimer = useRef(0);
-  const boostEnergy = useRef(BOOST_ENERGY_MAX);
+  const boostKeyWasDown = useRef(false);
   const raceTime = useRef(0);
   const lapRef = useRef(1);
   const finishedRef = useRef(false);
@@ -94,13 +96,6 @@ export default function Car({
 
   const [, getState] = useKeyboardControls<Controls>();
 
-  const activateBoost = useCallback(() => {
-    boostTimer.current = 3.5;
-    boostActiveRef.current = true;
-    boostEnergy.current = BOOST_ENERGY_MAX;
-  }, [boostActiveRef]);
-
-  (carRef as any).activateBoost = activateBoost;
 
   useFrame((state, delta) => {
     if (!isRacing || finishedRef.current) {
@@ -113,25 +108,32 @@ export default function Car({
 
     raceTime.current += dt * 1000;
 
-    const wantsBoost = controls.boost && boostEnergy.current > 0;
+    const wantsBoost = controls.boost;
+    const freshPress = wantsBoost && !boostKeyWasDown.current;
+    boostKeyWasDown.current = wantsBoost;
 
-    if (wantsBoost) {
+    // Fresh key press + energy ready + not already boosting → trigger burst
+    if (freshPress && boostEnergyRef.current >= BOOST_ENERGY_MAX && boostTimer.current <= 0) {
       boostActiveRef.current = true;
-      boostTimer.current = 0.15;
-      boostEnergy.current = Math.max(0, boostEnergy.current - BOOST_ENERGY_DRAIN * dt);
-      if (boostEnergy.current === 0) boostActiveRef.current = false;
-    } else {
-      if (!boostActiveRef.current || boostTimer.current <= 0) {
-        boostEnergy.current = Math.min(BOOST_ENERGY_MAX, boostEnergy.current + BOOST_ENERGY_RECHARGE * dt);
-      }
+      boostTimer.current = BOOST_DURATION;
+      boostEnergyRef.current = 0;
     }
 
+    // Count down active boost burst
     if (boostTimer.current > 0) {
       boostTimer.current -= dt;
       if (boostTimer.current <= 0) {
         boostTimer.current = 0;
-        if (!wantsBoost) boostActiveRef.current = false;
+        boostActiveRef.current = false;
       }
+    }
+
+    // Recharge energy when not boosting
+    if (!boostActiveRef.current) {
+      boostEnergyRef.current = Math.min(
+        BOOST_ENERGY_MAX,
+        boostEnergyRef.current + (BOOST_ENERGY_MAX / BOOST_RECHARGE_TIME) * dt
+      );
     }
 
     const isBoost = boostActiveRef.current;
@@ -231,7 +233,7 @@ export default function Car({
         time: raceTime.current,
         boostActive: boostActiveRef.current,
         boostTimer: boostTimer.current,
-        boostEnergy: boostEnergy.current,
+        boostEnergy: boostEnergyRef.current,
         finished: finishedRef.current,
         finalTime: raceTime.current,
       });
