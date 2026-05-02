@@ -10,20 +10,42 @@ import Environment from "./Environment";
 import AiBots from "./AiBots";
 import type { HudState } from "./Car";
 
-const KEY_MAP = [
-  { name: Controls.forward, keys: ["ArrowUp", "KeyW"] },
-  { name: Controls.back, keys: ["ArrowDown", "KeyS"] },
-  { name: Controls.left, keys: ["ArrowLeft", "KeyA"] },
-  { name: Controls.right, keys: ["ArrowRight", "KeyD"] },
-];
+const KEY_MAPS = {
+  both: [
+    { name: Controls.forward, keys: ["ArrowUp", "KeyW"] },
+    { name: Controls.back, keys: ["ArrowDown", "KeyS"] },
+    { name: Controls.left, keys: ["ArrowLeft", "KeyA"] },
+    { name: Controls.right, keys: ["ArrowRight", "KeyD"] },
+  ],
+  wasd: [
+    { name: Controls.forward, keys: ["KeyW"] },
+    { name: Controls.back, keys: ["KeyS"] },
+    { name: Controls.left, keys: ["KeyA"] },
+    { name: Controls.right, keys: ["KeyD"] },
+  ],
+  arrows: [
+    { name: Controls.forward, keys: ["ArrowUp"] },
+    { name: Controls.back, keys: ["ArrowDown"] },
+    { name: Controls.left, keys: ["ArrowLeft"] },
+    { name: Controls.right, keys: ["ArrowRight"] },
+  ],
+};
 
 interface GameSceneProps {
   isRacing: boolean;
   onHudUpdate: (state: HudState) => void;
   onFinish: (time: number) => void;
+  controlScheme?: "both" | "wasd" | "arrows";
+  showBots?: boolean;
 }
 
-export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameSceneProps) {
+export default function GameScene({
+  isRacing,
+  onHudUpdate,
+  onFinish,
+  controlScheme = "both",
+  showBots = true,
+}: GameSceneProps) {
   const carPositionRef = useRef(new THREE.Vector3(70, 0.5, 0));
   const boostActiveRef = useRef(false);
 
@@ -32,15 +54,10 @@ export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameScene
   };
 
   return (
-    <KeyboardControls map={KEY_MAP}>
+    <KeyboardControls map={KEY_MAPS[controlScheme]}>
       <Canvas
         className="game-canvas"
-        camera={{
-          position: [70, 8, 16],
-          fov: 65,
-          near: 0.1,
-          far: 800,
-        }}
+        camera={{ position: [70, 8, 16], fov: 65, near: 0.1, far: 800 }}
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -51,11 +68,8 @@ export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameScene
         <Suspense fallback={null}>
           <Environment />
           <Track />
-          <BoostPads
-            onBoost={handleBoost}
-            carPosition={carPositionRef}
-          />
-          <AiBots />
+          <BoostPads onBoost={handleBoost} carPosition={carPositionRef} />
+          {showBots && <AiBots />}
           <Car
             isRacing={isRacing}
             onHudUpdate={onHudUpdate}

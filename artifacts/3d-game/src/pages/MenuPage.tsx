@@ -2,10 +2,11 @@ import { useEffect, useRef } from "react";
 
 interface MenuPageProps {
   onStart: () => void;
+  onMultiplayer: () => void;
   onLeaderboard: () => void;
 }
 
-export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
+export default function MenuPage({ onStart, onMultiplayer, onLeaderboard }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -105,6 +106,20 @@ export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
             }}
           >
             START RACE
+          </button>
+
+          <button
+            onClick={onMultiplayer}
+            className="px-12 py-3 font-mono font-bold text-base tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95"
+            style={{
+              background: "transparent",
+              color: "#ff00ff",
+              border: "1px solid #ff00ff88",
+              clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
+              boxShadow: "0 0 16px #ff00ff44",
+            }}
+          >
+            2 PLAYER
           </button>
 
           <button

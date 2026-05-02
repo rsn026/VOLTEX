@@ -165,10 +165,11 @@ export default function Car({
       const uz = wdz / wdist;
       const outDot = direction.current.x * ux + direction.current.z * uz;
       if (outDot > 0) {
-        direction.current.x -= ux * outDot * 1.8;
-        direction.current.z -= uz * outDot * 1.8;
+        // Remove only the outward component → car slides along wall instead of bouncing
+        direction.current.x -= ux * outDot;
+        direction.current.z -= uz * outDot;
         direction.current.normalize();
-        speed.current *= 0.55;
+        speed.current *= 0.9; // slight friction from scraping wall
       }
     }
 
