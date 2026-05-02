@@ -1,17 +1,26 @@
 import { useEffect, useRef } from "react";
+import { MAPS, type MapConfig } from "@/lib/maps";
 
 interface MenuPageProps {
-  onStart: () => void;
+  selectedMapId: string;
+  onSelectMap: (map: MapConfig) => void;
+  onStart: (map: MapConfig) => void;
   onLeaderboard: () => void;
 }
 
-export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
+const DIFFICULTY_COLOR: Record<string, string> = {
+  Easy: "hsl(120 60% 55%)",
+  Medium: "hsl(45 100% 55%)",
+  Hard: "hsl(0 80% 60%)",
+};
+
+export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const selectedMap = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
 
   useEffect(() => {
     const el = titleRef.current;
     if (!el) return;
-    let frame = 0;
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";
     const original = "HYPER DRIVE";
     let iteration = 0;
@@ -27,7 +36,6 @@ export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
         .join("");
       if (iteration >= original.length) clearInterval(interval);
       iteration += 0.4;
-      frame++;
     }, 40);
 
     return () => clearInterval(interval);
@@ -53,12 +61,9 @@ export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
         style={{ background: "hsl(185 90% 55%)" }}
       />
 
-      <div className="relative z-10 flex flex-col items-center gap-8">
+      <div className="relative z-10 flex flex-col items-center gap-6">
         {/* Subtitle */}
-        <p
-          className="text-sm font-mono tracking-[0.4em] uppercase"
-          style={{ color: "hsl(185 90% 55%)" }}
-        >
+        <p className="text-sm font-mono tracking-[0.4em] uppercase" style={{ color: "hsl(185 90% 55%)" }}>
           Futuristic Racing Championship
         </p>
 
@@ -83,25 +88,72 @@ export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
           <div className="flex-1 h-px" style={{ background: "hsl(185 90% 55% / 0.4)" }} />
         </div>
 
-        {/* Race info */}
-        <div
-          className="font-mono text-sm text-center space-y-1"
-          style={{ color: "hsl(220 15% 55%)" }}
-        >
-          <p>3 LAPS &bull; SPEED BOOSTS &bull; LEADERBOARD</p>
-          <p>WASD OR ARROW KEYS TO DRIVE</p>
+        {/* Map selection */}
+        <div className="flex flex-col items-center gap-3 w-full max-w-xl">
+          <p className="font-mono text-xs tracking-[0.3em] uppercase" style={{ color: "hsl(220 15% 45%)" }}>
+            Select Map
+          </p>
+          <div className="grid grid-cols-3 gap-3 w-full px-4">
+            {MAPS.map((map) => {
+              const isSelected = map.id === selectedMapId;
+              return (
+                <button
+                  key={map.id}
+                  onClick={() => onSelectMap(map)}
+                  className="flex flex-col items-center gap-2 p-3 transition-all duration-200 hover:scale-105 active:scale-95 text-left"
+                  style={{
+                    background: isSelected
+                      ? `hsl(234 25% 14%)`
+                      : "hsl(234 25% 9%)",
+                    border: isSelected
+                      ? `1.5px solid ${map.accentColor}`
+                      : "1.5px solid hsl(230 25% 20%)",
+                    boxShadow: isSelected
+                      ? `0 0 16px ${map.accentColor}55`
+                      : "none",
+                  }}
+                >
+                  {/* Map color swatch */}
+                  <div className="w-full h-8 rounded-sm flex items-center justify-center gap-2 overflow-hidden" style={{ background: map.trackColor }}>
+                    <div className="h-full w-3" style={{ background: map.edgeColorLeft, opacity: 0.9 }} />
+                    <div className="flex-1" />
+                    <div className="h-full w-3" style={{ background: map.edgeColorRight, opacity: 0.9 }} />
+                  </div>
+
+                  <span
+                    className="font-mono font-bold text-xs tracking-widest w-full"
+                    style={{ color: isSelected ? map.accentColor : "hsl(210 20% 70%)" }}
+                  >
+                    {map.name}
+                  </span>
+                  <span
+                    className="font-mono text-xs w-full leading-tight"
+                    style={{ color: "hsl(220 15% 40%)", fontSize: "0.6rem" }}
+                  >
+                    {map.description}
+                  </span>
+                  <span
+                    className="font-mono font-bold text-xs"
+                    style={{ color: DIFFICULTY_COLOR[map.difficulty] }}
+                  >
+                    {map.difficulty}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Buttons */}
-        <div className="flex flex-col gap-4 mt-4">
+        <div className="flex flex-col gap-3 mt-1">
           <button
-            onClick={onStart}
+            onClick={() => onStart(selectedMap)}
             className="px-12 py-4 font-mono font-bold text-lg tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95"
             style={{
-              background: "hsl(185 90% 55%)",
+              background: selectedMap.accentColor,
               color: "hsl(234 25% 7%)",
               clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
-              boxShadow: "0 0 30px hsl(185 90% 55% / 0.6)",
+              boxShadow: `0 0 30px ${selectedMap.accentColor}99`,
             }}
           >
             START RACE
@@ -122,10 +174,7 @@ export default function MenuPage({ onStart, onLeaderboard }: MenuPageProps) {
         </div>
 
         {/* Controls hint */}
-        <div
-          className="mt-8 grid grid-cols-3 gap-1 font-mono text-xs"
-          style={{ color: "hsl(220 15% 40%)" }}
-        >
+        <div className="grid grid-cols-3 gap-1 font-mono text-xs" style={{ color: "hsl(220 15% 40%)" }}>
           <div />
           <div
             className="flex items-center justify-center w-10 h-10 mx-auto border"

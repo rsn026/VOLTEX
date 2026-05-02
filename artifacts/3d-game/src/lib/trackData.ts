@@ -1,10 +1,10 @@
 import * as THREE from "three";
+import { type MapConfig, MAPS } from "./maps";
 
 export const TRACK_WIDTH = 14;
 export const TOTAL_LAPS = 3;
 export const TRACK_SEGMENTS = 250;
 
-export const BOOST_PAD_T_VALUES = [0.18, 0.42, 0.68, 0.88];
 export const BOOST_SPEED_MULTIPLIER = 1.8;
 export const BOOST_DURATION = 3.5;
 export const BOOST_COOLDOWN = 6;
@@ -17,38 +17,27 @@ export const CAR_BRAKE = 35;
 export const CAR_FRICTION = 10;
 export const CAR_TURN_SPEED = 2.2;
 
-const TRACK_CONTROL_POINTS = [
-  new THREE.Vector3(70, 0, 0),
-  new THREE.Vector3(70, 0, -30),
-  new THREE.Vector3(70, 0, -60),
-  new THREE.Vector3(55, 0, -90),
-  new THREE.Vector3(35, 0, -107),
-  new THREE.Vector3(0, 0, -115),
-  new THREE.Vector3(-35, 0, -107),
-  new THREE.Vector3(-55, 0, -90),
-  new THREE.Vector3(-70, 0, -60),
-  new THREE.Vector3(-70, 0, -30),
-  new THREE.Vector3(-70, 0, 0),
-  new THREE.Vector3(-70, 0, 30),
-  new THREE.Vector3(-70, 0, 60),
-  new THREE.Vector3(-55, 0, 90),
-  new THREE.Vector3(-35, 0, 107),
-  new THREE.Vector3(0, 0, 115),
-  new THREE.Vector3(35, 0, 107),
-  new THREE.Vector3(55, 0, 90),
-  new THREE.Vector3(70, 0, 60),
-  new THREE.Vector3(70, 0, 30),
-];
-
+let _activeMap: MapConfig = MAPS[0];
 let _curve: THREE.CatmullRomCurve3 | null = null;
+let _sampledPoints: THREE.Vector3[] | null = null;
+
+export function setActiveMap(map: MapConfig): void {
+  _activeMap = map;
+  _curve = null;
+  _sampledPoints = null;
+}
+
+export function getActiveMap(): MapConfig {
+  return _activeMap;
+}
+
 export function createTrackCurve(): THREE.CatmullRomCurve3 {
   if (!_curve) {
-    _curve = new THREE.CatmullRomCurve3(TRACK_CONTROL_POINTS, true, "catmullrom", 0.5);
+    _curve = new THREE.CatmullRomCurve3(_activeMap.controlPoints, true, "catmullrom", 0.5);
   }
   return _curve;
 }
 
-let _sampledPoints: THREE.Vector3[] | null = null;
 export function getSampledTrackPoints(): THREE.Vector3[] {
   if (!_sampledPoints) {
     const curve = createTrackCurve();
@@ -87,7 +76,6 @@ export function getDistanceFromTrackCenter(position: THREE.Vector3): number {
 }
 
 export function createTrackGeometry(): THREE.BufferGeometry {
-  const curve = createTrackCurve();
   const pts = getSampledTrackPoints();
   const n = pts.length;
 
@@ -174,7 +162,7 @@ export function createTrackEdgeGeometry(side: "left" | "right"): THREE.BufferGeo
 }
 
 export function getStartPosition(): THREE.Vector3 {
-  return new THREE.Vector3(70, 0.5, 0);
+  return _activeMap.startPosition.clone();
 }
 
 export function getStartDirection(): THREE.Vector3 {
@@ -186,7 +174,7 @@ export function getStartDirection(): THREE.Vector3 {
 
 export function getBoostPadPositions(): THREE.Vector3[] {
   const curve = createTrackCurve();
-  return BOOST_PAD_T_VALUES.map((t) => {
+  return _activeMap.boostPadTValues.map((t) => {
     const p = curve.getPoint(t);
     return new THREE.Vector3(p.x, 0.1, p.z);
   });
@@ -203,6 +191,7 @@ export interface LeaderboardEntry {
   name: string;
   time: number;
   date: string;
+  mapId?: string;
 }
 
 const LEADERBOARD_KEY = "futuristic_racer_leaderboard";

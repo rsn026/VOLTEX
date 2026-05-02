@@ -9,6 +9,7 @@ import BoostPads from "./BoostPads";
 import Environment from "./Environment";
 import AiBots from "./AiBots";
 import type { HudState } from "./Car";
+import { getActiveMap } from "@/lib/trackData";
 
 const KEY_MAP = [
   { name: Controls.forward, keys: ["ArrowUp", "KeyW"] },
@@ -24,7 +25,10 @@ interface GameSceneProps {
 }
 
 export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameSceneProps) {
-  const carPositionRef = useRef(new THREE.Vector3(70, 0.5, 0));
+  const map = getActiveMap();
+  const startPos = map.startPosition;
+
+  const carPositionRef = useRef(new THREE.Vector3(startPos.x, startPos.y, startPos.z));
   const boostActiveRef = useRef(false);
 
   const handleBoost = () => {
@@ -36,7 +40,7 @@ export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameScene
       <Canvas
         className="game-canvas"
         camera={{
-          position: [70, 8, 16],
+          position: [startPos.x, 8, startPos.z + 16],
           fov: 65,
           near: 0.1,
           far: 800,
@@ -49,12 +53,9 @@ export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameScene
         shadows={false}
       >
         <Suspense fallback={null}>
-          <Environment />
+          <Environment fogColor={map.fogColor} />
           <Track />
-          <BoostPads
-            onBoost={handleBoost}
-            carPosition={carPositionRef}
-          />
+          <BoostPads onBoost={handleBoost} carPosition={carPositionRef} />
           <AiBots />
           <Car
             isRacing={isRacing}

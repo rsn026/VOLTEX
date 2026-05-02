@@ -3,8 +3,10 @@ import GameScene from "@/components/game/GameScene";
 import HUD from "@/components/game/HUD";
 import type { HudState } from "@/components/game/Car";
 import { formatTime, saveToLeaderboard } from "@/lib/trackData";
+import type { MapConfig } from "@/lib/maps";
 
 interface GamePageProps {
+  map: MapConfig;
   onMenu: () => void;
 }
 
@@ -20,7 +22,7 @@ const DEFAULT_HUD: HudState = {
   finalTime: 0,
 };
 
-export default function GamePage({ onMenu }: GamePageProps) {
+export default function GamePage({ map, onMenu }: GamePageProps) {
   const [status, setStatus] = useState<GameStatus>("countdown");
   const [countdown, setCountdown] = useState(3);
   const [hudState, setHudState] = useState<HudState>(DEFAULT_HUD);
@@ -29,10 +31,8 @@ export default function GamePage({ onMenu }: GamePageProps) {
   const [nameSaved, setNameSaved] = useState(false);
   const isRacingRef = useRef(false);
 
-  // Countdown sequence
   useEffect(() => {
     if (status !== "countdown") return;
-
     if (countdown > 0) {
       const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
       return () => clearTimeout(t);
@@ -61,31 +61,23 @@ export default function GamePage({ onMenu }: GamePageProps) {
       name,
       time: finalTime,
       date: new Date().toLocaleDateString(),
+      mapId: map.id,
     });
     setNameSaved(true);
   };
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-background">
-      {/* 3D Scene */}
-      <GameScene
-        isRacing={status === "racing"}
-        onHudUpdate={handleHudUpdate}
-        onFinish={handleFinish}
-      />
+      <GameScene isRacing={status === "racing"} onHudUpdate={handleHudUpdate} onFinish={handleFinish} />
 
-      {/* HUD overlay - only shown when racing */}
       {status === "racing" && <HUD state={hudState} />}
 
       {/* Countdown overlay */}
       {status === "countdown" && (
         <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
           <div className="flex flex-col items-center gap-4">
-            <p
-              className="font-mono text-sm tracking-widest uppercase"
-              style={{ color: "hsl(185 90% 55% / 0.7)" }}
-            >
-              GET READY
+            <p className="font-mono text-sm tracking-widest uppercase" style={{ color: `${map.accentColor}bb` }}>
+              GET READY — {map.name}
             </p>
             <div
               key={countdown}
@@ -97,7 +89,7 @@ export default function GamePage({ onMenu }: GamePageProps) {
                     ? "hsl(45 100% 55%)"
                     : countdown === 1
                     ? "hsl(0 80% 60%)"
-                    : "hsl(185 90% 55%)",
+                    : map.accentColor,
                 textShadow:
                   countdown === 0
                     ? "0 0 40px hsl(45 100% 55%)"
@@ -118,10 +110,11 @@ export default function GamePage({ onMenu }: GamePageProps) {
         </div>
       )}
 
-      {/* Race HUD time + lap even during countdown */}
       {status === "countdown" && (
-        <div className="absolute top-6 left-1/2 -translate-x-1/2 font-mono text-sm pointer-events-none"
-          style={{ color: "hsl(220 15% 35%)" }}>
+        <div
+          className="absolute top-6 left-1/2 -translate-x-1/2 font-mono text-sm pointer-events-none"
+          style={{ color: "hsl(220 15% 35%)" }}
+        >
           LAP 1 / 3
         </div>
       )}
@@ -135,9 +128,9 @@ export default function GamePage({ onMenu }: GamePageProps) {
           <div className="flex flex-col items-center gap-6 max-w-sm w-full px-6">
             <p
               className="font-mono text-sm tracking-[0.4em] uppercase"
-              style={{ color: "hsl(185 90% 55% / 0.7)" }}
+              style={{ color: `${map.accentColor}bb` }}
             >
-              Race Complete
+              Race Complete — {map.name}
             </p>
             <h2
               className="font-black font-mono text-5xl tracking-wider"
@@ -149,12 +142,11 @@ export default function GamePage({ onMenu }: GamePageProps) {
               FINISH!
             </h2>
 
-            {/* Final time */}
             <div
               className="flex flex-col items-center gap-1 px-8 py-4 w-full"
               style={{
                 background: "hsl(234 25% 10%)",
-                border: "1px solid hsl(185 90% 55% / 0.3)",
+                border: `1px solid ${map.accentColor}55`,
               }}
             >
               <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
@@ -163,15 +155,14 @@ export default function GamePage({ onMenu }: GamePageProps) {
               <span
                 className="font-mono font-black text-4xl tabular-nums"
                 style={{
-                  color: "hsl(185 90% 55%)",
-                  textShadow: "0 0 15px hsl(185 90% 55%)",
+                  color: map.accentColor,
+                  textShadow: `0 0 15px ${map.accentColor}`,
                 }}
               >
                 {formatTime(finalTime)}
               </span>
             </div>
 
-            {/* Save score */}
             {!nameSaved ? (
               <div className="flex flex-col gap-3 w-full">
                 <input
@@ -184,7 +175,7 @@ export default function GamePage({ onMenu }: GamePageProps) {
                   className="w-full px-4 py-3 font-mono text-base outline-none"
                   style={{
                     background: "hsl(234 25% 12%)",
-                    border: "1px solid hsl(185 90% 55% / 0.3)",
+                    border: `1px solid ${map.accentColor}44`,
                     color: "hsl(210 20% 90%)",
                   }}
                   autoFocus
@@ -193,7 +184,7 @@ export default function GamePage({ onMenu }: GamePageProps) {
                   onClick={handleSaveName}
                   className="w-full py-3 font-mono font-bold tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
                   style={{
-                    background: "hsl(185 90% 55%)",
+                    background: map.accentColor,
                     color: "hsl(234 25% 7%)",
                     clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
                   }}
@@ -202,23 +193,19 @@ export default function GamePage({ onMenu }: GamePageProps) {
                 </button>
               </div>
             ) : (
-              <div
-                className="font-mono text-sm text-center"
-                style={{ color: "hsl(120 60% 55%)" }}
-              >
+              <div className="font-mono text-sm text-center" style={{ color: "hsl(120 60% 55%)" }}>
                 Score saved!
               </div>
             )}
 
-            {/* Action buttons */}
             <div className="flex gap-3 w-full">
               <button
                 onClick={onMenu}
                 className="flex-1 py-3 font-mono font-bold text-sm tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
                 style={{
                   background: "transparent",
-                  color: "hsl(185 90% 55%)",
-                  border: "1px solid hsl(185 90% 55% / 0.4)",
+                  color: map.accentColor,
+                  border: `1px solid ${map.accentColor}55`,
                   clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
                 }}
               >

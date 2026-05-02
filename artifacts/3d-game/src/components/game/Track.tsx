@@ -6,10 +6,11 @@ import {
   createTrackCurve,
   getSampledTrackPoints,
   TRACK_WIDTH,
-  TRACK_SEGMENTS,
+  getActiveMap,
 } from "@/lib/trackData";
 
 export default function Track() {
+  const map = getActiveMap();
   const trackGeo = useMemo(() => createTrackGeometry(), []);
   const leftEdgeGeo = useMemo(() => createTrackEdgeGeometry("left"), []);
   const rightEdgeGeo = useMemo(() => createTrackEdgeGeometry("right"), []);
@@ -19,21 +20,18 @@ export default function Track() {
       {/* Main track surface */}
       <mesh geometry={trackGeo}>
         <meshStandardMaterial
-          color="#1a1a28"
+          color={map.trackColor}
           roughness={0.9}
           metalness={0.05}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* Center lane markings */}
-      <CenterLine />
-
       {/* Left neon edge */}
       <mesh geometry={leftEdgeGeo}>
         <meshStandardMaterial
-          color="#00ffff"
-          emissive="#00ffff"
+          color={map.edgeColorLeft}
+          emissive={map.edgeColorLeft}
           emissiveIntensity={2}
           side={THREE.DoubleSide}
         />
@@ -42,8 +40,8 @@ export default function Track() {
       {/* Right neon edge */}
       <mesh geometry={rightEdgeGeo}>
         <meshStandardMaterial
-          color="#ff00ff"
-          emissive="#ff00ff"
+          color={map.edgeColorRight}
+          emissive={map.edgeColorRight}
           emissiveIntensity={2}
           side={THREE.DoubleSide}
         />
@@ -54,59 +52,12 @@ export default function Track() {
 
       {/* Start/finish line */}
       <StartFinishLine />
-
     </>
   );
 }
 
-function CenterLine() {
-  const geo = useMemo(() => {
-    const pts = getSampledTrackPoints();
-    const n = pts.length;
-    const positions: number[] = [];
-    const indices: number[] = [];
-
-    const dashLength = 8;
-    const gapLength = 6;
-    const totalLen = dashLength + gapLength;
-    let acc = 0;
-    let drawing = true;
-    let segStart = 0;
-
-    for (let i = 0; i < n; i++) {
-      const curr = pts[i];
-      const next = pts[(i + 1) % n];
-      const segLen = curr.distanceTo(next);
-      acc += segLen;
-
-      const phase = acc % totalLen;
-      if (drawing && phase > dashLength) {
-        drawing = false;
-      } else if (!drawing && phase < (acc % totalLen > phase ? phase : 0)) {
-        drawing = true;
-      }
-
-      if (i % 10 === 0) {
-        positions.push(curr.x, 0.06, curr.z);
-        positions.push(curr.x, 0.06, curr.z);
-        if (positions.length / 3 > 2) {
-          const base = positions.length / 3 - 2;
-          indices.push(base - 2, base, base - 1);
-          indices.push(base - 1, base, base + 1);
-        }
-      }
-    }
-
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    g.setIndex(indices);
-    return g;
-  }, []);
-
-  return null;
-}
-
 function Barriers() {
+  const map = getActiveMap();
   const pts = useMemo(() => getSampledTrackPoints(), []);
 
   const barrierPositions = useMemo(() => {
@@ -124,20 +75,12 @@ function Barriers() {
       const rotY = Math.atan2(tangent.x, tangent.z);
 
       result.push({
-        pos: [
-          point.x + right.x * offset,
-          0.6,
-          point.z + right.z * offset,
-        ],
+        pos: [point.x + right.x * offset, 0.6, point.z + right.z * offset],
         rotY,
         side: 1,
       });
       result.push({
-        pos: [
-          point.x - right.x * offset,
-          0.6,
-          point.z - right.z * offset,
-        ],
+        pos: [point.x - right.x * offset, 0.6, point.z - right.z * offset],
         rotY,
         side: -1,
       });
@@ -151,8 +94,8 @@ function Barriers() {
         <mesh key={i} position={b.pos} rotation={[0, b.rotY, 0]}>
           <boxGeometry args={[1.2, 1.2, 2.5]} />
           <meshStandardMaterial
-            color={b.side > 0 ? "#1a0a2e" : "#0a1a1a"}
-            emissive={b.side > 0 ? "#ff00ff" : "#00ffff"}
+            color={b.side > 0 ? map.barrierBaseLeft : map.barrierBaseRight}
+            emissive={b.side > 0 ? map.barrierEmissiveLeft : map.barrierEmissiveRight}
             emissiveIntensity={0.3}
             roughness={0.5}
           />
@@ -164,26 +107,17 @@ function Barriers() {
 
 function StartFinishLine() {
   const curve = useMemo(() => createTrackCurve(), []);
-
   const startPoint = useMemo(() => curve.getPoint(0), [curve]);
   const startTangent = useMemo(() => curve.getTangent(0), [curve]);
-  const rotY = useMemo(
-    () => Math.atan2(startTangent.x, startTangent.z),
-    [startTangent]
-  );
+  const rotY = useMemo(() => Math.atan2(startTangent.x, startTangent.z), [startTangent]);
 
   return (
     <group position={[startPoint.x, 0.03, startPoint.z]} rotation={[0, rotY, 0]}>
-      {/* Checkered pattern - alternating squares */}
       {Array.from({ length: 8 }).map((_, col) =>
         Array.from({ length: 3 }).map((_, row) => (
           <mesh
             key={`${col}-${row}`}
-            position={[
-              (col - 3.5) * 1.75,
-              0.02,
-              (row - 1) * 1.5,
-            ]}
+            position={[(col - 3.5) * 1.75, 0.02, (row - 1) * 1.5]}
           >
             <boxGeometry args={[1.7, 0.01, 1.4]} />
             <meshStandardMaterial
@@ -194,57 +128,10 @@ function StartFinishLine() {
           </mesh>
         ))
       )}
-
-      {/* Start line glow */}
       <mesh position={[0, 0.05, 0]}>
         <boxGeometry args={[TRACK_WIDTH, 0.02, 0.2]} />
         <meshBasicMaterial color="#ffff00" transparent opacity={0.8} />
       </mesh>
     </group>
-  );
-}
-
-function TrackLights() {
-  const positions = useMemo(() => {
-    const pts = getSampledTrackPoints();
-    const n = pts.length;
-    const step = 20;
-    const lights: Array<{ x: number; y: number; z: number; color: string }> = [];
-
-    for (let i = 0; i < n; i += step) {
-      const pt = pts[i];
-      const next = pts[(i + 1) % n];
-      const tangent = new THREE.Vector3().subVectors(next, pt).normalize();
-      const right = new THREE.Vector3(tangent.z, 0, -tangent.x);
-      const offset = TRACK_WIDTH / 2 + 3;
-
-      lights.push({
-        x: pt.x + right.x * offset,
-        y: 3,
-        z: pt.z + right.z * offset,
-        color: "#00ffff",
-      });
-      lights.push({
-        x: pt.x - right.x * offset,
-        y: 3,
-        z: pt.z - right.z * offset,
-        color: "#ff00ff",
-      });
-    }
-    return lights;
-  }, []);
-
-  return (
-    <>
-      {positions.map((l, i) => (
-        <pointLight
-          key={i}
-          position={[l.x, l.y, l.z]}
-          intensity={0.4}
-          distance={25}
-          color={l.color}
-        />
-      ))}
-    </>
   );
 }

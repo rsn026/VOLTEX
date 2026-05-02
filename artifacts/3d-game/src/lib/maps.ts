@@ -1,0 +1,138 @@
+import * as THREE from "three";
+
+export interface MapConfig {
+  id: string;
+  name: string;
+  description: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  controlPoints: THREE.Vector3[];
+  startPosition: THREE.Vector3;
+  boostPadTValues: number[];
+  edgeColorLeft: string;
+  edgeColorRight: string;
+  barrierEmissiveLeft: string;
+  barrierEmissiveRight: string;
+  barrierBaseLeft: string;
+  barrierBaseRight: string;
+  trackColor: string;
+  fogColor: string;
+  accentColor: string;
+}
+
+export const MAPS: MapConfig[] = [
+  {
+    id: "neon-oval",
+    name: "NEON OVAL",
+    description: "Smooth classic oval · Build up speed",
+    difficulty: "Easy",
+    controlPoints: [
+      new THREE.Vector3(70, 0, 0),
+      new THREE.Vector3(70, 0, -30),
+      new THREE.Vector3(70, 0, -60),
+      new THREE.Vector3(55, 0, -90),
+      new THREE.Vector3(35, 0, -107),
+      new THREE.Vector3(0, 0, -115),
+      new THREE.Vector3(-35, 0, -107),
+      new THREE.Vector3(-55, 0, -90),
+      new THREE.Vector3(-70, 0, -60),
+      new THREE.Vector3(-70, 0, -30),
+      new THREE.Vector3(-70, 0, 0),
+      new THREE.Vector3(-70, 0, 30),
+      new THREE.Vector3(-70, 0, 60),
+      new THREE.Vector3(-55, 0, 90),
+      new THREE.Vector3(-35, 0, 107),
+      new THREE.Vector3(0, 0, 115),
+      new THREE.Vector3(35, 0, 107),
+      new THREE.Vector3(55, 0, 90),
+      new THREE.Vector3(70, 0, 60),
+      new THREE.Vector3(70, 0, 30),
+    ],
+    startPosition: new THREE.Vector3(70, 0.5, 0),
+    boostPadTValues: [0.18, 0.42, 0.68, 0.88],
+    edgeColorLeft: "#00ffff",
+    edgeColorRight: "#ff00ff",
+    barrierEmissiveLeft: "#ff00ff",
+    barrierEmissiveRight: "#00ffff",
+    barrierBaseLeft: "#1a0a2e",
+    barrierBaseRight: "#0a1a1a",
+    trackColor: "#1a1a28",
+    fogColor: "#060915",
+    accentColor: "#00ffff",
+  },
+  {
+    id: "desert-storm",
+    name: "DESERT STORM",
+    description: "Technical hairpin + chicane · Stay focused",
+    difficulty: "Medium",
+    controlPoints: [
+      new THREE.Vector3(80, 0, 0),
+      new THREE.Vector3(80, 0, -50),
+      new THREE.Vector3(80, 0, -90),
+      new THREE.Vector3(55, 0, -120),
+      new THREE.Vector3(15, 0, -130),
+      new THREE.Vector3(-15, 0, -120),
+      new THREE.Vector3(-35, 0, -90),
+      new THREE.Vector3(-60, 0, -58),
+      new THREE.Vector3(-35, 0, -28),
+      new THREE.Vector3(-65, 0, 0),
+      new THREE.Vector3(-80, 0, 40),
+      new THREE.Vector3(-80, 0, 80),
+      new THREE.Vector3(-60, 0, 110),
+      new THREE.Vector3(-20, 0, 120),
+      new THREE.Vector3(20, 0, 120),
+      new THREE.Vector3(60, 0, 100),
+      new THREE.Vector3(80, 0, 60),
+      new THREE.Vector3(80, 0, 30),
+    ],
+    startPosition: new THREE.Vector3(80, 0.5, 0),
+    boostPadTValues: [0.1, 0.35, 0.58, 0.82],
+    edgeColorLeft: "#ff8800",
+    edgeColorRight: "#ffff00",
+    barrierEmissiveLeft: "#ff6600",
+    barrierEmissiveRight: "#ddaa00",
+    barrierBaseLeft: "#1a0c00",
+    barrierBaseRight: "#1a1400",
+    trackColor: "#1a1208",
+    fogColor: "#120a03",
+    accentColor: "#ff8800",
+  },
+  {
+    id: "night-city",
+    name: "NIGHT CITY",
+    description: "Wide sweeping circuit · Push the limits",
+    difficulty: "Hard",
+    controlPoints: [
+      new THREE.Vector3(90, 0, 0),
+      new THREE.Vector3(90, 0, -50),
+      new THREE.Vector3(90, 0, -100),
+      new THREE.Vector3(65, 0, -135),
+      new THREE.Vector3(20, 0, -145),
+      new THREE.Vector3(-30, 0, -140),
+      new THREE.Vector3(-75, 0, -115),
+      new THREE.Vector3(-105, 0, -70),
+      new THREE.Vector3(-110, 0, -20),
+      new THREE.Vector3(-105, 0, 30),
+      new THREE.Vector3(-80, 0, 80),
+      new THREE.Vector3(-40, 0, 110),
+      new THREE.Vector3(10, 0, 115),
+      new THREE.Vector3(60, 0, 90),
+      new THREE.Vector3(90, 0, 50),
+      new THREE.Vector3(90, 0, 25),
+    ],
+    startPosition: new THREE.Vector3(90, 0.5, 0),
+    boostPadTValues: [0.12, 0.38, 0.62, 0.86],
+    edgeColorLeft: "#00ff88",
+    edgeColorRight: "#aa00ff",
+    barrierEmissiveLeft: "#00cc66",
+    barrierEmissiveRight: "#8800cc",
+    barrierBaseLeft: "#001a0d",
+    barrierBaseRight: "#0d001a",
+    trackColor: "#0a1410",
+    fogColor: "#050a07",
+    accentColor: "#00ff88",
+  },
+];
+
+export function getMapById(id: string): MapConfig {
+  return MAPS.find((m) => m.id === id) ?? MAPS[0];
+}
