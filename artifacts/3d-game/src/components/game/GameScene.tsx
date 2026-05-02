@@ -10,7 +10,7 @@ import BoostFX from "./BoostFX";
 import Environment from "./Environment";
 import AiBots from "./AiBots";
 import RemotePlayer from "./RemotePlayer";
-import type { HudState } from "./Car";
+import type { HudState, CarStats } from "./Car";
 import type { MultiplayerPlayer } from "@/lib/useMultiplayer";
 import { getActiveMap, BOOST_ENERGY_MAX } from "@/lib/trackData";
 
@@ -30,6 +30,9 @@ interface GameSceneProps {
   onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
   multiplayerMode?: boolean;
   onBotUpdate?: (index: number, lap: number, boostActive: boolean) => void;
+  carStats?: CarStats;
+  bodyColor?: string;
+  glowColor?: string;
 }
 
 export default function GameScene({
@@ -40,6 +43,9 @@ export default function GameScene({
   onPositionUpdate,
   multiplayerMode = false,
   onBotUpdate,
+  carStats,
+  bodyColor,
+  glowColor,
 }: GameSceneProps) {
   const map = getActiveMap();
   const startPos = map.startPosition;
@@ -80,6 +86,9 @@ export default function GameScene({
             boostEnergyRef={boostEnergyRef}
             carRotationYRef={carRotationYRef}
             onPositionUpdate={onPositionUpdate}
+            carStats={carStats}
+            bodyColor={bodyColor}
+            glowColor={glowColor}
           />
           <BoostFX
             carPositionRef={carPositionRef}

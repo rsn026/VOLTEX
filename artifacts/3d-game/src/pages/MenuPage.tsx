@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { MAPS, type MapConfig } from "@/lib/maps";
+import { loadEconomy } from "@/lib/economy";
+import { getCarById } from "@/lib/carDefs";
 
 interface MenuPageProps {
   selectedMapId: string;
@@ -7,6 +9,8 @@ interface MenuPageProps {
   onStart: (map: MapConfig) => void;
   onLeaderboard: () => void;
   onMultiplayer: () => void;
+  onGarage: () => void;
+  balance: number;
 }
 
 const DIFFICULTY_COLOR: Record<string, string> = {
@@ -15,9 +19,12 @@ const DIFFICULTY_COLOR: Record<string, string> = {
   Hard: "hsl(0 80% 60%)",
 };
 
-export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer }: MenuPageProps) {
+export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer, onGarage, balance }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const selectedMap = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
+
+  const eco = loadEconomy();
+  const activeCar = getCarById(eco.selectedCarId);
 
   useEffect(() => {
     const el = titleRef.current;
@@ -62,6 +69,37 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         style={{ background: "hsl(185 90% 55%)" }}
       />
 
+      {/* Balance / active car badge — top right */}
+      <div className="absolute top-5 right-6 flex items-center gap-3">
+        <button
+          onClick={onGarage}
+          className="flex items-center gap-2 px-3 py-2 font-mono text-xs tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
+          style={{
+            background: "hsl(234 25% 11%)",
+            border: `1px solid ${activeCar.accentColor}44`,
+            color: activeCar.accentColor,
+          }}
+        >
+          <div
+            className="w-2 h-2 rounded-sm"
+            style={{ background: activeCar.accentColor, boxShadow: `0 0 5px ${activeCar.accentColor}` }}
+          />
+          {activeCar.name}
+        </button>
+        <div
+          className="flex items-center gap-1.5 px-3 py-2"
+          style={{ background: "hsl(234 25% 11%)", border: "1px solid hsl(45 100% 55% / 0.35)" }}
+        >
+          <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>CR</span>
+          <span
+            className="font-mono font-bold text-sm tabular-nums"
+            style={{ color: "hsl(45 100% 55%)" }}
+          >
+            {balance.toLocaleString()}
+          </span>
+        </div>
+      </div>
+
       <div className="relative z-10 flex flex-col items-center gap-6">
         {/* Subtitle */}
         <p className="text-sm font-mono tracking-[0.4em] uppercase" style={{ color: "hsl(185 90% 55%)" }}>
@@ -103,24 +141,16 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                   onClick={() => onSelectMap(map)}
                   className="flex flex-col items-center gap-2 p-3 transition-all duration-200 hover:scale-105 active:scale-95 text-left"
                   style={{
-                    background: isSelected
-                      ? `hsl(234 25% 14%)`
-                      : "hsl(234 25% 9%)",
-                    border: isSelected
-                      ? `1.5px solid ${map.accentColor}`
-                      : "1.5px solid hsl(230 25% 20%)",
-                    boxShadow: isSelected
-                      ? `0 0 16px ${map.accentColor}55`
-                      : "none",
+                    background: isSelected ? `hsl(234 25% 14%)` : "hsl(234 25% 9%)",
+                    border: isSelected ? `1.5px solid ${map.accentColor}` : "1.5px solid hsl(230 25% 20%)",
+                    boxShadow: isSelected ? `0 0 16px ${map.accentColor}55` : "none",
                   }}
                 >
-                  {/* Map color swatch */}
                   <div className="w-full h-8 rounded-sm flex items-center justify-center gap-2 overflow-hidden" style={{ background: map.trackColor }}>
                     <div className="h-full w-3" style={{ background: map.edgeColorLeft, opacity: 0.9 }} />
                     <div className="flex-1" />
                     <div className="h-full w-3" style={{ background: map.edgeColorRight, opacity: 0.9 }} />
                   </div>
-
                   <span
                     className="font-mono font-bold text-xs tracking-widest w-full"
                     style={{ color: isSelected ? map.accentColor : "hsl(210 20% 70%)" }}
@@ -158,6 +188,20 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             }}
           >
             START RACE
+          </button>
+
+          <button
+            onClick={onGarage}
+            className="px-12 py-3 font-mono font-bold text-base tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95"
+            style={{
+              background: "transparent",
+              color: "hsl(45 100% 60%)",
+              border: "1px solid hsl(45 100% 55% / 0.55)",
+              clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
+              boxShadow: "0 0 10px hsl(45 100% 55% / 0.15)",
+            }}
+          >
+            GARAGE
           </button>
 
           <button

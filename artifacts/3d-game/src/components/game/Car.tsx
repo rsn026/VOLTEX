@@ -19,6 +19,7 @@ import {
   BOOST_ENERGY_MAX,
   BOOST_RECHARGE_TIME,
   BOOST_DURATION,
+  BOOST_SPEED_MULTIPLIER,
 } from "@/lib/trackData";
 
 const _yAxis = new THREE.Vector3(0, 1, 0);
@@ -48,6 +49,12 @@ export interface HudState {
   finalTime: number;
 }
 
+export interface CarStats {
+  maxSpeed: number;
+  acceleration: number;
+  turnSpeed: number;
+}
+
 interface CarProps {
   isRacing: boolean;
   onHudUpdate: (state: HudState) => void;
@@ -57,6 +64,9 @@ interface CarProps {
   boostEnergyRef: React.MutableRefObject<number>;
   carRotationYRef: React.MutableRefObject<number>;
   onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
+  carStats?: CarStats;
+  bodyColor?: string;
+  glowColor?: string;
 }
 
 export default function Car({
@@ -68,6 +78,9 @@ export default function Car({
   boostEnergyRef,
   carRotationYRef,
   onPositionUpdate,
+  carStats,
+  bodyColor = "#0d0d1a",
+  glowColor = "#00ffff",
 }: CarProps) {
   const carRef = useRef<THREE.Group>(null!);
   const bodyRef = useRef<THREE.Mesh>(null!);
@@ -96,6 +109,10 @@ export default function Car({
 
   const [, getState] = useKeyboardControls<Controls>();
 
+  const effectiveMaxSpeed = carStats?.maxSpeed ?? CAR_MAX_SPEED;
+  const effectiveAcceleration = carStats?.acceleration ?? CAR_ACCELERATION;
+  const effectiveTurnSpeed = carStats?.turnSpeed ?? CAR_TURN_SPEED;
+  const effectiveBoostMaxSpeed = effectiveMaxSpeed * BOOST_SPEED_MULTIPLIER;
 
   useFrame((state, delta) => {
     if (!isRacing || finishedRef.current) {
@@ -112,14 +129,12 @@ export default function Car({
     const freshPress = wantsBoost && !boostKeyWasDown.current;
     boostKeyWasDown.current = wantsBoost;
 
-    // Fresh key press + energy ready + not already boosting → trigger burst
     if (freshPress && boostEnergyRef.current >= BOOST_ENERGY_MAX && boostTimer.current <= 0) {
       boostActiveRef.current = true;
       boostTimer.current = BOOST_DURATION;
       boostEnergyRef.current = 0;
     }
 
-    // Count down active boost burst
     if (boostTimer.current > 0) {
       boostTimer.current -= dt;
       if (boostTimer.current <= 0) {
@@ -128,7 +143,6 @@ export default function Car({
       }
     }
 
-    // Recharge energy when not boosting
     if (!boostActiveRef.current) {
       boostEnergyRef.current = Math.min(
         BOOST_ENERGY_MAX,
@@ -137,7 +151,7 @@ export default function Car({
     }
 
     const isBoost = boostActiveRef.current;
-    const maxSpeed = isBoost ? CAR_BOOST_MAX_SPEED : CAR_MAX_SPEED;
+    const maxSpeed = isBoost ? effectiveBoostMaxSpeed : effectiveMaxSpeed;
 
     const distFromCenter = getDistanceFromTrackCenter(position.current);
     const isOffTrack = distFromCenter > TRACK_WIDTH / 2 + 2;
@@ -145,11 +159,11 @@ export default function Car({
 
     if (controls.forward) {
       speed.current = Math.min(
-        speed.current + CAR_ACCELERATION * dt * offTrackMultiplier,
+        speed.current + effectiveAcceleration * dt * offTrackMultiplier,
         maxSpeed * offTrackMultiplier
       );
     } else if (controls.back) {
-      speed.current = Math.max(speed.current - CAR_BRAKE * dt, -CAR_MAX_SPEED * 0.4);
+      speed.current = Math.max(speed.current - CAR_BRAKE * dt, -effectiveMaxSpeed * 0.4);
     } else {
       const friction = isOffTrack ? CAR_FRICTION * 2 : CAR_FRICTION;
       if (Math.abs(speed.current) < friction * dt) {
@@ -161,7 +175,7 @@ export default function Car({
 
     if (Math.abs(speed.current) > 0.5) {
       const turnFactor = Math.min(1, Math.abs(speed.current) / 10);
-      const actualTurnSpeed = CAR_TURN_SPEED * turnFactor;
+      const actualTurnSpeed = effectiveTurnSpeed * turnFactor;
       if (controls.left) direction.current.applyAxisAngle(_yAxis, actualTurnSpeed * dt * Math.sign(speed.current));
       if (controls.right) direction.current.applyAxisAngle(_yAxis, -actualTurnSpeed * dt * Math.sign(speed.current));
     }
@@ -265,14 +279,11 @@ export default function Car({
 
   function updateCamera(state: any, delta: number, isBoost: boolean) {
     if (!carRef.current) return;
-
-    // FOV lerp
     const targetFov = isBoost ? BOOST_FOV : BASE_FOV;
     currentFov.current = THREE.MathUtils.lerp(currentFov.current, targetFov, delta * 4);
     state.camera.fov = currentFov.current;
     state.camera.updateProjectionMatrix();
 
-    // Camera shake during boost
     if (isBoost) {
       const shakeAmt = 0.055;
       shakeX.current = (Math.random() - 0.5) * shakeAmt;
@@ -296,22 +307,22 @@ export default function Car({
     <group ref={carRef} position={[position.current.x, 0.5, position.current.z]}>
       <mesh ref={bodyRef} position={[0, 0.15, 0]}>
         <boxGeometry args={[1.8, 0.5, 3.8]} />
-        <meshStandardMaterial color="#0d0d1a" emissive="#00ffff" emissiveIntensity={0.15} roughness={0.3} metalness={0.9} />
+        <meshStandardMaterial color={bodyColor} emissive={glowColor} emissiveIntensity={0.15} roughness={0.3} metalness={0.9} />
       </mesh>
 
       <mesh position={[0, 0.55, 0.3]}>
         <boxGeometry args={[1.3, 0.4, 1.6]} />
-        <meshStandardMaterial color="#050510" emissive="#0033ff" emissiveIntensity={0.2} roughness={0.2} metalness={0.8} transparent opacity={0.9} />
+        <meshStandardMaterial color="#050510" emissive={glowColor} emissiveIntensity={0.2} roughness={0.2} metalness={0.8} transparent opacity={0.9} />
       </mesh>
 
       <mesh position={[0, -0.1, 1.8]}>
         <boxGeometry args={[2.4, 0.1, 0.5]} />
-        <meshStandardMaterial color="#111130" emissive="#00ffff" emissiveIntensity={0.5} metalness={0.9} />
+        <meshStandardMaterial color="#111130" emissive={glowColor} emissiveIntensity={0.5} metalness={0.9} />
       </mesh>
 
       <mesh position={[0, 0.5, -1.6]}>
         <boxGeometry args={[2.2, 0.1, 0.4]} />
-        <meshStandardMaterial color="#111130" emissive="#ff00ff" emissiveIntensity={0.5} metalness={0.9} />
+        <meshStandardMaterial color="#111130" emissive={glowColor} emissiveIntensity={0.5} metalness={0.9} />
       </mesh>
 
       <mesh position={[-0.7, 0.25, -1.6]}>
@@ -325,11 +336,11 @@ export default function Car({
 
       <mesh position={[-1.1, -0.05, 0.1]}>
         <boxGeometry args={[0.4, 0.35, 2.2]} />
-        <meshStandardMaterial color="#0a0a20" emissive="#00ffff" emissiveIntensity={0.1} metalness={0.7} />
+        <meshStandardMaterial color="#0a0a20" emissive={glowColor} emissiveIntensity={0.1} metalness={0.7} />
       </mesh>
       <mesh position={[1.1, -0.05, 0.1]}>
         <boxGeometry args={[0.4, 0.35, 2.2]} />
-        <meshStandardMaterial color="#0a0a20" emissive="#00ffff" emissiveIntensity={0.1} metalness={0.7} />
+        <meshStandardMaterial color="#0a0a20" emissive={glowColor} emissiveIntensity={0.1} metalness={0.7} />
       </mesh>
 
       <mesh position={[-0.5, 0.1, 1.95]}>
@@ -358,7 +369,7 @@ export default function Car({
       <Wheel ref={leftWheelBR} position={[-1.1, -0.2, -1.2]} />
       <Wheel position={[1.1, -0.2, -1.2]} />
 
-      <pointLight position={[0, 1, 0]} intensity={0.5} distance={10} color="#00ffff" />
+      <pointLight position={[0, 1, 0]} intensity={0.5} distance={10} color={glowColor} />
     </group>
   );
 }

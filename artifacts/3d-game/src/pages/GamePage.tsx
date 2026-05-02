@@ -6,6 +6,8 @@ import { BOT_CONFIGS } from "@/components/game/AiBots";
 import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX, TOTAL_LAPS } from "@/lib/trackData";
 import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
+import { loadEconomy, earnCredits } from "@/lib/economy";
+import { getCarById, getEffectiveStats } from "@/lib/carDefs";
 
 interface GamePageProps {
   map: MapConfig;
@@ -34,6 +36,13 @@ const DEFAULT_HUD: HudState = {
   finalTime: 0,
 };
 
+const PLACE_REWARDS: Record<number, number> = {
+  1: 600,
+  2: 400,
+  3: 250,
+  4: 100,
+};
+
 export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const [status, setStatus] = useState<GameStatus>("countdown");
   const [countdown, setCountdown] = useState(3);
@@ -41,12 +50,14 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const [finalTime, setFinalTime] = useState(0);
   const [playerName, setPlayerName] = useState(multiplayer?.state.playerName ?? "");
   const [nameSaved, setNameSaved] = useState(false);
+  const [earnedCredits, setEarnedCredits] = useState(0);
   const [botStates, setBotStates] = useState<BotState[]>(
     BOT_CONFIGS.map((cfg) => ({ name: cfg.name, color: cfg.color, emissive: cfg.emissive, lap: 1, boosting: false }))
   );
 
   const isRacingRef = useRef(false);
   const finishedSentRef = useRef(false);
+  const botStatesRef = useRef(botStates);
 
   const mpState = multiplayer?.state;
   const isMultiplayer = !!mpState?.roomCode;
@@ -54,6 +65,12 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const remotePlayers: MultiplayerPlayer[] = isMultiplayer
     ? (mpState?.players ?? []).filter((p) => p.id !== mpState?.playerId)
     : [];
+
+  // Load car stats from economy
+  const eco = loadEconomy();
+  const selectedCar = getCarById(eco.selectedCarId);
+  const carUpgrades = eco.upgrades[eco.selectedCarId] ?? { speed: 0, acceleration: 0, handling: 0 };
+  const carStats = getEffectiveStats(selectedCar, carUpgrades);
 
   useEffect(() => {
     if (status !== "countdown") return;
@@ -82,6 +99,14 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
         finishedSentRef.current = true;
         multiplayer?.sendFinished(time);
       }
+      if (!isMultiplayer) {
+        const bots = botStatesRef.current;
+        const botsAheadCount = bots.filter((b) => b.lap >= TOTAL_LAPS).length;
+        const place = Math.min(botsAheadCount + 1, 4);
+        const reward = PLACE_REWARDS[place] ?? 100;
+        earnCredits(reward);
+        setEarnedCredits(reward);
+      }
     },
     [isMultiplayer, multiplayer]
   );
@@ -99,6 +124,7 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
     setBotStates((prev) => {
       const next = [...prev];
       next[index] = { ...next[index], lap, boosting };
+      botStatesRef.current = next;
       return next;
     });
   }, []);
@@ -111,11 +137,12 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
 
   const isBoosting = hudState.boostActive;
 
-  // Build standings: player + all bots, sort by lap desc
   const standings = [
     { name: "YOU", color: "#00ffff", lap: Math.min(hudState.lap, TOTAL_LAPS), boosting: isBoosting, isPlayer: true },
     ...botStates.map((b) => ({ ...b, isPlayer: false })),
   ].sort((a, b) => b.lap - a.lap);
+
+  const playerPlace = standings.findIndex((s) => s.isPlayer) + 1;
 
   return (
     <div
@@ -141,11 +168,14 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
         onPositionUpdate={handlePositionUpdate}
         multiplayerMode={isMultiplayer}
         onBotUpdate={!isMultiplayer ? handleBotUpdate : undefined}
+        carStats={carStats}
+        bodyColor={selectedCar.bodyColor}
+        glowColor={selectedCar.glowColor}
       />
 
       {status === "racing" && <HUD state={hudState} />}
 
-      {/* Standings panel — top left, solo mode only */}
+      {/* Standings panel */}
       {status === "racing" && !isMultiplayer && (
         <div
           className="absolute top-6 left-6 flex flex-col gap-0.5 pointer-events-none"
@@ -170,7 +200,6 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
                 minWidth: "10rem",
               }}
             >
-              {/* Position badge */}
               <span
                 className="font-black w-4 text-center"
                 style={{
@@ -187,14 +216,10 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
               >
                 {i + 1}
               </span>
-
-              {/* Color dot */}
               <div
                 className="w-2 h-2 rounded-full flex-shrink-0"
                 style={{ background: entry.color, boxShadow: `0 0 4px ${entry.color}` }}
               />
-
-              {/* Name */}
               <span
                 className="flex-1 tracking-wide"
                 style={{
@@ -204,13 +229,7 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
               >
                 {entry.name}
               </span>
-
-              {/* Lap */}
-              <span style={{ color: "hsl(220 15% 45%)" }}>
-                L{entry.lap}
-              </span>
-
-              {/* Boost indicator */}
+              <span style={{ color: "hsl(220 15% 45%)" }}>L{entry.lap}</span>
               {entry.boosting && (
                 <span
                   style={{
@@ -293,7 +312,7 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
           className="absolute inset-0 z-30 flex items-center justify-center"
           style={{ background: "hsl(234 25% 5% / 0.85)", backdropFilter: "blur(6px)" }}
         >
-          <div className="flex flex-col items-center gap-6 max-w-sm w-full px-6">
+          <div className="flex flex-col items-center gap-5 max-w-sm w-full px-6">
             <p className="font-mono text-sm tracking-[0.4em] uppercase" style={{ color: `${map.accentColor}bb` }}>
               {isMultiplayer ? "Race Complete · Waiting for others..." : `Race Complete — ${map.name}`}
             </p>
@@ -303,6 +322,49 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
             >
               FINISH!
             </h2>
+
+            {/* Credits earned */}
+            {!isMultiplayer && (
+              <div
+                className="flex items-center justify-between w-full px-5 py-3"
+                style={{
+                  background: "hsl(45 60% 8%)",
+                  border: "1px solid hsl(45 100% 55% / 0.4)",
+                }}
+              >
+                <div className="flex flex-col">
+                  <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
+                    PLACE
+                  </span>
+                  <span
+                    className="font-mono font-black text-2xl"
+                    style={{
+                      color:
+                        playerPlace === 1
+                          ? "hsl(45 100% 55%)"
+                          : playerPlace === 2
+                          ? "hsl(220 20% 75%)"
+                          : playerPlace === 3
+                          ? "hsl(25 80% 55%)"
+                          : "hsl(220 15% 50%)",
+                    }}
+                  >
+                    #{playerPlace}
+                  </span>
+                </div>
+                <div className="flex flex-col items-end">
+                  <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
+                    CREDITS EARNED
+                  </span>
+                  <span
+                    className="font-mono font-black text-2xl tabular-nums"
+                    style={{ color: "hsl(45 100% 55%)", textShadow: "0 0 10px hsl(45 100% 55% / 0.5)" }}
+                  >
+                    +{earnedCredits.toLocaleString()} CR
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Final standings */}
             {!isMultiplayer && (
@@ -338,11 +400,11 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
             )}
 
             <div
-              className="flex flex-col items-center gap-1 px-8 py-4 w-full"
+              className="flex flex-col items-center gap-1 px-8 py-3 w-full"
               style={{ background: "hsl(234 25% 10%)", border: `1px solid ${map.accentColor}55` }}
             >
               <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>YOUR TIME</span>
-              <span className="font-mono font-black text-4xl tabular-nums" style={{ color: map.accentColor, textShadow: `0 0 15px ${map.accentColor}` }}>
+              <span className="font-mono font-black text-3xl tabular-nums" style={{ color: map.accentColor, textShadow: `0 0 15px ${map.accentColor}` }}>
                 {formatTime(finalTime)}
               </span>
             </div>
