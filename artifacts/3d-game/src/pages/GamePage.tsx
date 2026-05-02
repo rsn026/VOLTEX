@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import GameScene from "@/components/game/GameScene";
 import HUD from "@/components/game/HUD";
 import type { HudState } from "@/components/game/Car";
-import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX } from "@/lib/trackData";
+import { BOT_CONFIGS } from "@/components/game/AiBots";
+import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX, TOTAL_LAPS } from "@/lib/trackData";
 import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
 
@@ -13,6 +14,14 @@ interface GamePageProps {
 }
 
 type GameStatus = "countdown" | "racing" | "finished";
+
+interface BotState {
+  name: string;
+  color: string;
+  emissive: string;
+  lap: number;
+  boosting: boolean;
+}
 
 const DEFAULT_HUD: HudState = {
   speed: 0,
@@ -32,6 +41,10 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const [finalTime, setFinalTime] = useState(0);
   const [playerName, setPlayerName] = useState(multiplayer?.state.playerName ?? "");
   const [nameSaved, setNameSaved] = useState(false);
+  const [botStates, setBotStates] = useState<BotState[]>(
+    BOT_CONFIGS.map((cfg) => ({ name: cfg.name, color: cfg.color, emissive: cfg.emissive, lap: 1, boosting: false }))
+  );
+
   const isRacingRef = useRef(false);
   const finishedSentRef = useRef(false);
 
@@ -82,6 +95,14 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
     [isMultiplayer, multiplayer]
   );
 
+  const handleBotUpdate = useCallback((index: number, lap: number, boosting: boolean) => {
+    setBotStates((prev) => {
+      const next = [...prev];
+      next[index] = { ...next[index], lap, boosting };
+      return next;
+    });
+  }, []);
+
   const handleSaveName = () => {
     const name = playerName.trim() || "Anonymous";
     saveToLeaderboard({ name, time: finalTime, date: new Date().toLocaleDateString(), mapId: map.id });
@@ -90,14 +111,16 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
 
   const isBoosting = hudState.boostActive;
 
+  // Build standings: player + all bots, sort by lap desc
+  const standings = [
+    { name: "YOU", color: "#00ffff", lap: Math.min(hudState.lap, TOTAL_LAPS), boosting: isBoosting, isPlayer: true },
+    ...botStates.map((b) => ({ ...b, isPlayer: false })),
+  ].sort((a, b) => b.lap - a.lap);
+
   return (
     <div
       className="relative w-full h-full overflow-hidden bg-background"
-      style={
-        isBoosting
-          ? { animation: "boostShake 0.08s ease-in-out infinite" }
-          : undefined
-      }
+      style={isBoosting ? { animation: "boostShake 0.08s ease-in-out infinite" } : undefined}
     >
       <style>{`
         @keyframes boostShake {
@@ -117,9 +140,92 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
         remotePlayers={remotePlayers}
         onPositionUpdate={handlePositionUpdate}
         multiplayerMode={isMultiplayer}
+        onBotUpdate={!isMultiplayer ? handleBotUpdate : undefined}
       />
 
       {status === "racing" && <HUD state={hudState} />}
+
+      {/* Standings panel — top left, solo mode only */}
+      {status === "racing" && !isMultiplayer && (
+        <div
+          className="absolute top-6 left-6 flex flex-col gap-0.5 pointer-events-none"
+          style={{ zIndex: 11 }}
+        >
+          <span
+            className="font-mono text-xs tracking-[0.25em] uppercase mb-1"
+            style={{ color: "hsl(220 15% 35%)" }}
+          >
+            STANDINGS
+          </span>
+          {standings.map((entry, i) => (
+            <div
+              key={entry.name}
+              className="flex items-center gap-2 px-2.5 py-1.5 font-mono text-xs"
+              style={{
+                background: entry.isPlayer
+                  ? "hsl(185 60% 10% / 0.9)"
+                  : "hsl(234 25% 7% / 0.85)",
+                border: `1px solid ${entry.isPlayer ? entry.color + "55" : entry.color + "33"}`,
+                backdropFilter: "blur(6px)",
+                minWidth: "10rem",
+              }}
+            >
+              {/* Position badge */}
+              <span
+                className="font-black w-4 text-center"
+                style={{
+                  color:
+                    i === 0
+                      ? "hsl(45 100% 55%)"
+                      : i === 1
+                      ? "hsl(220 20% 70%)"
+                      : i === 2
+                      ? "hsl(25 80% 50%)"
+                      : "hsl(220 15% 40%)",
+                  fontSize: "0.65rem",
+                }}
+              >
+                {i + 1}
+              </span>
+
+              {/* Color dot */}
+              <div
+                className="w-2 h-2 rounded-full flex-shrink-0"
+                style={{ background: entry.color, boxShadow: `0 0 4px ${entry.color}` }}
+              />
+
+              {/* Name */}
+              <span
+                className="flex-1 tracking-wide"
+                style={{
+                  color: entry.isPlayer ? entry.color : "hsl(210 15% 75%)",
+                  fontWeight: entry.isPlayer ? "700" : "400",
+                }}
+              >
+                {entry.name}
+              </span>
+
+              {/* Lap */}
+              <span style={{ color: "hsl(220 15% 45%)" }}>
+                L{entry.lap}
+              </span>
+
+              {/* Boost indicator */}
+              {entry.boosting && (
+                <span
+                  style={{
+                    color: "hsl(40 100% 55%)",
+                    textShadow: "0 0 6px hsl(40 100% 55%)",
+                    fontSize: "0.7rem",
+                  }}
+                >
+                  ⚡
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Multiplayer mini-standings */}
       {status === "racing" && isMultiplayer && (
@@ -197,6 +303,39 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
             >
               FINISH!
             </h2>
+
+            {/* Final standings */}
+            {!isMultiplayer && (
+              <div className="flex flex-col gap-1.5 w-full">
+                <span className="font-mono text-xs tracking-[0.25em] uppercase text-center mb-1" style={{ color: "hsl(220 15% 40%)" }}>
+                  FINAL STANDINGS
+                </span>
+                {standings.map((entry, i) => (
+                  <div
+                    key={entry.name}
+                    className="flex items-center gap-3 px-3 py-2 font-mono text-sm"
+                    style={{
+                      background: entry.isPlayer ? "hsl(185 60% 8%)" : "hsl(234 25% 10%)",
+                      border: `1px solid ${entry.color}${entry.isPlayer ? "55" : "33"}`,
+                    }}
+                  >
+                    <span
+                      className="font-black w-5"
+                      style={{
+                        color: i === 0 ? "hsl(45 100% 55%)" : i === 1 ? "hsl(220 20% 70%)" : i === 2 ? "hsl(25 80% 50%)" : "hsl(220 15% 40%)",
+                      }}
+                    >
+                      {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
+                    </span>
+                    <div className="w-2 h-2 rounded-full" style={{ background: entry.color }} />
+                    <span className="flex-1" style={{ color: entry.isPlayer ? entry.color : "hsl(210 15% 75%)", fontWeight: entry.isPlayer ? "700" : "400" }}>
+                      {entry.name}
+                    </span>
+                    <span style={{ color: "hsl(220 15% 45%)" }}>L{entry.lap}/{TOTAL_LAPS}</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div
               className="flex flex-col items-center gap-1 px-8 py-4 w-full"

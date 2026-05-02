@@ -29,6 +29,7 @@ interface GameSceneProps {
   remotePlayers?: MultiplayerPlayer[];
   onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
   multiplayerMode?: boolean;
+  onBotUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
 export default function GameScene({
@@ -38,6 +39,7 @@ export default function GameScene({
   remotePlayers = [],
   onPositionUpdate,
   multiplayerMode = false,
+  onBotUpdate,
 }: GameSceneProps) {
   const map = getActiveMap();
   const startPos = map.startPosition;
@@ -71,7 +73,7 @@ export default function GameScene({
           <Environment />
           <Track />
           <BoostPads onBoost={handleBoost} carPosition={carPositionRef} />
-          {!multiplayerMode && <AiBots />}
+          {!multiplayerMode && <AiBots onUpdate={onBotUpdate} />}
           <Car
             isRacing={isRacing}
             onHudUpdate={onHudUpdate}
