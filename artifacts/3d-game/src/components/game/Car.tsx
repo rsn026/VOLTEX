@@ -21,11 +21,13 @@ import {
   BOOST_ENERGY_RECHARGE,
 } from "@/lib/trackData";
 
-// Pre-allocated vectors — reused every frame to avoid GC pressure
 const _yAxis = new THREE.Vector3(0, 1, 0);
 const _camOffset = new THREE.Vector3();
 const _camTargetPos = new THREE.Vector3();
 const _lookAt = new THREE.Vector3();
+
+const BASE_FOV = 65;
+const BOOST_FOV = 88;
 
 export enum Controls {
   forward = "forward",
@@ -52,6 +54,7 @@ interface CarProps {
   onFinish: (time: number) => void;
   carPositionRef: React.MutableRefObject<THREE.Vector3>;
   boostActiveRef: React.MutableRefObject<boolean>;
+  carRotationYRef: React.MutableRefObject<number>;
   onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
 }
 
@@ -61,6 +64,7 @@ export default function Car({
   onFinish,
   carPositionRef,
   boostActiveRef,
+  carRotationYRef,
   onPositionUpdate,
 }: CarProps) {
   const carRef = useRef<THREE.Group>(null!);
@@ -84,6 +88,9 @@ export default function Car({
   const hudUpdateTimer = useRef(0);
   const tiltRef = useRef(0);
   const engineVibration = useRef(0);
+  const currentFov = useRef(BASE_FOV);
+  const shakeX = useRef(0);
+  const shakeZ = useRef(0);
 
   const [, getState] = useKeyboardControls<Controls>();
 
@@ -93,71 +100,54 @@ export default function Car({
     boostEnergy.current = BOOST_ENERGY_MAX;
   }, [boostActiveRef]);
 
-  // Expose activateBoost via ref for BoostPads
   (carRef as any).activateBoost = activateBoost;
 
   useFrame((state, delta) => {
     if (!isRacing || finishedRef.current) {
-      updateCamera(state, delta);
+      updateCamera(state, delta, false);
       return;
     }
 
     const controls = getState();
     const dt = Math.min(delta, 0.05);
 
-    // Update race time
     raceTime.current += dt * 1000;
 
-    // Manual boost: Shift key drains energy while held
     const wantsBoost = controls.boost && boostEnergy.current > 0;
 
     if (wantsBoost) {
       boostActiveRef.current = true;
-      boostTimer.current = 0.15; // keep alive while held
+      boostTimer.current = 0.15;
       boostEnergy.current = Math.max(0, boostEnergy.current - BOOST_ENERGY_DRAIN * dt);
-      if (boostEnergy.current === 0) {
-        boostActiveRef.current = false;
-      }
+      if (boostEnergy.current === 0) boostActiveRef.current = false;
     } else {
-      // Recharge energy when not manually boosting
       if (!boostActiveRef.current || boostTimer.current <= 0) {
-        boostEnergy.current = Math.min(
-          BOOST_ENERGY_MAX,
-          boostEnergy.current + BOOST_ENERGY_RECHARGE * dt
-        );
+        boostEnergy.current = Math.min(BOOST_ENERGY_MAX, boostEnergy.current + BOOST_ENERGY_RECHARGE * dt);
       }
     }
 
-    // Decay boost timer (handles pad boosts)
     if (boostTimer.current > 0) {
       boostTimer.current -= dt;
       if (boostTimer.current <= 0) {
         boostTimer.current = 0;
-        if (!wantsBoost) {
-          boostActiveRef.current = false;
-        }
+        if (!wantsBoost) boostActiveRef.current = false;
       }
     }
 
     const isBoost = boostActiveRef.current;
     const maxSpeed = isBoost ? CAR_BOOST_MAX_SPEED : CAR_MAX_SPEED;
 
-    // Check off-track penalty
     const distFromCenter = getDistanceFromTrackCenter(position.current);
     const isOffTrack = distFromCenter > TRACK_WIDTH / 2 + 2;
     const offTrackMultiplier = isOffTrack ? 0.55 : 1;
 
-    // Acceleration / braking
     if (controls.forward) {
       speed.current = Math.min(
         speed.current + CAR_ACCELERATION * dt * offTrackMultiplier,
         maxSpeed * offTrackMultiplier
       );
     } else if (controls.back) {
-      speed.current = Math.max(
-        speed.current - CAR_BRAKE * dt,
-        -CAR_MAX_SPEED * 0.4
-      );
+      speed.current = Math.max(speed.current - CAR_BRAKE * dt, -CAR_MAX_SPEED * 0.4);
     } else {
       const friction = isOffTrack ? CAR_FRICTION * 2 : CAR_FRICTION;
       if (Math.abs(speed.current) < friction * dt) {
@@ -167,92 +157,71 @@ export default function Car({
       }
     }
 
-    // Steering
     if (Math.abs(speed.current) > 0.5) {
       const turnFactor = Math.min(1, Math.abs(speed.current) / 10);
       const actualTurnSpeed = CAR_TURN_SPEED * turnFactor;
-      if (controls.left) {
-        direction.current.applyAxisAngle(_yAxis, actualTurnSpeed * dt * Math.sign(speed.current));
-      }
-      if (controls.right) {
-        direction.current.applyAxisAngle(_yAxis, -actualTurnSpeed * dt * Math.sign(speed.current));
-      }
+      if (controls.left) direction.current.applyAxisAngle(_yAxis, actualTurnSpeed * dt * Math.sign(speed.current));
+      if (controls.right) direction.current.applyAxisAngle(_yAxis, -actualTurnSpeed * dt * Math.sign(speed.current));
     }
     direction.current.normalize();
 
-    // Move
     position.current.x += direction.current.x * speed.current * dt;
     position.current.z += direction.current.z * speed.current * dt;
     position.current.y = 0.5;
 
-    // Sync shared ref
     carPositionRef.current.copy(position.current);
 
-    // Car tilt based on steering
     const isTurning = controls.left || controls.right;
-    const tiltTarget = isTurning
-      ? (controls.right ? -0.08 : 0.08) * Math.sign(speed.current)
-      : 0;
+    const tiltTarget = isTurning ? (controls.right ? -0.08 : 0.08) * Math.sign(speed.current) : 0;
     tiltRef.current = THREE.MathUtils.lerp(tiltRef.current, tiltTarget, dt * 5);
 
-    // Engine vibration
     engineVibration.current =
       Math.abs(speed.current) > 2
         ? Math.sin(Date.now() * 0.08) * 0.008 * (Math.abs(speed.current) / maxSpeed)
         : 0;
 
-    // Update car mesh
     if (carRef.current) {
       carRef.current.position.copy(position.current);
-      carRef.current.rotation.y = Math.atan2(direction.current.x, direction.current.z);
+      const rotY = Math.atan2(direction.current.x, direction.current.z);
+      carRef.current.rotation.y = rotY;
       carRef.current.rotation.z = tiltRef.current;
       carRef.current.position.y = 0.5 + engineVibration.current;
+      carRotationYRef.current = rotY;
     }
 
-    // Wheel spin
     const wheelRotDelta = (speed.current / 2) * dt * 10;
     if (leftWheelFR.current) leftWheelFR.current.rotation.x += wheelRotDelta;
     if (leftWheelBR.current) leftWheelBR.current.rotation.x += wheelRotDelta;
 
-    // Body emissive glow
     if (bodyRef.current) {
       (bodyRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = isBoost
         ? 0.8 + Math.sin(Date.now() * 0.01) * 0.3
         : 0.15;
     }
 
-    // Exhaust flame effect
     const exhaustIntensity = isBoost
       ? 3 + Math.sin(Date.now() * 0.02) * 1.5
-      : Math.abs(speed.current) > 2
-      ? 1 + Math.sin(Date.now() * 0.01) * 0.5
-      : 0.3;
-
+      : Math.abs(speed.current) > 2 ? 1 + Math.sin(Date.now() * 0.01) * 0.5 : 0.3;
     const exhaustColor = isBoost ? "#ff6600" : "#ff4400";
+
     if (exhaustLeftRef.current) {
       (exhaustLeftRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = exhaustIntensity;
       (exhaustLeftRef.current.material as THREE.MeshStandardMaterial).emissive.set(exhaustColor);
-      const exhaustScale = isBoost ? 1 + Math.sin(Date.now() * 0.03) * 0.4 : 1;
-      exhaustLeftRef.current.scale.z = exhaustScale;
+      exhaustLeftRef.current.scale.z = isBoost ? 1 + Math.sin(Date.now() * 0.03) * 0.4 : 1;
     }
     if (exhaustRightRef.current) {
       (exhaustRightRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = exhaustIntensity;
       (exhaustRightRef.current.material as THREE.MeshStandardMaterial).emissive.set(exhaustColor);
-      const exhaustScale = isBoost ? 1 + Math.sin(Date.now() * 0.03) * 0.4 : 1;
-      exhaustRightRef.current.scale.z = exhaustScale;
+      exhaustRightRef.current.scale.z = isBoost ? 1 + Math.sin(Date.now() * 0.03) * 0.4 : 1;
     }
     if (exhaustLightRef.current) {
       exhaustLightRef.current.intensity = isBoost ? 4 + Math.sin(Date.now() * 0.02) * 2 : 1;
       exhaustLightRef.current.color.set(isBoost ? "#ff6600" : "#ff4400");
     }
 
-    // Lap detection
     checkLap();
+    updateCamera(state, delta, isBoost);
 
-    // Camera
-    updateCamera(state, delta);
-
-    // HUD update at ~20fps
     hudUpdateTimer.current += dt;
     if (hudUpdateTimer.current > 0.05) {
       hudUpdateTimer.current = 0;
@@ -268,11 +237,8 @@ export default function Car({
       });
       if (onPositionUpdate && carRef.current) {
         onPositionUpdate(
-          position.current.x,
-          position.current.y,
-          position.current.z,
-          carRef.current.rotation.y,
-          lapRef.current
+          position.current.x, position.current.y, position.current.z,
+          carRef.current.rotation.y, lapRef.current
         );
       }
     }
@@ -282,33 +248,39 @@ export default function Car({
     const seg = findNearestSegment(position.current);
     const prevSeg = prevSegment.current;
     const midpoint = Math.floor(TRACK_SEGMENTS / 2);
-
-    if (seg > midpoint - 10 && seg < midpoint + 10) {
-      hasPassedMidpoint.current = true;
-    }
-
-    if (
-      hasPassedMidpoint.current &&
-      prevSeg > TRACK_SEGMENTS * 0.9 &&
-      seg < TRACK_SEGMENTS * 0.1
-    ) {
+    if (seg > midpoint - 10 && seg < midpoint + 10) hasPassedMidpoint.current = true;
+    if (hasPassedMidpoint.current && prevSeg > TRACK_SEGMENTS * 0.9 && seg < TRACK_SEGMENTS * 0.1) {
       hasPassedMidpoint.current = false;
       lapRef.current += 1;
-
       if (lapRef.current > TOTAL_LAPS) {
         lapRef.current = TOTAL_LAPS;
         finishedRef.current = true;
         onFinish(raceTime.current);
       }
     }
-
     prevSegment.current = seg;
   }
 
-  function updateCamera(state: any, delta: number) {
+  function updateCamera(state: any, delta: number, isBoost: boolean) {
     if (!carRef.current) return;
 
-    _camOffset.set(0, 7, -16);
+    // FOV lerp
+    const targetFov = isBoost ? BOOST_FOV : BASE_FOV;
+    currentFov.current = THREE.MathUtils.lerp(currentFov.current, targetFov, delta * 4);
+    state.camera.fov = currentFov.current;
+    state.camera.updateProjectionMatrix();
+
+    // Camera shake during boost
+    if (isBoost) {
+      const shakeAmt = 0.055;
+      shakeX.current = (Math.random() - 0.5) * shakeAmt;
+      shakeZ.current = (Math.random() - 0.5) * shakeAmt;
+    } else {
+      shakeX.current = THREE.MathUtils.lerp(shakeX.current, 0, delta * 12);
+      shakeZ.current = THREE.MathUtils.lerp(shakeZ.current, 0, delta * 12);
+    }
+
+    _camOffset.set(shakeX.current, 7, -16);
     _camOffset.applyAxisAngle(_yAxis, carRef.current.rotation.y);
     _camTargetPos.copy(carRef.current.position).add(_camOffset);
 
@@ -320,55 +292,26 @@ export default function Car({
 
   return (
     <group ref={carRef} position={[position.current.x, 0.5, position.current.z]}>
-      {/* Car body */}
       <mesh ref={bodyRef} position={[0, 0.15, 0]}>
         <boxGeometry args={[1.8, 0.5, 3.8]} />
-        <meshStandardMaterial
-          color="#0d0d1a"
-          emissive="#00ffff"
-          emissiveIntensity={0.15}
-          roughness={0.3}
-          metalness={0.9}
-        />
+        <meshStandardMaterial color="#0d0d1a" emissive="#00ffff" emissiveIntensity={0.15} roughness={0.3} metalness={0.9} />
       </mesh>
 
-      {/* Cockpit */}
       <mesh position={[0, 0.55, 0.3]}>
         <boxGeometry args={[1.3, 0.4, 1.6]} />
-        <meshStandardMaterial
-          color="#050510"
-          emissive="#0033ff"
-          emissiveIntensity={0.2}
-          roughness={0.2}
-          metalness={0.8}
-          transparent
-          opacity={0.9}
-        />
+        <meshStandardMaterial color="#050510" emissive="#0033ff" emissiveIntensity={0.2} roughness={0.2} metalness={0.8} transparent opacity={0.9} />
       </mesh>
 
-      {/* Front wing */}
       <mesh position={[0, -0.1, 1.8]}>
         <boxGeometry args={[2.4, 0.1, 0.5]} />
-        <meshStandardMaterial
-          color="#111130"
-          emissive="#00ffff"
-          emissiveIntensity={0.5}
-          metalness={0.9}
-        />
+        <meshStandardMaterial color="#111130" emissive="#00ffff" emissiveIntensity={0.5} metalness={0.9} />
       </mesh>
 
-      {/* Rear wing */}
       <mesh position={[0, 0.5, -1.6]}>
         <boxGeometry args={[2.2, 0.1, 0.4]} />
-        <meshStandardMaterial
-          color="#111130"
-          emissive="#ff00ff"
-          emissiveIntensity={0.5}
-          metalness={0.9}
-        />
+        <meshStandardMaterial color="#111130" emissive="#ff00ff" emissiveIntensity={0.5} metalness={0.9} />
       </mesh>
 
-      {/* Rear wing supports */}
       <mesh position={[-0.7, 0.25, -1.6]}>
         <boxGeometry args={[0.1, 0.5, 0.1]} />
         <meshStandardMaterial color="#222233" metalness={0.9} />
@@ -378,27 +321,15 @@ export default function Car({
         <meshStandardMaterial color="#222233" metalness={0.9} />
       </mesh>
 
-      {/* Side pods */}
       <mesh position={[-1.1, -0.05, 0.1]}>
         <boxGeometry args={[0.4, 0.35, 2.2]} />
-        <meshStandardMaterial
-          color="#0a0a20"
-          emissive="#00ffff"
-          emissiveIntensity={0.1}
-          metalness={0.7}
-        />
+        <meshStandardMaterial color="#0a0a20" emissive="#00ffff" emissiveIntensity={0.1} metalness={0.7} />
       </mesh>
       <mesh position={[1.1, -0.05, 0.1]}>
         <boxGeometry args={[0.4, 0.35, 2.2]} />
-        <meshStandardMaterial
-          color="#0a0a20"
-          emissive="#00ffff"
-          emissiveIntensity={0.1}
-          metalness={0.7}
-        />
+        <meshStandardMaterial color="#0a0a20" emissive="#00ffff" emissiveIntensity={0.1} metalness={0.7} />
       </mesh>
 
-      {/* Headlights */}
       <mesh position={[-0.5, 0.1, 1.95]}>
         <boxGeometry args={[0.35, 0.18, 0.06]} />
         <meshStandardMaterial color="#ffffff" emissive="#88ddff" emissiveIntensity={3} />
@@ -408,17 +339,8 @@ export default function Car({
         <meshStandardMaterial color="#ffffff" emissive="#88ddff" emissiveIntensity={3} />
       </mesh>
 
-      {/* Headlight beams */}
-      <spotLight
-        position={[0, 0.3, 2]}
-        angle={0.35}
-        penumbra={0.4}
-        intensity={6}
-        distance={40}
-        color="#aaddff"
-      />
+      <spotLight position={[0, 0.3, 2]} angle={0.35} penumbra={0.4} intensity={6} distance={40} color="#aaddff" />
 
-      {/* Exhaust glow — animated during boost */}
       <mesh ref={exhaustLeftRef} position={[-0.4, -0.05, -2.0]}>
         <boxGeometry args={[0.2, 0.15, 0.1]} />
         <meshStandardMaterial color="#ff4400" emissive="#ff4400" emissiveIntensity={2} />
@@ -429,15 +351,11 @@ export default function Car({
       </mesh>
       <pointLight ref={exhaustLightRef} position={[0, 0, -2.1]} intensity={1} distance={8} color="#ff4400" />
 
-      {/* Wheels - Front */}
       <Wheel ref={leftWheelFR} position={[-1.1, -0.2, 1.2]} />
       <Wheel position={[1.1, -0.2, 1.2]} />
-
-      {/* Wheels - Rear */}
       <Wheel ref={leftWheelBR} position={[-1.1, -0.2, -1.2]} />
       <Wheel position={[1.1, -0.2, -1.2]} />
 
-      {/* Car glow light */}
       <pointLight position={[0, 1, 0]} intensity={0.5} distance={10} color="#00ffff" />
     </group>
   );
@@ -445,20 +363,13 @@ export default function Car({
 
 import { forwardRef } from "react";
 
-const Wheel = forwardRef<
-  THREE.Mesh,
-  { position: [number, number, number] }
->(function Wheel({ position }, ref) {
-  return (
-    <mesh ref={ref} position={position} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.35, 0.35, 0.28, 12]} />
-      <meshStandardMaterial
-        color="#111118"
-        emissive="#1a1a33"
-        emissiveIntensity={0.2}
-        roughness={0.8}
-        metalness={0.3}
-      />
-    </mesh>
-  );
-});
+const Wheel = forwardRef<THREE.Mesh, { position: [number, number, number] }>(
+  function Wheel({ position }, ref) {
+    return (
+      <mesh ref={ref} position={position} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.35, 0.35, 0.28, 12]} />
+        <meshStandardMaterial color="#111118" emissive="#1a1a33" emissiveIntensity={0.2} roughness={0.8} metalness={0.3} />
+      </mesh>
+    );
+  }
+);

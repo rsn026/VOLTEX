@@ -6,6 +6,7 @@ import { Controls } from "./Car";
 import Car from "./Car";
 import Track from "./Track";
 import BoostPads from "./BoostPads";
+import BoostFX from "./BoostFX";
 import Environment from "./Environment";
 import AiBots from "./AiBots";
 import RemotePlayer from "./RemotePlayer";
@@ -43,6 +44,7 @@ export default function GameScene({
 
   const carPositionRef = useRef(new THREE.Vector3(startPos.x, startPos.y, startPos.z));
   const boostActiveRef = useRef(false);
+  const carRotationYRef = useRef(0);
 
   const handleBoost = () => {
     boostActiveRef.current = true;
@@ -76,7 +78,13 @@ export default function GameScene({
             onFinish={onFinish}
             carPositionRef={carPositionRef}
             boostActiveRef={boostActiveRef}
+            carRotationYRef={carRotationYRef}
             onPositionUpdate={onPositionUpdate}
+          />
+          <BoostFX
+            carPositionRef={carPositionRef}
+            boostActiveRef={boostActiveRef}
+            carRotationYRef={carRotationYRef}
           />
           {remotePlayers.map((rp) => (
             <RemotePlayer key={rp.id} {...rp} />
