@@ -6,6 +6,7 @@ interface MenuPageProps {
   onSelectMap: (map: MapConfig) => void;
   onStart: (map: MapConfig) => void;
   onLeaderboard: () => void;
+  onMultiplayer: () => void;
 }
 
 const DIFFICULTY_COLOR: Record<string, string> = {
@@ -14,7 +15,7 @@ const DIFFICULTY_COLOR: Record<string, string> = {
   Hard: "hsl(0 80% 60%)",
 };
 
-export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard }: MenuPageProps) {
+export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const selectedMap = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
 
@@ -157,6 +158,20 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             }}
           >
             START RACE
+          </button>
+
+          <button
+            onClick={onMultiplayer}
+            className="px-12 py-3 font-mono font-bold text-base tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95"
+            style={{
+              background: "transparent",
+              color: "hsl(270 80% 75%)",
+              border: "1px solid hsl(270 80% 60% / 0.6)",
+              clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
+              boxShadow: "0 0 10px hsl(270 80% 60% / 0.2)",
+            }}
+          >
+            MULTIPLAYER
           </button>
 
           <button

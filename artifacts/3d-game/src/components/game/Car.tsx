@@ -47,6 +47,7 @@ interface CarProps {
   onFinish: (time: number) => void;
   carPositionRef: React.MutableRefObject<THREE.Vector3>;
   boostActiveRef: React.MutableRefObject<boolean>;
+  onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
 }
 
 export default function Car({
@@ -55,6 +56,7 @@ export default function Car({
   onFinish,
   carPositionRef,
   boostActiveRef,
+  onPositionUpdate,
 }: CarProps) {
   const carRef = useRef<THREE.Group>(null!);
   const bodyRef = useRef<THREE.Mesh>(null!);
@@ -207,6 +209,16 @@ export default function Car({
         finished: finishedRef.current,
         finalTime: raceTime.current,
       });
+      // Broadcast position for multiplayer
+      if (onPositionUpdate && carRef.current) {
+        onPositionUpdate(
+          position.current.x,
+          position.current.y,
+          position.current.z,
+          carRef.current.rotation.y,
+          lapRef.current
+        );
+      }
     }
   });
 
@@ -345,13 +357,11 @@ export default function Car({
       {/* Headlight beams */}
       <spotLight
         position={[0, 0.3, 2]}
-        direction={[0, -0.2, 1]}
         angle={0.35}
         penumbra={0.4}
         intensity={6}
         distance={40}
         color="#aaddff"
-        target-position={[0, -1, 20]}
       />
 
       {/* Exhaust glow */}

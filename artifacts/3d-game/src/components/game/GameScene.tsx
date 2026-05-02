@@ -8,7 +8,9 @@ import Track from "./Track";
 import BoostPads from "./BoostPads";
 import Environment from "./Environment";
 import AiBots from "./AiBots";
+import RemotePlayer from "./RemotePlayer";
 import type { HudState } from "./Car";
+import type { MultiplayerPlayer } from "@/lib/useMultiplayer";
 import { getActiveMap } from "@/lib/trackData";
 
 const KEY_MAP = [
@@ -22,9 +24,19 @@ interface GameSceneProps {
   isRacing: boolean;
   onHudUpdate: (state: HudState) => void;
   onFinish: (time: number) => void;
+  remotePlayers?: MultiplayerPlayer[];
+  onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
+  multiplayerMode?: boolean;
 }
 
-export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameSceneProps) {
+export default function GameScene({
+  isRacing,
+  onHudUpdate,
+  onFinish,
+  remotePlayers = [],
+  onPositionUpdate,
+  multiplayerMode = false,
+}: GameSceneProps) {
   const map = getActiveMap();
   const startPos = map.startPosition;
 
@@ -56,14 +68,18 @@ export default function GameScene({ isRacing, onHudUpdate, onFinish }: GameScene
           <Environment fogColor={map.fogColor} />
           <Track />
           <BoostPads onBoost={handleBoost} carPosition={carPositionRef} />
-          <AiBots />
+          {!multiplayerMode && <AiBots />}
           <Car
             isRacing={isRacing}
             onHudUpdate={onHudUpdate}
             onFinish={onFinish}
             carPositionRef={carPositionRef}
             boostActiveRef={boostActiveRef}
+            onPositionUpdate={onPositionUpdate}
           />
+          {remotePlayers.map((rp) => (
+            <RemotePlayer key={rp.id} {...rp} />
+          ))}
         </Suspense>
       </Canvas>
     </KeyboardControls>
