@@ -8,6 +8,7 @@ import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
 import { loadEconomy, earnCredits } from "@/lib/economy";
 import { getCarById, getEffectiveStats } from "@/lib/carDefs";
+import { useGameAudio } from "@/hooks/useGameAudio";
 
 interface GamePageProps {
   map: MapConfig;
@@ -34,6 +35,8 @@ const DEFAULT_HUD: HudState = {
   boostEnergy: BOOST_ENERGY_MAX,
   finished: false,
   finalTime: 0,
+  isTurning: false,
+  isOffTrack: false,
 };
 
 const PLACE_REWARDS: Record<number, number> = {
@@ -71,6 +74,19 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const selectedCar = getCarById(eco.selectedCarId);
   const carUpgrades = eco.upgrades[eco.selectedCarId] ?? { speed: 0, acceleration: 0, handling: 0 };
   const carStats = getEffectiveStats(selectedCar, carUpgrades);
+
+  // Audio
+  const { muted, toggleMute } = useGameAudio({
+    isRacing: status === "racing",
+    speedKmh: hudState.speed,
+    maxSpeedKmh: carStats.maxSpeed * 3.6,
+    boostActive: hudState.boostActive,
+    isTurning: hudState.isTurning,
+    isOffTrack: hudState.isOffTrack,
+    countdown,
+    isCountingDown: status === "countdown",
+    isFinished: status === "finished",
+  });
 
   useEffect(() => {
     if (status !== "countdown") return;
@@ -173,7 +189,7 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
         glowColor={selectedCar.glowColor}
       />
 
-      {status === "racing" && <HUD state={hudState} />}
+      {status === "racing" && <HUD state={hudState} muted={muted} onToggleMute={toggleMute} />}
 
       {/* Standings panel */}
       {status === "racing" && !isMultiplayer && (

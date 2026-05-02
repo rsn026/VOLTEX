@@ -8,8 +8,6 @@ import {
   findNearestSegment,
   getDistanceFromTrackCenter,
   CAR_MAX_SPEED,
-  CAR_BOOST_MAX_SPEED,
-  CAR_ACCELERATION,
   CAR_BRAKE,
   CAR_FRICTION,
   CAR_TURN_SPEED,
@@ -47,6 +45,8 @@ export interface HudState {
   boostEnergy: number;
   finished: boolean;
   finalTime: number;
+  isTurning: boolean;
+  isOffTrack: boolean;
 }
 
 export interface CarStats {
@@ -106,11 +106,13 @@ export default function Car({
   const currentFov = useRef(BASE_FOV);
   const shakeX = useRef(0);
   const shakeZ = useRef(0);
+  const isTurningRef = useRef(false);
+  const isOffTrackRef = useRef(false);
 
   const [, getState] = useKeyboardControls<Controls>();
 
   const effectiveMaxSpeed = carStats?.maxSpeed ?? CAR_MAX_SPEED;
-  const effectiveAcceleration = carStats?.acceleration ?? CAR_ACCELERATION;
+  const effectiveAcceleration = carStats?.acceleration ?? 22;
   const effectiveTurnSpeed = carStats?.turnSpeed ?? CAR_TURN_SPEED;
   const effectiveBoostMaxSpeed = effectiveMaxSpeed * BOOST_SPEED_MULTIPLIER;
 
@@ -155,6 +157,7 @@ export default function Car({
 
     const distFromCenter = getDistanceFromTrackCenter(position.current);
     const isOffTrack = distFromCenter > TRACK_WIDTH / 2 + 2;
+    isOffTrackRef.current = isOffTrack;
     const offTrackMultiplier = isOffTrack ? 0.55 : 1;
 
     if (controls.forward) {
@@ -173,6 +176,9 @@ export default function Car({
       }
     }
 
+    const isTurning = (controls.left || controls.right) && Math.abs(speed.current) > 5;
+    isTurningRef.current = isTurning;
+
     if (Math.abs(speed.current) > 0.5) {
       const turnFactor = Math.min(1, Math.abs(speed.current) / 10);
       const actualTurnSpeed = effectiveTurnSpeed * turnFactor;
@@ -187,7 +193,6 @@ export default function Car({
 
     carPositionRef.current.copy(position.current);
 
-    const isTurning = controls.left || controls.right;
     const tiltTarget = isTurning ? (controls.right ? -0.08 : 0.08) * Math.sign(speed.current) : 0;
     tiltRef.current = THREE.MathUtils.lerp(tiltRef.current, tiltTarget, dt * 5);
 
@@ -250,6 +255,8 @@ export default function Car({
         boostEnergy: boostEnergyRef.current,
         finished: finishedRef.current,
         finalTime: raceTime.current,
+        isTurning: isTurningRef.current,
+        isOffTrack: isOffTrackRef.current,
       });
       if (onPositionUpdate && carRef.current) {
         onPositionUpdate(
