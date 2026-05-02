@@ -16,6 +16,9 @@ import {
   TOTAL_LAPS,
   TRACK_SEGMENTS,
   TRACK_WIDTH,
+  BOOST_ENERGY_MAX,
+  BOOST_ENERGY_DRAIN,
+  BOOST_ENERGY_RECHARGE,
 } from "@/lib/trackData";
 
 // Pre-allocated vectors — reused every frame to avoid GC pressure
@@ -29,6 +32,7 @@ export enum Controls {
   back = "back",
   left = "left",
   right = "right",
+  boost = "boost",
 }
 
 export interface HudState {
@@ -37,6 +41,7 @@ export interface HudState {
   time: number;
   boostActive: boolean;
   boostTimer: number;
+  boostEnergy: number;
   finished: boolean;
   finalTime: number;
 }
@@ -62,11 +67,15 @@ export default function Car({
   const bodyRef = useRef<THREE.Mesh>(null!);
   const leftWheelFR = useRef<THREE.Mesh>(null!);
   const leftWheelBR = useRef<THREE.Mesh>(null!);
+  const exhaustLeftRef = useRef<THREE.Mesh>(null!);
+  const exhaustRightRef = useRef<THREE.Mesh>(null!);
+  const exhaustLightRef = useRef<THREE.PointLight>(null!);
 
   const position = useRef(getStartPosition());
   const direction = useRef(getStartDirection());
   const speed = useRef(0);
   const boostTimer = useRef(0);
+  const boostEnergy = useRef(BOOST_ENERGY_MAX);
   const raceTime = useRef(0);
   const lapRef = useRef(1);
   const finishedRef = useRef(false);
@@ -81,6 +90,7 @@ export default function Car({
   const activateBoost = useCallback(() => {
     boostTimer.current = 3.5;
     boostActiveRef.current = true;
+    boostEnergy.current = BOOST_ENERGY_MAX;
   }, [boostActiveRef]);
 
   // Expose activateBoost via ref for BoostPads
@@ -88,7 +98,6 @@ export default function Car({
 
   useFrame((state, delta) => {
     if (!isRacing || finishedRef.current) {
-      // Follow camera even when not racing
       updateCamera(state, delta);
       return;
     }
@@ -99,12 +108,34 @@ export default function Car({
     // Update race time
     raceTime.current += dt * 1000;
 
-    // Update boost
+    // Manual boost: Shift key drains energy while held
+    const wantsBoost = controls.boost && boostEnergy.current > 0;
+
+    if (wantsBoost) {
+      boostActiveRef.current = true;
+      boostTimer.current = 0.15; // keep alive while held
+      boostEnergy.current = Math.max(0, boostEnergy.current - BOOST_ENERGY_DRAIN * dt);
+      if (boostEnergy.current === 0) {
+        boostActiveRef.current = false;
+      }
+    } else {
+      // Recharge energy when not manually boosting
+      if (!boostActiveRef.current || boostTimer.current <= 0) {
+        boostEnergy.current = Math.min(
+          BOOST_ENERGY_MAX,
+          boostEnergy.current + BOOST_ENERGY_RECHARGE * dt
+        );
+      }
+    }
+
+    // Decay boost timer (handles pad boosts)
     if (boostTimer.current > 0) {
       boostTimer.current -= dt;
       if (boostTimer.current <= 0) {
         boostTimer.current = 0;
-        boostActiveRef.current = false;
+        if (!wantsBoost) {
+          boostActiveRef.current = false;
+        }
       }
     }
 
@@ -183,11 +214,36 @@ export default function Car({
     if (leftWheelFR.current) leftWheelFR.current.rotation.x += wheelRotDelta;
     if (leftWheelBR.current) leftWheelBR.current.rotation.x += wheelRotDelta;
 
-    // Boost emissive on body
+    // Body emissive glow
     if (bodyRef.current) {
       (bodyRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = isBoost
         ? 0.8 + Math.sin(Date.now() * 0.01) * 0.3
         : 0.15;
+    }
+
+    // Exhaust flame effect
+    const exhaustIntensity = isBoost
+      ? 3 + Math.sin(Date.now() * 0.02) * 1.5
+      : Math.abs(speed.current) > 2
+      ? 1 + Math.sin(Date.now() * 0.01) * 0.5
+      : 0.3;
+
+    const exhaustColor = isBoost ? "#ff6600" : "#ff4400";
+    if (exhaustLeftRef.current) {
+      (exhaustLeftRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = exhaustIntensity;
+      (exhaustLeftRef.current.material as THREE.MeshStandardMaterial).emissive.set(exhaustColor);
+      const exhaustScale = isBoost ? 1 + Math.sin(Date.now() * 0.03) * 0.4 : 1;
+      exhaustLeftRef.current.scale.z = exhaustScale;
+    }
+    if (exhaustRightRef.current) {
+      (exhaustRightRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = exhaustIntensity;
+      (exhaustRightRef.current.material as THREE.MeshStandardMaterial).emissive.set(exhaustColor);
+      const exhaustScale = isBoost ? 1 + Math.sin(Date.now() * 0.03) * 0.4 : 1;
+      exhaustRightRef.current.scale.z = exhaustScale;
+    }
+    if (exhaustLightRef.current) {
+      exhaustLightRef.current.intensity = isBoost ? 4 + Math.sin(Date.now() * 0.02) * 2 : 1;
+      exhaustLightRef.current.color.set(isBoost ? "#ff6600" : "#ff4400");
     }
 
     // Lap detection
@@ -206,10 +262,10 @@ export default function Car({
         time: raceTime.current,
         boostActive: boostActiveRef.current,
         boostTimer: boostTimer.current,
+        boostEnergy: boostEnergy.current,
         finished: finishedRef.current,
         finalTime: raceTime.current,
       });
-      // Broadcast position for multiplayer
       if (onPositionUpdate && carRef.current) {
         onPositionUpdate(
           position.current.x,
@@ -227,12 +283,10 @@ export default function Car({
     const prevSeg = prevSegment.current;
     const midpoint = Math.floor(TRACK_SEGMENTS / 2);
 
-    // Track if car has been to the midpoint of the track
     if (seg > midpoint - 10 && seg < midpoint + 10) {
       hasPassedMidpoint.current = true;
     }
 
-    // Lap complete: went through midpoint AND crossed back through start
     if (
       hasPassedMidpoint.current &&
       prevSeg > TRACK_SEGMENTS * 0.9 &&
@@ -364,16 +418,16 @@ export default function Car({
         color="#aaddff"
       />
 
-      {/* Exhaust glow */}
-      <mesh position={[-0.4, -0.05, -2.0]}>
+      {/* Exhaust glow — animated during boost */}
+      <mesh ref={exhaustLeftRef} position={[-0.4, -0.05, -2.0]}>
         <boxGeometry args={[0.2, 0.15, 0.1]} />
         <meshStandardMaterial color="#ff4400" emissive="#ff4400" emissiveIntensity={2} />
       </mesh>
-      <mesh position={[0.4, -0.05, -2.0]}>
+      <mesh ref={exhaustRightRef} position={[0.4, -0.05, -2.0]}>
         <boxGeometry args={[0.2, 0.15, 0.1]} />
         <meshStandardMaterial color="#ff4400" emissive="#ff4400" emissiveIntensity={2} />
       </mesh>
-      <pointLight position={[0, 0, -2.1]} intensity={1} distance={8} color="#ff4400" />
+      <pointLight ref={exhaustLightRef} position={[0, 0, -2.1]} intensity={1} distance={8} color="#ff4400" />
 
       {/* Wheels - Front */}
       <Wheel ref={leftWheelFR} position={[-1.1, -0.2, 1.2]} />

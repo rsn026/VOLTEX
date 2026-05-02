@@ -18,6 +18,7 @@ const KEY_MAP = [
   { name: Controls.back, keys: ["ArrowDown", "KeyS"] },
   { name: Controls.left, keys: ["ArrowLeft", "KeyA"] },
   { name: Controls.right, keys: ["ArrowRight", "KeyD"] },
+  { name: Controls.boost, keys: ["ShiftLeft", "ShiftRight", "Space"] },
 ];
 
 interface GameSceneProps {

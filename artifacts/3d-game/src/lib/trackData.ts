@@ -10,6 +10,10 @@ export const BOOST_DURATION = 3.5;
 export const BOOST_COOLDOWN = 6;
 export const BOOST_PICKUP_RADIUS = 5;
 
+export const BOOST_ENERGY_MAX = 100;
+export const BOOST_ENERGY_DRAIN = 28;
+export const BOOST_ENERGY_RECHARGE = 12;
+
 export const CAR_MAX_SPEED = 32;
 export const CAR_BOOST_MAX_SPEED = CAR_MAX_SPEED * BOOST_SPEED_MULTIPLIER;
 export const CAR_ACCELERATION = 22;
