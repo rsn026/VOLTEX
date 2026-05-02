@@ -11,7 +11,7 @@ import {
 const BOT_BOOST_MULT = 1.75;
 const BOOST_PAD_RADIUS = 7;
 const WAYPOINT_THRESHOLD = 3.5;
-const UPDATE_INTERVAL = 0.4; // seconds between standings callbacks
+const UPDATE_INTERVAL = 0.4;
 
 const _toTarget = new THREE.Vector3();
 
@@ -32,7 +32,7 @@ export const BOT_CONFIGS: BotConfig[] = [
     color: "#cc1111",
     emissive: "#ff2200",
     startSegment: 248,
-    speed: 25,
+    speed: 30,
     lookahead: 6,
     boostInterval: 6,
     boostDuration: 3.0,
@@ -42,20 +42,20 @@ export const BOT_CONFIGS: BotConfig[] = [
     color: "#22aa22",
     emissive: "#00ff44",
     startSegment: 245,
-    speed: 20,
+    speed: 27,
     lookahead: 4,
-    boostInterval: 10,
-    boostDuration: 2.2,
+    boostInterval: 9,
+    boostDuration: 2.5,
   },
   {
     name: "GHOST",
     color: "#cc7700",
     emissive: "#ffaa00",
     startSegment: 242,
-    speed: 17,
+    speed: 24,
     lookahead: 3,
-    boostInterval: 16,
-    boostDuration: 1.5,
+    boostInterval: 13,
+    boostDuration: 2.0,
   },
 ];
 
@@ -85,25 +85,21 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
       .setY(0)
   );
 
-  // Boost state
   const boostActiveRef = useRef(false);
   const boostTimerRef = useRef(0);
   const boostCooldownRef = useRef(config.boostInterval * (0.4 + Math.random() * 0.8));
 
-  // Lap tracking
   const lapRef = useRef(1);
   const prevSegRef = useRef(config.startSegment);
   const midpointReached = useRef(false);
   const finishedRef = useRef(false);
-
-  // Callback throttle
   const updateTimerRef = useRef(0);
 
   useFrame((_, delta) => {
     if (finishedRef.current) return;
     const dt = Math.min(delta, 0.05);
 
-    // ── Boost countdown ─────────────────────────────────────
+    // Boost countdown
     if (boostTimerRef.current > 0) {
       boostTimerRef.current -= dt;
       if (boostTimerRef.current <= 0) {
@@ -119,7 +115,7 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
       }
     }
 
-    // Boost near boost pads
+    // Boost near pads
     if (!boostActiveRef.current) {
       const pos = posRef.current;
       for (const pad of boostPads) {
@@ -137,7 +133,7 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
     const isBoost = boostActiveRef.current;
     const currentSpeed = isBoost ? config.speed * BOT_BOOST_MULT : config.speed;
 
-    // ── Steering toward lookahead waypoint ───────────────────
+    // Steering
     const pos = posRef.current;
     const dir = dirRef.current;
     const targetSeg = (segRef.current + config.lookahead) % TRACK_SEGMENTS;
@@ -154,7 +150,6 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
     pos.z += dir.z * currentSpeed * dt;
     pos.y = 0.5;
 
-    // Advance waypoint segment
     const cur = pts[segRef.current];
     const dx = pos.x - cur.x;
     const dz = pos.z - cur.z;
@@ -162,18 +157,14 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
       segRef.current = (segRef.current + 1) % TRACK_SEGMENTS;
     }
 
-    // ── Lap detection ────────────────────────────────────────
+    // Lap detection
     const seg = segRef.current;
     const prevSeg = prevSegRef.current;
     const mid = Math.floor(TRACK_SEGMENTS / 2);
 
     if (seg > mid - 10 && seg < mid + 10) midpointReached.current = true;
 
-    if (
-      midpointReached.current &&
-      prevSeg > TRACK_SEGMENTS * 0.9 &&
-      seg < TRACK_SEGMENTS * 0.1
-    ) {
+    if (midpointReached.current && prevSeg > TRACK_SEGMENTS * 0.9 && seg < TRACK_SEGMENTS * 0.1) {
       midpointReached.current = false;
       lapRef.current += 1;
       if (lapRef.current > TOTAL_LAPS) {
@@ -184,20 +175,18 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
     }
     prevSegRef.current = seg;
 
-    // ── Mesh update ──────────────────────────────────────────
     if (groupRef.current) {
       groupRef.current.position.copy(pos);
       groupRef.current.rotation.y = Math.atan2(dir.x, dir.z);
     }
 
-    // Body glow during boost
+    // Boost visuals
     if (bodyRef.current) {
       (bodyRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = isBoost
         ? 0.75 + Math.sin(Date.now() * 0.012) * 0.3
         : 0.3;
     }
 
-    // Exhaust flame visuals
     const exIntensity = isBoost ? 3.5 + Math.sin(Date.now() * 0.025) * 1.5 : 0.5;
     const exColor = isBoost ? "#ff6600" : "#ff4400";
     const exScaleZ = isBoost ? 1 + Math.sin(Date.now() * 0.04) * 0.5 : 1;
@@ -222,7 +211,6 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
       glowLightRef.current.intensity = isBoost ? 1.2 : 0.6;
     }
 
-    // Throttled callback for standings
     if (onUpdate) {
       updateTimerRef.current += dt;
       if (updateTimerRef.current >= UPDATE_INTERVAL) {
@@ -234,37 +222,26 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
 
   return (
     <group ref={groupRef}>
-      {/* Body */}
       <mesh ref={bodyRef} position={[0, 0.15, 0]}>
         <boxGeometry args={[1.8, 0.5, 3.8]} />
-        <meshStandardMaterial
-          color={config.color}
-          emissive={config.emissive}
-          emissiveIntensity={0.3}
-          roughness={0.3}
-          metalness={0.8}
-        />
+        <meshStandardMaterial color={config.color} emissive={config.emissive} emissiveIntensity={0.3} roughness={0.3} metalness={0.8} />
       </mesh>
 
-      {/* Cockpit */}
       <mesh position={[0, 0.55, 0.3]}>
         <boxGeometry args={[1.3, 0.4, 1.6]} />
         <meshStandardMaterial color="#050510" roughness={0.2} metalness={0.8} transparent opacity={0.9} />
       </mesh>
 
-      {/* Front wing */}
       <mesh position={[0, -0.1, 1.8]}>
         <boxGeometry args={[2.4, 0.1, 0.5]} />
         <meshStandardMaterial color={config.color} emissive={config.emissive} emissiveIntensity={0.25} metalness={0.9} />
       </mesh>
 
-      {/* Rear wing */}
       <mesh position={[0, 0.5, -1.6]}>
         <boxGeometry args={[2.2, 0.1, 0.4]} />
         <meshStandardMaterial color={config.color} emissive={config.emissive} emissiveIntensity={0.25} metalness={0.9} />
       </mesh>
 
-      {/* Side pods */}
       <mesh position={[-1.1, -0.05, 0.1]}>
         <boxGeometry args={[0.4, 0.35, 2.2]} />
         <meshStandardMaterial color={config.color} emissive={config.emissive} emissiveIntensity={0.1} metalness={0.7} />
@@ -274,7 +251,6 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
         <meshStandardMaterial color={config.color} emissive={config.emissive} emissiveIntensity={0.1} metalness={0.7} />
       </mesh>
 
-      {/* Headlights */}
       <mesh position={[-0.5, 0.1, 1.95]}>
         <boxGeometry args={[0.35, 0.18, 0.06]} />
         <meshStandardMaterial color="#ffffff" emissive={config.emissive} emissiveIntensity={2} />
@@ -284,7 +260,6 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
         <meshStandardMaterial color="#ffffff" emissive={config.emissive} emissiveIntensity={2} />
       </mesh>
 
-      {/* Exhausts */}
       <mesh ref={exhaustLeftRef} position={[-0.4, -0.05, -2.0]}>
         <boxGeometry args={[0.2, 0.15, 0.1]} />
         <meshStandardMaterial color="#ff4400" emissive="#ff4400" emissiveIntensity={0.5} />
@@ -295,14 +270,8 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
       </mesh>
       <pointLight ref={exhaustLightRef} position={[0, 0, -2.1]} intensity={0.8} distance={8} color="#ff4400" />
 
-      {/* Wheels */}
       {(
-        [
-          [-1.1, -0.2, 1.2],
-          [1.1, -0.2, 1.2],
-          [-1.1, -0.2, -1.2],
-          [1.1, -0.2, -1.2],
-        ] as [number, number, number][]
+        [[-1.1, -0.2, 1.2], [1.1, -0.2, 1.2], [-1.1, -0.2, -1.2], [1.1, -0.2, -1.2]] as [number, number, number][]
       ).map(([x, y, z], i) => (
         <mesh key={i} position={[x, y, z]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.35, 0.35, 0.28, 12]} />
@@ -310,7 +279,6 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
         </mesh>
       ))}
 
-      {/* Color glow */}
       <pointLight ref={glowLightRef} color={config.emissive} intensity={0.6} distance={12} />
     </group>
   );
