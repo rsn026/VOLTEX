@@ -65,7 +65,7 @@ export default function GameScene({
         shadows={false}
       >
         <Suspense fallback={null}>
-          <Environment fogColor={map.fogColor} />
+          <Environment />
           <Track />
           <BoostPads onBoost={handleBoost} carPosition={carPositionRef} />
           {!multiplayerMode && <AiBots />}
