@@ -2,9 +2,8 @@ import { useState } from "react";
 import MenuPage from "@/pages/MenuPage";
 import GamePage from "@/pages/GamePage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
-import MultiplayerPage from "@/pages/MultiplayerPage";
 
-type Screen = "menu" | "game" | "multiplayer" | "leaderboard";
+type Screen = "menu" | "game" | "leaderboard";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("menu");
@@ -13,14 +12,6 @@ export default function App() {
     return (
       <div className="w-screen h-screen overflow-hidden">
         <GamePage onMenu={() => setScreen("menu")} />
-      </div>
-    );
-  }
-
-  if (screen === "multiplayer") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        <MultiplayerPage onMenu={() => setScreen("menu")} />
       </div>
     );
   }
@@ -37,7 +28,6 @@ export default function App() {
     <div className="w-screen h-screen overflow-hidden">
       <MenuPage
         onStart={() => setScreen("game")}
-        onMultiplayer={() => setScreen("multiplayer")}
         onLeaderboard={() => setScreen("leaderboard")}
       />
     </div>

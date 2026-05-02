@@ -1,7 +1,7 @@
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { getSampledTrackPoints, TRACK_SEGMENTS, TRACK_WIDTH } from "@/lib/trackData";
+import { getSampledTrackPoints, TRACK_SEGMENTS } from "@/lib/trackData";
 
 const BOT_CONFIGS = [
   { startSegment: 248, speed: 22, color: "#cc2222", emissive: "#ff0000" },
@@ -63,25 +63,6 @@ function AiBot({ config }: { config: BotConfig }) {
     const dz = pos.z - cur.z;
     if (dx * dx + dz * dz < WAYPOINT_THRESHOLD * WAYPOINT_THRESHOLD) {
       segRef.current = (segRef.current + 1) % TRACK_SEGMENTS;
-    }
-
-    // Wall clamp — keep bot inside track boundary using local search
-    const WALL = TRACK_WIDTH / 2 - 0.6;
-    let nearDistSq = Infinity;
-    let nearPtX = cur.x;
-    let nearPtZ = cur.z;
-    for (let i = -20; i <= 20; i++) {
-      const idx = ((segRef.current + i) % TRACK_SEGMENTS + TRACK_SEGMENTS) % TRACK_SEGMENTS;
-      const cdx = pos.x - pts[idx].x;
-      const cdz = pos.z - pts[idx].z;
-      const dsq = cdx * cdx + cdz * cdz;
-      if (dsq < nearDistSq) { nearDistSq = dsq; nearPtX = pts[idx].x; nearPtZ = pts[idx].z; }
-    }
-    const nearDist = Math.sqrt(nearDistSq);
-    if (nearDist > WALL && nearDist > 0.001) {
-      const inv = WALL / nearDist;
-      pos.x = nearPtX + (pos.x - nearPtX) * inv;
-      pos.z = nearPtZ + (pos.z - nearPtZ) * inv;
     }
 
     // Apply to mesh

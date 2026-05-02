@@ -5,7 +5,8 @@ import { useKeyboardControls } from "@react-three/drei";
 import {
   getStartPosition,
   getStartDirection,
-  getNearestTrackInfo,
+  findNearestSegment,
+  getDistanceFromTrackCenter,
   CAR_MAX_SPEED,
   CAR_BOOST_MAX_SPEED,
   CAR_ACCELERATION,
@@ -108,9 +109,9 @@ export default function Car({
     const isBoost = boostActiveRef.current;
     const maxSpeed = isBoost ? CAR_BOOST_MAX_SPEED : CAR_MAX_SPEED;
 
-    // Single fast local search — used for off-track check, wall clamp, and lap detection
-    const nearInfo = getNearestTrackInfo(position.current, prevSegment.current);
-    const isOffTrack = nearInfo.dist > TRACK_WIDTH / 2;
+    // Check off-track penalty
+    const distFromCenter = getDistanceFromTrackCenter(position.current);
+    const isOffTrack = distFromCenter > TRACK_WIDTH / 2 + 2;
     const offTrackMultiplier = isOffTrack ? 0.55 : 1;
 
     // Acceleration / braking
@@ -151,28 +152,6 @@ export default function Car({
     position.current.z += direction.current.z * speed.current * dt;
     position.current.y = 0.5;
 
-    // Wall clamp — push car back inside track boundary
-    const WALL = TRACK_WIDTH / 2 - 0.6;
-    const wdx = position.current.x - nearInfo.pointX;
-    const wdz = position.current.z - nearInfo.pointZ;
-    const wdist = Math.sqrt(wdx * wdx + wdz * wdz);
-    if (wdist > WALL && wdist > 0.001) {
-      const inv = WALL / wdist;
-      position.current.x = nearInfo.pointX + wdx * inv;
-      position.current.z = nearInfo.pointZ + wdz * inv;
-      // Reflect outward velocity component off wall
-      const ux = wdx / wdist;
-      const uz = wdz / wdist;
-      const outDot = direction.current.x * ux + direction.current.z * uz;
-      if (outDot > 0) {
-        // Remove only the outward component → car slides along wall instead of bouncing
-        direction.current.x -= ux * outDot;
-        direction.current.z -= uz * outDot;
-        direction.current.normalize();
-        speed.current *= 0.9; // slight friction from scraping wall
-      }
-    }
-
     // Sync shared ref
     carPositionRef.current.copy(position.current);
 
@@ -209,8 +188,8 @@ export default function Car({
         : 0.15;
     }
 
-    // Lap detection — pass the already-computed nearest segment index
-    checkLap(nearInfo.index);
+    // Lap detection
+    checkLap();
 
     // Camera
     updateCamera(state, delta);
@@ -231,7 +210,8 @@ export default function Car({
     }
   });
 
-  function checkLap(seg: number) {
+  function checkLap() {
+    const seg = findNearestSegment(position.current);
     const prevSeg = prevSegment.current;
     const midpoint = Math.floor(TRACK_SEGMENTS / 2);
 
