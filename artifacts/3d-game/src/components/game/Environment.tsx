@@ -282,76 +282,108 @@ function DesertDust() {
   );
 }
 
-// ─── NIGHT CITY — Neon Megalopolis ───────────────────────────────────────────
+// ─── GREEN VALLEY — Nature Circuit ───────────────────────────────────────────
 
-const CITY_BUILDINGS = [
-  { x: 155,  z: -55,  w: 14, h: 130, d: 14, neon: "#00ff88" },
-  { x: 172,  z: -12,  w: 10, h: 195, d: 10, neon: "#aa00ff" },
-  { x: 163,  z: 42,   w: 16, h: 100, d: 16, neon: "#00ffbb" },
-  { x: 148,  z: -95,  w: 12, h: 160, d: 12, neon: "#8800ff" },
-  { x: 178,  z: -72,  w: 8,  h: 200, d: 8,  neon: "#00ff44" },
-  { x: 170,  z: 78,   w: 14, h: 120, d: 14, neon: "#cc00ff" },
-  { x: -155, z: -55,  w: 14, h: 140, d: 14, neon: "#aa00ff" },
-  { x: -172, z: -12,  w: 10, h: 190, d: 10, neon: "#00ff88" },
-  { x: -163, z: 42,   w: 16, h: 105, d: 16, neon: "#8800ff" },
-  { x: -148, z: -95,  w: 12, h: 155, d: 12, neon: "#00ff44" },
-  { x: -178, z: -72,  w: 8,  h: 200, d: 8,  neon: "#cc00ff" },
-  { x: 30,   z: 162,  w: 12, h: 110, d: 12, neon: "#00ff88" },
-  { x: -30,  z: -172, w: 9,  h: 165, d: 9,  neon: "#00ff44" },
-  { x: 68,   z: -175, w: 10, h: 138, d: 10, neon: "#00cc88" },
+const SUN_POS_NATURE: [number, number, number] = [80, 120, -150];
+
+const TREES = [
+  { x: 160,  z: -50,  h: 18, r: 6  },
+  { x: 175,  z: 10,   h: 22, r: 7  },
+  { x: 165,  z: 65,   h: 16, r: 5  },
+  { x: 155,  z: -100, h: 20, r: 6  },
+  { x: 185,  z: -75,  h: 25, r: 8  },
+  { x: -160, z: -50,  h: 19, r: 6  },
+  { x: -175, z: 10,   h: 23, r: 7  },
+  { x: -165, z: 65,   h: 17, r: 5  },
+  { x: -155, z: -100, h: 21, r: 6  },
+  { x: -185, z: -75,  h: 24, r: 8  },
+  { x: 35,   z: 170,  h: 20, r: 6  },
+  { x: -35,  z: 178,  h: 18, r: 5  },
+  { x: 35,   z: -175, h: 22, r: 7  },
+  { x: -35,  z: -182, h: 19, r: 6  },
+  { x: 110,  z: 160,  h: 16, r: 5  },
+  { x: -110, z: -160, h: 17, r: 5  },
+];
+
+const BUSHES = [
+  { x: 140, z: 20,   r: 3.5 },
+  { x: -140, z: -20, r: 3   },
+  { x: 130, z: -130, r: 4   },
+  { x: -130, z: 130, r: 3.5 },
+  { x: 50,  z: 155,  r: 3   },
+  { x: -50, z: -155, r: 3.5 },
+  { x: 170, z: 40,   r: 2.5 },
+  { x: -170, z: -40, r: 2.5 },
 ];
 
 function NightCityEnvironment() {
   return (
     <>
-      <mesh>
-        <sphereGeometry args={[480, 16, 10]} />
-        <meshBasicMaterial color="#010006" side={THREE.BackSide} />
-      </mesh>
+      {/* Real blue sky with sun */}
+      <Sky
+        distance={450000}
+        sunPosition={SUN_POS_NATURE}
+        turbidity={4}
+        rayleigh={2}
+        mieCoefficient={0.005}
+        mieDirectionalG={0.8}
+      />
 
-      <fog attach="fog" args={["#020308", 70, 320]} />
+      {/* Soft atmospheric haze — very short so sky is visible */}
+      <fog attach="fog" args={["#c8e8c0", 160, 500]} />
 
-      <ambientLight intensity={0.15} color="#001a0a" />
-      <directionalLight position={[50, 100, 50]} intensity={0.4} color="#00ff88" />
-      <directionalLight position={[-50, 80, -80]} intensity={0.5} color="#aa00ff" />
+      {/* Hemisphere: blue sky above, green bounce below */}
+      <hemisphereLight args={["#87ceeb", "#4a8c2a", 0.7]} />
+      <directionalLight
+        position={SUN_POS_NATURE}
+        intensity={1.8}
+        color="#fff8e8"
+        castShadow={false}
+      />
 
-      {/* Wet asphalt */}
+      {/* Grass ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
         <planeGeometry args={[1200, 1200]} />
-        <meshBasicMaterial color="#030806" />
+        <meshLambertMaterial color="#5aaa38" />
       </mesh>
 
-      {/* Neon reflection grid */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <planeGeometry args={[600, 600, 18, 18]} />
-        <meshBasicMaterial color="#00ff44" wireframe transparent opacity={0.04} />
+      {/* Darker grass variation ring around track */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
+        <ringGeometry args={[80, 220, 48]} />
+        <meshLambertMaterial color="#4e9630" />
       </mesh>
 
-      <Stars radius={280} depth={60} count={1800} factor={4} saturation={0.9} fade speed={0.2} />
-
-      <CityBuildingsMesh />
-      <CityRain />
-      <CityFlyingLights />
+      <NatureTrees />
+      <NatureBushes />
+      <NatureFlowers />
     </>
   );
 }
 
-function CityBuildingsMesh() {
+function NatureTrees() {
   return (
     <>
-      {CITY_BUILDINGS.map((b, i) => (
-        <group key={i} position={[b.x, 0, b.z]}>
-          <mesh position={[0, b.h / 2, 0]}>
-            <boxGeometry args={[b.w, b.h, b.d]} />
-            <meshBasicMaterial color="#020808" />
+      {TREES.map((t, i) => (
+        <group key={i} position={[t.x, 0, t.z]}>
+          {/* Trunk */}
+          <mesh position={[0, t.h * 0.28, 0]}>
+            <cylinderGeometry args={[0.7, 1.0, t.h * 0.55, 5]} />
+            <meshLambertMaterial color="#6b3d1e" />
           </mesh>
-          <mesh position={[0, b.h / 2, 0]}>
-            <boxGeometry args={[b.w + 0.25, b.h + 0.25, b.d + 0.25]} />
-            <meshBasicMaterial color={b.neon} wireframe transparent opacity={0.28} />
+          {/* Lower foliage */}
+          <mesh position={[0, t.h * 0.62, 0]}>
+            <coneGeometry args={[t.r, t.h * 0.6, 6]} />
+            <meshLambertMaterial color="#2d7a1e" />
           </mesh>
-          <mesh position={[0, b.h + 0.8, 0]}>
-            <sphereGeometry args={[0.8, 5, 5]} />
-            <meshBasicMaterial color={b.neon} />
+          {/* Upper foliage */}
+          <mesh position={[0, t.h * 0.85, 0]}>
+            <coneGeometry args={[t.r * 0.65, t.h * 0.45, 6]} />
+            <meshLambertMaterial color="#3a9428" />
+          </mesh>
+          {/* Top cap */}
+          <mesh position={[0, t.h * 1.05, 0]}>
+            <coneGeometry args={[t.r * 0.35, t.h * 0.28, 6]} />
+            <meshLambertMaterial color="#44aa2e" />
           </mesh>
         </group>
       ))}
@@ -359,78 +391,53 @@ function CityBuildingsMesh() {
   );
 }
 
-function CityRain() {
-  const ref = useRef<THREE.Points>(null);
-  const count = 600;
-
-  const { positions, speeds } = useMemo(() => {
-    const positions = new Float32Array(count * 3);
-    const speeds = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3]     = (Math.random() - 0.5) * 300;
-      positions[i * 3 + 1] = Math.random() * 80;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 300;
-      speeds[i] = 20 + Math.random() * 10;
-    }
-    return { positions, speeds };
-  }, []);
-
-  useFrame((_: RootState, delta: number) => {
-    if (!ref.current) return;
-    const pos = ref.current.geometry.attributes.position.array as Float32Array;
-    for (let i = 0; i < count; i++) {
-      pos[i * 3 + 1] -= speeds[i] * delta;
-      if (pos[i * 3 + 1] < 0) {
-        pos[i * 3 + 1] = 80;
-        pos[i * 3]     = (Math.random() - 0.5) * 300;
-        pos[i * 3 + 2] = (Math.random() - 0.5) * 300;
-      }
-    }
-    ref.current.geometry.attributes.position.needsUpdate = true;
-  });
-
+function NatureBushes() {
   return (
-    <points ref={ref}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#55ffaa" size={0.14} transparent opacity={0.4} sizeAttenuation />
-    </points>
+    <>
+      {BUSHES.map((b, i) => (
+        <group key={i} position={[b.x, 0, b.z]}>
+          <mesh position={[0, b.r * 0.6, 0]}>
+            <sphereGeometry args={[b.r, 6, 5]} />
+            <meshLambertMaterial color="#3a8822" />
+          </mesh>
+          <mesh position={[b.r * 0.5, b.r * 0.45, 0]}>
+            <sphereGeometry args={[b.r * 0.7, 5, 4]} />
+            <meshLambertMaterial color="#44992a" />
+          </mesh>
+          <mesh position={[-b.r * 0.5, b.r * 0.45, 0]}>
+            <sphereGeometry args={[b.r * 0.7, 5, 4]} />
+            <meshLambertMaterial color="#359020" />
+          </mesh>
+        </group>
+      ))}
+    </>
   );
 }
 
-function CityFlyingLights() {
-  const ref = useRef<THREE.Group>(null);
-  const lights = useMemo<{ radius: number; speed: number; height: number; phase: number; color: string }[]>(() => [
-    { radius: 140, speed: 0.15,  height: 50, phase: 0,   color: "#00ff88" },
-    { radius: 160, speed: -0.12, height: 70, phase: 1.2, color: "#aa00ff" },
-    { radius: 150, speed: 0.18,  height: 40, phase: 2.4, color: "#00ffff" },
-    { radius: 170, speed: -0.14, height: 90, phase: 3.8, color: "#00ff44" },
-    { radius: 145, speed: 0.22,  height: 60, phase: 5.0, color: "#cc00ff" },
-  ], []);
-
-  useFrame((state: RootState) => {
-    if (!ref.current) return;
-    const t = state.clock.elapsedTime;
-    lights.forEach((l, i) => {
-      const child = ref.current!.children[i];
-      if (child) {
-        const a = t * l.speed + l.phase;
-        child.position.x = Math.cos(a) * l.radius;
-        child.position.z = Math.sin(a) * l.radius;
-        child.position.y = l.height + Math.sin(t * 0.5 + l.phase) * 5;
-      }
-    });
-  });
+function NatureFlowers() {
+  const flowers = useMemo(() => {
+    const arr: { x: number; z: number; color: string }[] = [];
+    const colors = ["#ff4466", "#ffcc00", "#ff8800", "#ff44aa", "#ffffff", "#cc44ff"];
+    for (let i = 0; i < 60; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 130 + Math.random() * 80;
+      arr.push({
+        x: Math.cos(angle) * dist,
+        z: Math.sin(angle) * dist,
+        color: colors[i % colors.length],
+      });
+    }
+    return arr;
+  }, []);
 
   return (
-    <group ref={ref}>
-      {lights.map((l, i) => (
-        <mesh key={i}>
-          <sphereGeometry args={[0.9, 5, 5]} />
-          <meshBasicMaterial color={l.color} />
+    <>
+      {flowers.map((f, i) => (
+        <mesh key={i} position={[f.x, 0.3, f.z]}>
+          <sphereGeometry args={[0.55, 4, 3]} />
+          <meshBasicMaterial color={f.color} />
         </mesh>
       ))}
-    </group>
+    </>
   );
 }
