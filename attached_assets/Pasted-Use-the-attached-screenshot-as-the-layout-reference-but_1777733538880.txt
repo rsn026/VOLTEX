@@ -1,0 +1,73 @@
+Use the attached screenshot as the layout reference, but completely redesign it into a high-end 3D futuristic car racing game main menu.
+
+Transform the flat 2D interface into a cinematic 3D automotive cockpit / garage dashboard UI with deep perspective, physical materials, and realistic depth.
+
+Theme:
+- Car culture, racing, performance garage, cyberpunk motorsport
+- Brushed metal, carbon fiber, black anodized panels, glowing neon accents
+- Dark moody atmosphere with dramatic rim lighting and reflections
+- Realistic industrial design inspired by racing dashboards, pit lanes, and supercar interiors
+
+Composition:
+- Keep the same overall menu structure and placement as the reference image:
+  - Main title at the top center
+  - Subtitle above it
+  - Three map selection cards in the center
+  - Large primary start button below
+  - Smaller secondary buttons under it
+  - Player stats in the top right
+  - WASD controls at the bottom
+- Make every element look like a physical 3D object built into a car command console
+
+Main title:
+- Replace the flat title with a massive 3D metallic logo
+- Add layered chrome, carbon fiber insets, glowing cyan neon tubes, and subtle motion-light effects
+- Make the typography feel like a premium racing brand emblem
+
+Map cards:
+- Turn each map card into a 3D holographic race module or mini diorama
+- Each card should preview a different car-themed track environment:
+  1. Neon city street circuit
+  2. Desert highway / canyon route
+  3. Mountain rally road / forest pass
+- Add glowing edge lights, tiny animated HUD details, and physical frame depth
+- Make the difficulty labels feel like illuminated performance indicators
+
+Buttons:
+- Convert the buttons into tactile 3D controls on a car dashboard
+- The START RACE button should look like a large ignition / launch button with cyan glow
+- GARAGE, MULTIPLAYER, and LEADERBOARD should look like smaller premium mechanical switch buttons
+- Add realistic bevels, shadows, reflections, and pressable depth
+
+Stats panel:
+- Replace the top-right stats with a futuristic vehicle HUD
+- Use a compact digital display built into the dashboard
+- Make it look like a car telemetry screen showing driver name, credits, car class, and performance data
+
+Controls:
+- Transform the WASD keys into physical metallic keyboard keys or steering-control tiles
+- Embed them into a carbon-fiber floor panel with subtle neon underglow
+- Add a racing cockpit / control-room feeling
+
+Background:
+- Replace the empty dark background with a 3D automotive environment
+- Use a garage, pit lane, or high-tech race workshop with visible engine parts, tool racks, tire stacks, neon strips, and subtle machinery
+- Include depth, atmospheric haze, and cinematic chiaroscuro lighting
+- Add reflections on the floor and metallic surfaces
+- Make the scene feel like a premium racing game launch screen
+
+Style:
+- Ultra-detailed 3D render
+- Realistic materials and textures
+- Cyberpunk racing aesthetic
+- High contrast, polished, premium, dramatic
+- Clean composition, readable UI, no clutter
+- Professional game menu design
+- Photorealistic yet stylized, like a AAA racing game main menu
+
+Important:
+- Do not keep the flat 2D look
+- Do not use simple neon rectangles
+- Do not make it look like a generic web UI
+- Make it feel like a physical 3D racing dashboard inside a futuristic car garage
+- Preserve readability and the functional menu layout
