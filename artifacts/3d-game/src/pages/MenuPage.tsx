@@ -367,38 +367,276 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         .start-btn,.dash-btn{transition:transform .12s,filter .12s}
       `}</style>
 
-      {/* ── BACKGROUND LAYERS ──────────────────────────────────────── */}
+      {/* ── AUTOMOTIVE GARAGE BACKGROUND ──────────────────────────── */}
+      <svg
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        viewBox="0 0 1280 720"
+        preserveAspectRatio="xMidYMid slice"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <filter id="bgBlurCar" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>
+          <filter id="bgBlurTire" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4.5"/></filter>
+          <filter id="bgGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+          <filter id="bgGlowSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+          <filter id="bgBlurLine" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.2"/></filter>
 
-      {/* Carbon floor panel */}
-      <div className="absolute inset-0" style={{ backgroundImage: CF }}/>
+          <pattern id="bgCF" x="0" y="0" width="12" height="12" patternUnits="userSpaceOnUse">
+            <rect width="12" height="12" fill="#0c0e12"/>
+            <path d="M0,6 L6,0 L12,6 L6,12 Z" fill="#111418" opacity="0.7"/>
+            <path d="M-6,6 L0,0 L6,6 L0,12 Z" fill="#0a0d10" opacity="0.5"/>
+            <path d="M6,6 L12,0 L18,6 L12,12 Z" fill="#0a0d10" opacity="0.5"/>
+          </pattern>
+          <pattern id="bgFloorTile" x="0" y="0" width="160" height="160" patternUnits="userSpaceOnUse">
+            <rect width="160" height="160" fill="#0c0e14"/>
+            <rect width="79" height="79" fill="#0e1018"/>
+            <rect x="81" y="81" width="79" height="79" fill="#0e1018"/>
+          </pattern>
+          <linearGradient id="bgFloorGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#161a24" stopOpacity="1"/>
+            <stop offset="50%" stopColor="#0c0e16" stopOpacity="1"/>
+            <stop offset="100%" stopColor="#080a0e" stopOpacity="1"/>
+          </linearGradient>
+          <linearGradient id="bgCeilGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0a0c10"/>
+            <stop offset="100%" stopColor="#080a0e"/>
+          </linearGradient>
+          <radialGradient id="bgHeadlight" cx="14%" cy="62%" r="30%">
+            <stop offset="0%" stopColor="#7aaedd" stopOpacity="0.22"/>
+            <stop offset="60%" stopColor="#4488bb" stopOpacity="0.08"/>
+            <stop offset="100%" stopColor="#4488bb" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="bgLampWarm" cx="85%" cy="40%" r="25%">
+            <stop offset="0%" stopColor="#ddaa44" stopOpacity="0.28"/>
+            <stop offset="55%" stopColor="#bb7722" stopOpacity="0.10"/>
+            <stop offset="100%" stopColor="#bb7722" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="bgCenterSpot" cx="50%" cy="0%" r="55%">
+            <stop offset="0%" stopColor="#b0c0d0" stopOpacity="0.07"/>
+            <stop offset="100%" stopColor="#b0c0d0" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="bgVignette" cx="50%" cy="50%" r="70%">
+            <stop offset="35%" stopColor="#04050a" stopOpacity="0"/>
+            <stop offset="100%" stopColor="#04050a" stopOpacity="0.88"/>
+          </radialGradient>
+          <radialGradient id="bgFloorRefl" cx="50%" cy="0%" r="80%">
+            <stop offset="0%" stopColor="#1a2030" stopOpacity="0.5"/>
+            <stop offset="100%" stopColor="#1a2030" stopOpacity="0"/>
+          </radialGradient>
+        </defs>
 
-      {/* Dramatic spotlight cone from top */}
-      <div className="absolute inset-0 pointer-events-none" style={{
-        background: "radial-gradient(ellipse 55% 70% at 50% -5%, rgba(200,210,220,.07) 0%, transparent 70%)",
-        animation: "spotSweep 8s ease-in-out infinite",
-      }}/>
+        {/* Base fill */}
+        <rect width="1280" height="720" fill="#080a0e"/>
 
-      {/* Vignette */}
-      <div className="absolute inset-0 pointer-events-none" style={{
-        background: "radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgba(4,5,7,.85) 100%)",
-      }}/>
+        {/* === BACK WALL — carbon fiber panels === */}
+        <rect x="0" y="0" width="1280" height="520" fill="url(#bgCF)"/>
 
-      {/* Speed lines (subtle diagonals) */}
-      <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.025]" viewBox="0 0 1280 720" preserveAspectRatio="none">
-        {[0,1,2,3,4,5,6,7,8,9].map(i=>(
-          <line key={i} x1={500+i*70} y1="0" x2={200+i*70} y2="720" stroke="white" strokeWidth={i%3===0?2:1}/>
+        {/* Ceiling structure — angled metal beams */}
+        <rect x="0" y="0" width="1280" height="90" fill="url(#bgCeilGrad)" opacity="0.95"/>
+        {/* Diagonal chevron cuts top-left */}
+        <polygon points="0,0 380,0 0,220" fill="#0a0c10" opacity="0.85"/>
+        <polygon points="0,0 340,0 0,190" fill="#0d0f14" opacity="0.6"/>
+        <line x1="0" y1="0" x2="370" y2="0" stroke="#1e2530" strokeWidth="2"/>
+        <line x1="0" y1="0" x2="0" y2="220" stroke="#1e2530" strokeWidth="2"/>
+        <line x1="0" y1="220" x2="380" y2="0" stroke="#222a38" strokeWidth="2.5"/>
+        <line x1="0" y1="190" x2="340" y2="0" stroke="#181e2a" strokeWidth="1.5"/>
+        {/* Diagonal chevron cuts top-right */}
+        <polygon points="1280,0 900,0 1280,220" fill="#0a0c10" opacity="0.85"/>
+        <polygon points="1280,0 940,0 1280,190" fill="#0d0f14" opacity="0.6"/>
+        <line x1="1280" y1="220" x2="900" y2="0" stroke="#222a38" strokeWidth="2.5"/>
+        <line x1="1280" y1="190" x2="940" y2="0" stroke="#181e2a" strokeWidth="1.5"/>
+
+        {/* Horizontal ceiling panel ribs */}
+        {([22, 44, 60, 75] as number[]).map((y, i) => (
+          <rect key={i} x="0" y={y} width="1280" height={i % 2 === 0 ? 16 : 10} fill={i % 2 === 0 ? "#0d1016" : "#0b0d12"} opacity="0.7"/>
         ))}
+
+        {/* === OVERHEAD FLUORESCENT LIGHTS === */}
+        {([160, 490, 790, 1120] as number[]).map((x, i) => (
+          <g key={i}>
+            <rect x={x - 35} y="5" width="70" height="14" rx="2" fill="#1e2530"/>
+            <rect x={x - 28} y="7" width="56" height="9" rx="1.5" fill="#ccd8ee" opacity="0.85"/>
+            <ellipse cx={x} cy="15" rx="28" ry="6" fill="#ccd8ee" opacity="0.4" filter="url(#bgBlurLine)"/>
+            {/* Light cone */}
+            <polygon
+              points={`${x - 28},19 ${x - 220},560 ${x + 220},560 ${x + 28},19`}
+              fill="#b0c0d4"
+              opacity="0.025"
+            />
+          </g>
+        ))}
+
+        {/* === WALL — left section behind left panel === */}
+        <rect x="0" y="88" width="220" height="440" fill="#0c0f14" opacity="0.85"/>
+        {([110,160,210,260,300,340,380,420] as number[]).map((y,i)=>(
+          <rect key={i} x="0" y={y} width="220" height={i%3===0?2:1} fill={i%3===0?"#1e2430":"#161c26"} opacity="0.7"/>
+        ))}
+        {/* Diagonal strut line left */}
+        <line x1="20" y1="90" x2="215" y2="340" stroke="#1a2030" strokeWidth="2.5"/>
+        <line x1="50" y1="90" x2="215" y2="290" stroke="#151c28" strokeWidth="1.5"/>
+
+        {/* === WALL — right section behind right panel === */}
+        <rect x="1060" y="88" width="220" height="440" fill="#0c0f14" opacity="0.85"/>
+        {([110,160,210,260,300,340,380,420] as number[]).map((y,i)=>(
+          <rect key={i} x="1060" y={y} width="220" height={i%3===0?2:1} fill={i%3===0?"#1e2430":"#161c26"} opacity="0.7"/>
+        ))}
+        <line x1="1260" y1="90" x2="1065" y2="340" stroke="#1a2030" strokeWidth="2.5"/>
+        <line x1="1230" y1="90" x2="1065" y2="290" stroke="#151c28" strokeWidth="1.5"/>
+
+        {/* === CEILING ACCENT LIGHT STRIPS (wall/ceiling junction) === */}
+        {/* Teal left strip */}
+        <rect x="0" y="86" width="460" height="5" fill="#00aabb" opacity="0.55" filter="url(#bgBlurLine)"/>
+        <rect x="0" y="87" width="460" height="2.5" fill="#33ddee" opacity="0.8"/>
+        <rect x="0" y="87" width="460" height="2.5" fill="#33ddee" opacity="0.3" filter="url(#bgGlowSoft)"/>
+        {/* Red right strip */}
+        <rect x="820" y="86" width="460" height="5" fill="#bb2010" opacity="0.55" filter="url(#bgBlurLine)"/>
+        <rect x="820" y="87" width="460" height="2.5" fill="#ee3318" opacity="0.8"/>
+        <rect x="820" y="87" width="460" height="2.5" fill="#ee3318" opacity="0.3" filter="url(#bgGlowSoft)"/>
+
+        {/* === RACING CAR SILHOUETTE (left, blurred, depth) === */}
+        <g filter="url(#bgBlurCar)" opacity="0.72">
+          {/* Shadow under car */}
+          <ellipse cx="370" cy="545" rx="260" ry="22" fill="#000000" opacity="0.5"/>
+          {/* Rear wing */}
+          <rect x="570" y="410" width="130" height="14" rx="3" fill="#141820"/>
+          <rect x="590" y="424" width="9" height="28" fill="#121620"/>
+          <rect x="675" y="424" width="9" height="28" fill="#121620"/>
+          {/* Main body */}
+          <path d="M100,510 L260,455 L430,445 L580,448 L680,455 L720,475 L700,510 Z" fill="#181c26"/>
+          {/* Body top surface highlight */}
+          <path d="M260,455 L430,445 L580,448 L600,452 L430,450 L265,460 Z" fill="#1e2434" opacity="0.6"/>
+          {/* Cockpit */}
+          <path d="M310,455 L360,420 L450,415 L520,425 L510,445 L420,448 Z" fill="#1a1e2c"/>
+          <path d="M330,448 L362,422 L445,417 L508,426 L498,440 L420,444 Z" fill="#1c2236" opacity="0.55"/>
+          {/* Nose cone */}
+          <path d="M100,510 L160,490 L240,478 L260,455 L230,468 L150,495 Z" fill="#141820"/>
+          {/* Front wing */}
+          <rect x="75" y="500" width="195" height="9" rx="2" fill="#111620"/>
+          <rect x="58" y="503" width="228" height="5" rx="1" fill="#0f1420"/>
+          {/* Sidepods */}
+          <path d="M460,445 L550,440 L590,460 L570,490 L480,492 Z" fill="#161c28"/>
+          <path d="M540,440 L620,442 L650,465 L610,492 L565,490 Z" fill="#181e2c"/>
+          {/* Bargeboard area */}
+          <path d="M410,455 L465,446 L475,472 L418,475 Z" fill="#141820"/>
+          {/* Underfloor */}
+          <rect x="175" y="495" width="490" height="14" rx="3" fill="#0e1218"/>
+          {/* Front wheel */}
+          <circle cx="230" cy="520" r="52" fill="#0b0e16" stroke="#181e2c" strokeWidth="3"/>
+          <circle cx="230" cy="520" r="40" fill="#09080e"/>
+          <circle cx="230" cy="520" r="23" fill="#131820" stroke="#1e2638" strokeWidth="2.5"/>
+          {([0,1,2,3,4] as number[]).map(i=>{const a=i*72*Math.PI/180; return <line key={i} x1={230+9*Math.cos(a)} y1={520+9*Math.sin(a)} x2={230+37*Math.cos(a)} y2={520+37*Math.sin(a)} stroke="#1c2438" strokeWidth="6" strokeLinecap="round"/>;})}
+          {/* Rear wheel */}
+          <circle cx="610" cy="515" r="58" fill="#0b0e16" stroke="#181e2c" strokeWidth="3"/>
+          <circle cx="610" cy="515" r="44" fill="#09080e"/>
+          <circle cx="610" cy="515" r="26" fill="#131820" stroke="#1e2638" strokeWidth="2.5"/>
+          {([0,1,2,3,4] as number[]).map(i=>{const a=i*72*Math.PI/180; return <line key={i} x1={610+10*Math.cos(a)} y1={515+10*Math.sin(a)} x2={610+40*Math.cos(a)} y2={515+40*Math.sin(a)} stroke="#1c2438" strokeWidth="7" strokeLinecap="round"/>;})}
+          {/* Suspension rods */}
+          <line x1="230" y1="490" x2="275" y2="468" stroke="#1a2030" strokeWidth="4" strokeLinecap="round"/>
+          <line x1="315" y1="464" x2="275" y2="458" stroke="#1a2030" strokeWidth="3" strokeLinecap="round"/>
+          {/* Headlight LED strip */}
+          <rect x="148" y="480" width="54" height="6" rx="2" fill="#99bbee" opacity="0.7"/>
+          <rect x="152" y="481" width="46" height="3.5" rx="1.5" fill="#bbddff" opacity="0.95"/>
+        </g>
+        {/* Headlight glow pools */}
+        <ellipse cx="150" cy="488" rx="90" ry="28" fill="#88aadd" opacity="0.14" filter="url(#bgGlow)"/>
+        <ellipse cx="130" cy="510" rx="220" ry="90" fill="#5580aa" opacity="0.07" filter="url(#bgGlow)"/>
+
+        {/* === TIRE / RIM STACKS (right, blurred) === */}
+        <g filter="url(#bgBlurTire)" opacity="0.68">
+          {/* Stack A — tall, furthest right */}
+          {([0,1,2,3,4,5,6] as number[]).map(i=>(
+            <g key={i}>
+              <ellipse cx="1090" cy={575-i*30} rx="52" ry="18" fill="#0b0e14" stroke="#1a2028" strokeWidth="2.5"/>
+              <ellipse cx="1090" cy={575-i*30} rx="34" ry="11" fill="#07090f"/>
+              <ellipse cx="1090" cy={575-i*30} rx="18" ry="6" fill="#090c16"/>
+            </g>
+          ))}
+          {/* Stack B — medium */}
+          {([0,1,2,3,4] as number[]).map(i=>(
+            <g key={i}>
+              <ellipse cx="1170" cy={582-i*28} rx="46" ry="16" fill="#0a0d12" stroke="#161e26" strokeWidth="2"/>
+              <ellipse cx="1170" cy={582-i*28} rx="30" ry="10" fill="#06080c"/>
+              <ellipse cx="1170" cy={582-i*28} rx="16" ry="5.5" fill="#08090e"/>
+            </g>
+          ))}
+          {/* Stack C — partial far right */}
+          {([0,1,2] as number[]).map(i=>(
+            <g key={i}>
+              <ellipse cx="1238" cy={590-i*26} rx="42" ry="14" fill="#090c10" stroke="#141c22" strokeWidth="2"/>
+              <ellipse cx="1238" cy={590-i*26} rx="27" ry="9" fill="#060809"/>
+            </g>
+          ))}
+          {/* Trolley / floor stand */}
+          <rect x="1048" y="578" width="170" height="14" rx="2" fill="#131820"/>
+          <rect x="1064" y="592" width="9" height="32" fill="#0f1420"/>
+          <rect x="1193" y="592" width="9" height="32" fill="#0f1420"/>
+          <rect x="1048" y="618" width="170" height="7" rx="1" fill="#0b0e14"/>
+          <rect x="1048" y="624" width="170" height="3" rx="1" fill="#080b10" opacity="0.7"/>
+          {/* Workshop lamp post */}
+          <rect x="1194" y="180" width="14" height="410" fill="#181e28"/>
+          <rect x="1196" y="180" width="5" height="410" fill="#1e2434" opacity="0.4"/>
+          {/* Lamp head */}
+          <path d="M1178,175 L1222,175 L1228,195 L1172,195 Z" fill="#1c2230"/>
+          <rect x="1182" y="178" width="36" height="13" rx="2" fill="#ddbb77" opacity="0.85"/>
+          <ellipse cx="1200" cy="188" rx="18" ry="5" fill="#ffdd88" opacity="0.9"/>
+          {/* Lamp arm */}
+          <line x1="1200" y1="175" x2="1200" y2="165" stroke="#1c2230" strokeWidth="6" strokeLinecap="round"/>
+          <line x1="1180" y1="165" x2="1218" y2="165" stroke="#1c2230" strokeWidth="5" strokeLinecap="round"/>
+          <line x1="1180" y1="160" x2="1180" y2="175" stroke="#1c2230" strokeWidth="4"/>
+        </g>
+        {/* Warm lamp ambient glow */}
+        <ellipse cx="1200" cy="250" rx="180" ry="200" fill="#cc9933" opacity="0.16" filter="url(#bgGlow)"/>
+        <ellipse cx="1200" cy="195" rx="60" ry="40" fill="#ffdd77" opacity="0.12" filter="url(#bgGlowSoft)"/>
+
+        {/* === AMBIENT LIGHT POOLS === */}
+        {/* Headlight ambient (left, cool) */}
+        <rect width="1280" height="720" fill="url(#bgHeadlight)"/>
+        {/* Lamp ambient (right, warm) */}
+        <rect width="1280" height="720" fill="url(#bgLampWarm)"/>
+        {/* Overhead center spot */}
+        <rect width="1280" height="720" fill="url(#bgCenterSpot)"/>
+
+        {/* === FLOOR === */}
+        <rect x="0" y="555" width="1280" height="165" fill="url(#bgFloorGrad)"/>
+        {/* Tile checker */}
+        <rect x="0" y="555" width="1280" height="165" fill="url(#bgFloorTile)" opacity="0.55"/>
+        {/* Tile seam lines vertical */}
+        {([0,160,320,480,640,800,960,1120,1280] as number[]).map((x,i)=>(
+          <line key={i} x1={x} y1="555" x2={x} y2="720" stroke="#181c28" strokeWidth="1.5" opacity="0.7"/>
+        ))}
+        {/* Floor seam horizontal */}
+        <line x1="0" y1="625" x2="1280" y2="625" stroke="#1a2030" strokeWidth="2" opacity="0.6"/>
+        {/* Floor reflection from overhead lights */}
+        <rect x="0" y="555" width="1280" height="80" fill="url(#bgFloorRefl)" opacity="0.4"/>
+        {/* Headlight reflection pool on floor */}
+        <ellipse cx="280" cy="590" rx="220" ry="35" fill="#6688aa" opacity="0.06" filter="url(#bgGlowSoft)"/>
+        {/* Lamp reflection pool on floor */}
+        <ellipse cx="1100" cy="590" rx="180" ry="28" fill="#aa8833" opacity="0.07" filter="url(#bgGlowSoft)"/>
+        {/* Track lane dashes on floor */}
+        {([80,240,400,560,720,880,1040,1200] as number[]).map((x,i)=>(
+          <rect key={i} x={x} y="648" width="100" height="5" rx="1.5" fill="#20242e" opacity="0.65"/>
+        ))}
+        {/* Double yellow pit lane center lines */}
+        <rect x="0" y="666" width="1280" height="3" fill="#2c2a14" opacity="0.5"/>
+        <rect x="0" y="672" width="1280" height="3" fill="#2c2a14" opacity="0.5"/>
+        {/* Tire marks (burned rubber) */}
+        <path d="M240,580 C340,572 460,576 560,562" stroke="#070910" strokeWidth="14" fill="none" opacity="0.55" strokeLinecap="round"/>
+        <path d="M258,580 C358,572 478,576 578,562" stroke="#070910" strokeWidth="9" fill="none" opacity="0.35" strokeLinecap="round"/>
+        <path d="M680,590 C750,578 840,582 930,568" stroke="#060809" strokeWidth="10" fill="none" opacity="0.4" strokeLinecap="round"/>
+        {/* Wall–floor baseboard */}
+        <rect x="0" y="552" width="1280" height="4" fill="#22283a" opacity="0.8"/>
+        <rect x="0" y="552" width="1280" height="1.5" fill="#2e3650" opacity="0.5"/>
+
+        {/* === VIGNETTE / DEPTH OVERLAY === */}
+        <rect width="1280" height="720" fill="url(#bgVignette)"/>
+        {/* Extra corner darken */}
+        <polygon points="0,0 320,0 0,260" fill="#03040808" opacity="0.3"/>
+        <polygon points="1280,0 960,0 1280,260" fill="#03040808" opacity="0.3"/>
+
+        {/* === RED BOTTOM ACCENT === */}
+        <rect x="160" y="717" width="960" height="3" rx="1" fill={C.red} opacity="0.55" filter="url(#bgBlurLine)"/>
+        <rect x="200" y="718" width="880" height="1.5" rx="1" fill={C.redHot} opacity="0.7"/>
       </svg>
-
-      {/* Scan bar */}
-      <div className="absolute inset-x-0 pointer-events-none" style={{
-        height: 90,
-        background: "linear-gradient(180deg,transparent,rgba(200,210,220,.04),transparent)",
-        animation: "scanBar 7s linear infinite",
-      }}/>
-
-      {/* Red bottom accent stripe */}
-      <div className="absolute bottom-0 left-0 right-0" style={{ height: 2, background: `linear-gradient(90deg, transparent 0%, ${C.red} 30%, ${C.red} 70%, transparent 100%)`, opacity: .5 }}/>
 
       {/* ── LEFT PANEL — tachometer ───────────────────────────────── */}
       <div className="absolute left-0 top-0 bottom-0 overflow-hidden" style={{ width: 110, background: `linear-gradient(90deg,${C.bg} 0%,${C.panel} 100%)`, borderRight: `1px solid ${C.border}` }}>
