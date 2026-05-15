@@ -993,78 +993,8 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         <rect x="200" y="718" width="880" height="1.5" rx="1" fill={C.redHot} opacity="0.70"/>
       </svg>
 
-      {/* ── LEFT PANEL — tachometer ───────────────────────────────── */}
-      <div className="absolute left-0 top-0 bottom-0 overflow-hidden" style={{ width: 110, background: `linear-gradient(90deg,${C.bg} 0%,${C.panel} 100%)`, borderRight: `1px solid ${C.border}` }}>
-        {/* Tachometer arc */}
-        <svg className="absolute" style={{ top: 30, left: -10, opacity: .18 }} width="130" height="130" viewBox="0 0 130 130">
-          <circle cx="65" cy="65" r="55" fill="none" stroke={C.silver} strokeWidth="2" strokeDasharray="250 100"/>
-          <circle cx="65" cy="65" r="44" fill="none" stroke={C.red} strokeWidth="1" strokeDasharray="190 100"/>
-          {[0,1,2,3,4,5,6,7,8].map(i=>{
-            const a=-150+i*37.5, r=a*Math.PI/180;
-            return <line key={i} x1={65+48*Math.cos(r)} y1={65+48*Math.sin(r)} x2={65+55*Math.cos(r)} y2={65+55*Math.sin(r)} stroke={i>=7?C.red:C.silver} strokeWidth={i%2===0?2:1}/>;
-          })}
-          <line x1="65" y1="65" x2={65+38*Math.cos(-110*Math.PI/180)} y2={65+38*Math.sin(-110*Math.PI/180)} stroke={C.red} strokeWidth="1.5" strokeLinecap="round" style={{animation:"revNeedle 4s ease-in-out infinite"}}/>
-          <circle cx="65" cy="65" r="5" fill={C.panelMid} stroke={C.borderLit} strokeWidth="1"/>
-        </svg>
-        {/* RPM label */}
-        <div className="absolute" style={{ top: 125, left: 0, right: 0, textAlign: "center", color: C.textDim, fontSize: 7, letterSpacing: "0.3em" }}>×1000 RPM</div>
-        {/* Vertical panel seams */}
-        {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>(
-          <div key={i} className="absolute left-0 right-0" style={{ top: 170+i*38, height: i%3===0?2:1, background: i%3===0?C.panelMid:C.border }}/>
-        ))}
-        {/* Bolt */}
-        {[[14,160],[90,160],[14,550],[90,550]].map(([x,y],i)=>(
-          <div key={i} className="absolute" style={{ left: x, top: y, width: 7, height: 7, borderRadius: "50%", background: BRUSHED(), border: `1px solid ${C.borderLit}`, boxShadow:"inset 0 1px 0 rgba(255,255,255,.1)" }}/>
-        ))}
-        {/* Status LEDs */}
-        <div className="absolute bottom-16 left-0 right-0 flex flex-col items-center gap-2.5">
-          {[C.red, "#e06018", "#22cc44"].map((c,i)=>(
-            <div key={i} style={{ width:6,height:6,borderRadius:"50%",background:c,boxShadow:`0 0 7px ${c}`,animation:`ledOn ${1.8+i*.6}s ease-in-out infinite`}}/>
-          ))}
-        </div>
-        {/* Red accent stripe at top */}
-        <div style={{ position:"absolute",top:0,left:0,right:0,height:3,background:`linear-gradient(90deg,transparent,${C.red},transparent)`,opacity:.6 }}/>
-      </div>
-
-      {/* ── RIGHT PANEL — timing board ───────────────────────────── */}
-      <div className="absolute right-0 top-0 bottom-0 overflow-hidden" style={{ width: 110, background:`linear-gradient(270deg,${C.bg} 0%,${C.panel} 100%)`, borderLeft:`1px solid ${C.border}` }}>
-        {/* Vertical seams */}
-        {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>(
-          <div key={i} className="absolute left-0 right-0" style={{ top:170+i*38,height:i%3===0?2:1,background:i%3===0?C.panelMid:C.border }}/>
-        ))}
-        {[[14,160],[90,160],[14,550],[90,550]].map(([x,y],i)=>(
-          <div key={i} className="absolute" style={{ left:x,top:y,width:7,height:7,borderRadius:"50%",background:BRUSHED(),border:`1px solid ${C.borderLit}`,boxShadow:"inset 0 1px 0 rgba(255,255,255,.1)"}}/>
-        ))}
-        {/* Lap timing display mock */}
-        <div className="absolute" style={{ top:30,left:8,right:8 }}>
-          <div style={{background:C.panelMid,border:`1px solid ${C.border}`,padding:"8px 10px"}}>
-            <div style={{color:C.textDim,fontSize:7,letterSpacing:"0.3em",marginBottom:4}}>LAP TIME</div>
-            <div style={{color:C.chrome,fontSize:13,fontWeight:700,fontFamily:"monospace",letterSpacing:"0.1em",animation:"speedPulse 2.5s ease-in-out infinite"}}>1:24.338</div>
-            <div style={{marginTop:4,height:1,background:`linear-gradient(90deg,${C.blue},transparent)`}}/>
-            <div style={{color:C.textDim,fontSize:7,marginTop:4}}>BEST LAP</div>
-            <div style={{color:"#22cc44",fontSize:11,fontWeight:700,fontFamily:"monospace"}}>1:22.105</div>
-          </div>
-        </div>
-        {/* Speed gauge lines */}
-        <svg className="absolute" style={{top:140,left:5,opacity:.14}} width="100" height="100" viewBox="0 0 100 100">
-          {[0,1,2,3,4,5,6,7].map(i=>{
-            const a=-140+i*40, r2=a*Math.PI/180;
-            return <line key={i} x1={50+35*Math.cos(r2)} y1={50+35*Math.sin(r2)} x2={50+44*Math.cos(r2)} y2={50+44*Math.sin(r2)} stroke={i>=6?C.orange:C.silver} strokeWidth={i%2===0?2:1}/>;
-          })}
-          <circle cx="50" cy="50" r="40" fill="none" stroke={C.silver} strokeWidth="1.5" strokeDasharray="180 90"/>
-        </svg>
-        <div className="absolute" style={{top:225,left:0,right:0,textAlign:"center",color:C.textDim,fontSize:7,letterSpacing:"0.25em"}}>KM/H</div>
-        {/* Status LEDs */}
-        <div className="absolute bottom-16 left-0 right-0 flex flex-col items-center gap-2.5">
-          {[C.blue,C.orange,C.chrome].map((c,i)=>(
-            <div key={i} style={{width:6,height:6,borderRadius:"50%",background:c,boxShadow:`0 0 7px ${c}`,animation:`ledOn ${2.1+i*.5}s ease-in-out infinite`}}/>
-          ))}
-        </div>
-        <div style={{position:"absolute",top:0,left:0,right:0,height:3,background:`linear-gradient(90deg,transparent,${C.blue},transparent)`,opacity:.5}}/>
-      </div>
-
       {/* ── TELEMETRY HUD — top right ─────────────────────────────── */}
-      <div className="absolute z-30" style={{ top:16,right:128,minWidth:210 }}>
+      <div className="absolute z-30" style={{ top:16,right:18,minWidth:210 }}>
         <div style={{background:BRUSHED(),border:`1px solid ${C.borderLit}`,boxShadow:`0 4px 20px #00000088,inset 0 1px 0 rgba(255,255,255,.08)`}}>
           {/* Header strip */}
           <div style={{background:C.panelMid,borderBottom:`1px solid ${C.border}`,padding:"5px 12px",display:"flex",alignItems:"center",gap:8}}>
@@ -1101,7 +1031,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
       </div>
 
       {/* ── CENTRE CONTENT ────────────────────────────────────────── */}
-      <div className="relative z-10 flex flex-col items-center gap-4" style={{marginLeft:110,marginRight:110}}>
+      <div className="relative z-10 flex flex-col items-center gap-4" style={{marginLeft:0,marginRight:0}}>
 
         {/* Series badge */}
         <div style={{marginTop:18,display:"flex",alignItems:"center",gap:12}}>
