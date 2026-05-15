@@ -16,7 +16,7 @@ interface GamePageProps {
   multiplayer?: UseMultiplayerReturn;
 }
 
-type GameStatus = "countdown" | "racing" | "finished";
+type GameStatus = "countdown" | "racing" | "paused" | "finished";
 
 interface BotState {
   name: string;
@@ -57,10 +57,59 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const [botStates, setBotStates] = useState<BotState[]>(
     BOT_CONFIGS.map((cfg) => ({ name: cfg.name, color: cfg.color, emissive: cfg.emissive, lap: 1, boosting: false }))
   );
+  const [raceKey, setRaceKey] = useState(0);
 
   const isRacingRef = useRef(false);
   const finishedSentRef = useRef(false);
   const botStatesRef = useRef(botStates);
+
+  const isMultiplayerLocal = !!multiplayer?.state.roomCode;
+  const canPause = !isMultiplayerLocal && (status === "racing" || status === "paused");
+
+  const togglePause = useCallback(() => {
+    setStatus((s) => {
+      if (s === "racing") {
+        isRacingRef.current = false;
+        return "paused";
+      }
+      if (s === "paused") {
+        isRacingRef.current = true;
+        return "racing";
+      }
+      return s;
+    });
+  }, []);
+
+  const handleRestart = useCallback(() => {
+    isRacingRef.current = false;
+    finishedSentRef.current = false;
+    setHudState(DEFAULT_HUD);
+    setFinalTime(0);
+    setEarnedCredits(0);
+    setNameSaved(false);
+    setBotStates(
+      BOT_CONFIGS.map((cfg) => ({ name: cfg.name, color: cfg.color, emissive: cfg.emissive, lap: 1, boosting: false }))
+    );
+    botStatesRef.current = BOT_CONFIGS.map((cfg) => ({
+      name: cfg.name, color: cfg.color, emissive: cfg.emissive, lap: 1, boosting: false,
+    }));
+    setCountdown(3);
+    setRaceKey((k) => k + 1);
+    setStatus("countdown");
+  }, []);
+
+  // Keyboard: P or Escape toggles pause during gameplay
+  useEffect(() => {
+    if (!canPause) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+        e.preventDefault();
+        togglePause();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [canPause, togglePause]);
 
   const mpState = multiplayer?.state;
   const isMultiplayer = !!mpState?.roomCode;
@@ -177,6 +226,7 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
       `}</style>
 
       <GameScene
+        key={raceKey}
         isRacing={status === "racing"}
         onHudUpdate={handleHudUpdate}
         onFinish={handleFinish}
@@ -189,7 +239,120 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
         glowColor={selectedCar.glowColor}
       />
 
-      {status === "racing" && <HUD state={hudState} muted={muted} onToggleMute={toggleMute} />}
+      {(status === "racing" || status === "paused") && (
+        <HUD state={hudState} muted={muted} onToggleMute={toggleMute} />
+      )}
+
+      {/* ── PAUSE button — top centre ─────────────────────────── */}
+      {canPause && (
+        <button
+          onClick={togglePause}
+          className="absolute pointer-events-auto font-mono text-xs px-3 py-1.5 transition-all hover:scale-105 active:scale-95"
+          style={{
+            top: "24px",
+            left: "calc(50% + 110px)",
+            zIndex: 25,
+            background: "rgba(13, 13, 26, 0.85)",
+            border: "1px solid #00e5ff",
+            color: "#00e5ff",
+            letterSpacing: "0.15em",
+            textTransform: "uppercase",
+            fontFamily: "Courier New, monospace",
+            backdropFilter: "blur(6px)",
+            boxShadow: "0 0 12px rgba(0, 229, 255, 0.25)",
+          }}
+        >
+          {status === "paused" ? "▶ RESUME" : "⏸ PAUSE"}
+        </button>
+      )}
+
+      {/* ── PAUSE overlay ────────────────────────────────────── */}
+      {status === "paused" && (
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={{ background: "rgba(0, 0, 0, 0.75)", backdropFilter: "blur(4px)", zIndex: 40 }}
+        >
+          <div
+            className="flex flex-col items-center gap-6 px-12 py-10"
+            style={{
+              background: "#0d0d1a",
+              border: "1px solid #00e5ff",
+              boxShadow: "0 0 40px rgba(0, 229, 255, 0.35), inset 0 0 30px rgba(0, 229, 255, 0.05)",
+              minWidth: "340px",
+            }}
+          >
+            <h2
+              className="font-black text-4xl"
+              style={{
+                color: "#00e5ff",
+                fontFamily: "Courier New, monospace",
+                letterSpacing: "0.25em",
+                textShadow: "0 0 20px rgba(0, 229, 255, 0.7)",
+              }}
+            >
+              ⏸ PAUSED
+            </h2>
+
+            <div className="flex flex-col gap-3 w-full">
+              <button
+                onClick={togglePause}
+                className="w-full py-3 px-6 font-bold text-base transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, hsl(0 80% 55%), hsl(0 75% 42%))",
+                  color: "#ffffff",
+                  border: "1px solid hsl(0 80% 65%)",
+                  fontFamily: "Courier New, monospace",
+                  letterSpacing: "0.15em",
+                  textTransform: "uppercase",
+                  boxShadow: "0 0 15px rgba(255, 60, 60, 0.4)",
+                }}
+              >
+                ▶ RESUME
+              </button>
+              <button
+                onClick={handleRestart}
+                className="w-full py-3 px-6 font-bold text-base transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "transparent",
+                  color: "#00e5ff",
+                  border: "1px solid #00e5ff",
+                  fontFamily: "Courier New, monospace",
+                  letterSpacing: "0.15em",
+                  textTransform: "uppercase",
+                }}
+              >
+                ↺ RESTART
+              </button>
+              <button
+                onClick={onMenu}
+                className="w-full py-3 px-6 font-bold text-base transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "transparent",
+                  color: "hsl(220 15% 70%)",
+                  border: "1px solid hsl(220 15% 40%)",
+                  fontFamily: "Courier New, monospace",
+                  letterSpacing: "0.15em",
+                  textTransform: "uppercase",
+                }}
+              >
+                ⌂ MAIN MENU
+              </button>
+            </div>
+
+            <p
+              className="text-xs"
+              style={{
+                color: "hsl(220 15% 45%)",
+                fontFamily: "Courier New, monospace",
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+              }}
+            >
+              Press P or ESC to resume
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Standings panel */}
       {status === "racing" && !isMultiplayer && (

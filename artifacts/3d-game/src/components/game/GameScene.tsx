@@ -76,7 +76,7 @@ export default function GameScene({
           <Environment />
           <Track />
           <BoostPads boostEnergyRef={boostEnergyRef} carPosition={carPositionRef} />
-          {!multiplayerMode && <AiBots onUpdate={onBotUpdate} />}
+          {!multiplayerMode && <AiBots isRacing={isRacing} onUpdate={onBotUpdate} />}
           <Car
             isRacing={isRacing}
             onHudUpdate={onHudUpdate}

@@ -62,10 +62,11 @@ export const BOT_CONFIGS: BotConfig[] = [
 interface AiBotProps {
   config: BotConfig;
   index: number;
+  isRacing: boolean;
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-function AiBot({ config, index, onUpdate }: AiBotProps) {
+function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const bodyRef = useRef<THREE.Mesh>(null!);
   const exhaustLeftRef = useRef<THREE.Mesh>(null!);
@@ -97,6 +98,7 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
 
   useFrame((_, delta) => {
     if (finishedRef.current) return;
+    if (!isRacing) return;
     const dt = Math.min(delta, 0.05);
 
     // Boost countdown
@@ -285,14 +287,15 @@ function AiBot({ config, index, onUpdate }: AiBotProps) {
 }
 
 interface AiBotsProps {
+  isRacing: boolean;
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-export default function AiBots({ onUpdate }: AiBotsProps) {
+export default function AiBots({ isRacing, onUpdate }: AiBotsProps) {
   return (
     <>
       {BOT_CONFIGS.map((cfg, i) => (
-        <AiBot key={i} config={cfg} index={i} onUpdate={onUpdate} />
+        <AiBot key={i} config={cfg} index={i} isRacing={isRacing} onUpdate={onUpdate} />
       ))}
     </>
   );
