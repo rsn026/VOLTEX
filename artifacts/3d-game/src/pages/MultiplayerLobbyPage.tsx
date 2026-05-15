@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { MultiplayerState } from "@/lib/useMultiplayer";
 import { MAPS } from "@/lib/maps";
 import { formatTime } from "@/lib/trackData";
+import AnimeBackground from "@/components/AnimeBackground";
 
 interface MultiplayerLobbyPageProps {
   state: MultiplayerState;
@@ -10,6 +11,57 @@ interface MultiplayerLobbyPageProps {
   onStartRace: () => void;
   onBack: () => void;
 }
+
+const RED   = "#ef5350";
+const CYAN  = "#00e5ff";
+const NAVY  = "#0d0d1a";
+const PANEL = "rgba(13,13,26,0.88)";
+const BORDER_DIM = "rgba(239,83,80,0.22)";
+const BORDER_CYN = "rgba(0,229,255,0.35)";
+
+const btnRed: React.CSSProperties = {
+  background: `linear-gradient(135deg,${RED},#b71c1c)`,
+  color: "#fff",
+  border: "none",
+  fontFamily: "'Courier New',monospace",
+  fontWeight: 700,
+  fontSize: 13,
+  letterSpacing: "0.20em",
+  textTransform: "uppercase",
+  padding: "14px 0",
+  cursor: "pointer",
+  clipPath: "polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)",
+  boxShadow: `0 0 22px ${RED}55`,
+  transition: "filter .15s,transform .12s",
+};
+
+const btnCyan: React.CSSProperties = {
+  background: "transparent",
+  color: CYAN,
+  border: `1px solid ${BORDER_CYN}`,
+  fontFamily: "'Courier New',monospace",
+  fontWeight: 700,
+  fontSize: 13,
+  letterSpacing: "0.20em",
+  textTransform: "uppercase",
+  padding: "14px 0",
+  cursor: "pointer",
+  clipPath: "polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)",
+  transition: "filter .15s,transform .12s",
+};
+
+const inputStyle: React.CSSProperties = {
+  background: "rgba(13,13,36,0.90)",
+  border: `1px solid ${BORDER_CYN}`,
+  color: "#e0e8ff",
+  fontFamily: "'Courier New',monospace",
+  fontSize: 14,
+  letterSpacing: "0.08em",
+  padding: "12px 14px",
+  outline: "none",
+  width: "100%",
+  boxSizing: "border-box",
+};
 
 export default function MultiplayerLobbyPage({
   state,
@@ -22,128 +74,76 @@ export default function MultiplayerLobbyPage({
   const [code, setCode] = useState("");
   const [view, setView] = useState<"choose" | "create" | "join">("choose");
 
-  const accentColor = "hsl(185 90% 55%)";
   const map = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
 
-  const handleCreate = () => {
-    if (!name.trim()) return;
-    onConnect(name.trim(), "create", selectedMapId);
-  };
-
-  const handleJoin = () => {
-    if (!name.trim() || code.length < 4) return;
-    onConnect(name.trim(), "join", selectedMapId, code);
-  };
+  const handleCreate = () => { if (!name.trim()) return; onConnect(name.trim(), "create", selectedMapId); };
+  const handleJoin   = () => { if (!name.trim() || code.length < 4) return; onConnect(name.trim(), "join", selectedMapId, code); };
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-background">
-      {/* Grid background */}
-      <div
-        className="absolute inset-0 opacity-10"
-        style={{
-          backgroundImage:
-            "linear-gradient(hsl(270 80% 60% / 0.4) 1px, transparent 1px), linear-gradient(90deg, hsl(270 80% 60% / 0.4) 1px, transparent 1px)",
-          backgroundSize: "60px 60px",
-          transform: "perspective(400px) rotateX(60deg) translateY(-30%)",
-          transformOrigin: "center bottom",
-        }}
-      />
-      <div
-        className="absolute w-96 h-96 rounded-full opacity-10 blur-3xl"
-        style={{ background: "hsl(270 80% 60%)" }}
-      />
+    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
+      style={{ background: NAVY, fontFamily: "'Courier New',monospace" }}>
 
-      <div className="relative z-10 flex flex-col items-center gap-6 w-full max-w-md px-6">
+      {/* Anime background */}
+      <AnimeBackground/>
+
+      {/* Content panel */}
+      <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-md px-6">
+
         {/* Header */}
-        <div className="flex flex-col items-center gap-2">
-          <p className="font-mono text-xs tracking-[0.4em] uppercase" style={{ color: "hsl(270 80% 70%)" }}>
-            Multiplayer
-          </p>
-          <h1
-            className="font-black font-mono text-4xl tracking-tight"
-            style={{
-              color: "hsl(270 80% 75%)",
-              textShadow: "0 0 20px hsl(270 80% 60%), 0 0 60px hsl(270 80% 60% / 0.4)",
-            }}
-          >
-            HYPER DRIVE
+        <div className="flex flex-col items-center gap-1">
+          <span style={{ color: "#666", fontSize: 9, letterSpacing: "0.45em" }}>FUTURISTIC RACING CHAMPIONSHIP</span>
+          <h1 style={{ color: RED, fontSize: 28, fontWeight: 900, letterSpacing: "0.15em", textShadow: `0 0 18px ${RED}88`, margin: 0 }}>
+            MULTIPLAYER
           </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2 }}>
+            <div style={{ height: 1, width: 50, background: `linear-gradient(90deg,transparent,${BORDER_DIM})` }}/>
+            <div style={{ width: 6, height: 6, transform: "rotate(45deg)", background: RED, opacity: 0.7 }}/>
+            <div style={{ height: 1, width: 50, background: `linear-gradient(90deg,${BORDER_DIM},transparent)` }}/>
+          </div>
         </div>
 
         {/* Error */}
         {state.error && (
-          <div
-            className="w-full px-4 py-3 font-mono text-sm text-center"
-            style={{ background: "hsl(0 70% 15%)", border: "1px solid hsl(0 70% 40%)", color: "hsl(0 80% 70%)" }}
-          >
+          <div style={{ background: "rgba(80,0,0,0.7)", border: `1px solid ${RED}55`, color: "#ff8a80",
+            padding: "10px 16px", fontSize: 12, letterSpacing: "0.08em", width: "100%", textAlign: "center" }}>
             {state.error}
           </div>
         )}
 
-        {/* In lobby after connecting */}
+        {/* ── IN LOBBY (after connecting) ── */}
         {state.roomCode ? (
-          <div className="flex flex-col items-center gap-5 w-full">
-            {/* Room code */}
-            <div
-              className="flex flex-col items-center gap-2 w-full py-4"
-              style={{ background: "hsl(234 25% 10%)", border: "1px solid hsl(270 80% 60% / 0.4)" }}
-            >
-              <span className="font-mono text-xs tracking-widest uppercase" style={{ color: "hsl(220 15% 45%)" }}>
-                Room Code — Share with friends
-              </span>
-              <span
-                className="font-mono font-black text-5xl tracking-[0.3em]"
-                style={{ color: "hsl(270 80% 75%)", textShadow: "0 0 20px hsl(270 80% 60%)" }}
-              >
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, width: "100%" }}>
+
+            {/* Room code box */}
+            <div style={{ background: PANEL, border: `1px solid ${BORDER_DIM}`, width: "100%", padding: "18px 0", textAlign: "center" }}>
+              <div style={{ color: "#666", fontSize: 9, letterSpacing: "0.38em", marginBottom: 8 }}>ROOM CODE — SHARE WITH FRIENDS</div>
+              <div style={{ color: CYAN, fontSize: 48, fontWeight: 900, letterSpacing: "0.35em", textShadow: `0 0 18px ${CYAN}88` }}>
                 {state.roomCode}
-              </span>
-              <span className="font-mono text-xs" style={{ color: "hsl(220 15% 35%)" }}>
-                Map: {map.name} · {map.difficulty}
-              </span>
+              </div>
+              <div style={{ color: "#555", fontSize: 10, letterSpacing: "0.18em", marginTop: 6 }}>
+                MAP: {map.name.toUpperCase()} · {map.difficulty.toUpperCase()}
+              </div>
             </div>
 
-            {/* Players list */}
-            <div className="flex flex-col gap-2 w-full">
-              <p className="font-mono text-xs tracking-widest uppercase" style={{ color: "hsl(220 15% 45%)" }}>
-                Players ({state.players.length})
-              </p>
+            {/* Players */}
+            <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.35em" }}>PLAYERS ({state.players.length})</span>
               {state.players.map((player) => (
-                <div
-                  key={player.id}
-                  className="flex items-center gap-3 px-4 py-3"
-                  style={{
-                    background: "hsl(234 25% 11%)",
-                    border: `1px solid ${player.color}44`,
-                  }}
-                >
-                  <div
-                    className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{ background: player.color, boxShadow: `0 0 8px ${player.color}` }}
-                  />
-                  <span className="font-mono text-sm flex-1" style={{ color: "hsl(210 20% 85%)" }}>
-                    {player.name}
-                  </span>
+                <div key={player.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
+                  background: PANEL, border: `1px solid ${player.color}33` }}>
+                  <div style={{ width: 10, height: 10, borderRadius: "50%", background: player.color, boxShadow: `0 0 8px ${player.color}` }}/>
+                  <span style={{ flex: 1, color: "#c8d4e8", fontSize: 13, letterSpacing: "0.08em" }}>{player.name}</span>
                   {player.id === state.playerId && (
-                    <span className="font-mono text-xs" style={{ color: "hsl(220 15% 40%)" }}>
-                      YOU
-                    </span>
+                    <span style={{ color: CYAN, fontSize: 9, letterSpacing: "0.22em" }}>YOU</span>
                   )}
-                  {player.id !== state.playerId &&
-                    !state.isHost &&
-                    state.players[0]?.id === player.id && (
-                      <span className="font-mono text-xs" style={{ color: "hsl(270 80% 70%)" }}>
-                        HOST
-                      </span>
-                    )}
+                  {player.id !== state.playerId && !state.isHost && state.players[0]?.id === player.id && (
+                    <span style={{ color: RED, fontSize: 9, letterSpacing: "0.22em" }}>HOST</span>
+                  )}
                   {state.isHost && player.id !== state.playerId && (
-                    <span className="font-mono text-xs" style={{ color: "hsl(220 15% 40%)" }}>
-                      GUEST
-                    </span>
+                    <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.22em" }}>GUEST</span>
                   )}
                   {state.isHost && player.id === state.playerId && (
-                    <span className="font-mono text-xs" style={{ color: "hsl(270 80% 70%)" }}>
-                      HOST
-                    </span>
+                    <span style={{ color: RED, fontSize: 9, letterSpacing: "0.22em" }}>HOST</span>
                   )}
                 </div>
               ))}
@@ -151,195 +151,126 @@ export default function MultiplayerLobbyPage({
 
             {/* Start or waiting */}
             {state.isHost ? (
-              <button
-                onClick={onStartRace}
-                disabled={state.players.length < 1}
-                className="w-full py-4 font-mono font-bold text-lg tracking-widest uppercase transition-all hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{
-                  background: "hsl(270 80% 60%)",
-                  color: "hsl(210 20% 95%)",
-                  clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
-                  boxShadow: "0 0 30px hsl(270 80% 60% / 0.5)",
-                }}
-              >
-                Start Race
+              <button onClick={onStartRace} disabled={state.players.length < 1}
+                style={{ ...btnRed, width: "100%", opacity: state.players.length < 1 ? 0.4 : 1 }}
+                className="hover:brightness-110 active:scale-95">
+                ▶ START RACE
               </button>
             ) : (
-              <div
-                className="w-full py-4 font-mono text-center text-sm tracking-widest"
-                style={{ color: "hsl(220 15% 45%)", border: "1px solid hsl(230 25% 20%)" }}
-              >
-                Waiting for host to start...
+              <div style={{ background: PANEL, border: `1px solid ${BORDER_DIM}`, width: "100%",
+                padding: "14px", textAlign: "center", color: "#555", fontSize: 11, letterSpacing: "0.22em" }}>
+                WAITING FOR HOST TO START...
               </div>
             )}
 
-            <button
-              onClick={onBack}
-              className="font-mono text-sm tracking-widest transition-all hover:opacity-70"
-              style={{ color: "hsl(220 15% 40%)" }}
-            >
-              ← Leave Room
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "#555",
+              fontFamily: "'Courier New',monospace", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer" }}
+              className="hover:text-white transition-colors">
+              ← LEAVE ROOM
             </button>
           </div>
+
         ) : view === "choose" ? (
-          <div className="flex flex-col gap-4 w-full">
-            <button
-              onClick={() => setView("create")}
-              className="w-full py-4 font-mono font-bold text-base tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
-              style={{
-                background: "hsl(270 80% 60%)",
-                color: "hsl(210 20% 95%)",
-                clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
-                boxShadow: "0 0 20px hsl(270 80% 60% / 0.4)",
-              }}
-            >
-              Create Room
+          /* ── CHOOSE VIEW ── */
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
+            <button onClick={() => setView("create")} style={{ ...btnRed, width: "100%" }}
+              className="hover:brightness-110 active:scale-95">
+              ▶ CREATE ROOM
             </button>
-            <button
-              onClick={() => setView("join")}
-              className="w-full py-4 font-mono font-bold text-base tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
-              style={{
-                background: "transparent",
-                color: accentColor,
-                border: "1px solid hsl(185 90% 55% / 0.5)",
-                clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
-              }}
-            >
-              Join Room
+            <button onClick={() => setView("join")} style={{ ...btnCyan, width: "100%" }}
+              className="hover:brightness-125 active:scale-95">
+              JOIN ROOM
             </button>
-            <button
-              onClick={onBack}
-              className="font-mono text-sm tracking-widest transition-all hover:opacity-70 pt-2"
-              style={{ color: "hsl(220 15% 40%)" }}
-            >
-              ← Back to Menu
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "#555",
+              fontFamily: "'Courier New',monospace", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer",
+              textTransform: "uppercase", marginTop: 4 }}
+              className="hover:text-white transition-colors">
+              ← BACK TO MENU
             </button>
           </div>
+
         ) : (
-          <div className="flex flex-col gap-4 w-full">
-            <div className="flex flex-col gap-2">
-              <label className="font-mono text-xs tracking-widest uppercase" style={{ color: "hsl(220 15% 45%)" }}>
-                Your Name
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your name"
-                maxLength={20}
-                className="w-full px-4 py-3 font-mono text-base outline-none"
-                style={{
-                  background: "hsl(234 25% 12%)",
-                  border: "1px solid hsl(270 80% 60% / 0.4)",
-                  color: "hsl(210 20% 90%)",
-                }}
-                autoFocus
-              />
+          /* ── CREATE / JOIN FORM ── */
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%",
+            background: PANEL, border: `1px solid ${BORDER_DIM}`, padding: "20px 18px" }}>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <label style={{ color: "#666", fontSize: 9, letterSpacing: "0.35em" }}>YOUR NAME</label>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your name" maxLength={20} style={inputStyle} autoFocus/>
             </div>
 
             {view === "join" && (
-              <div className="flex flex-col gap-2">
-                <label className="font-mono text-xs tracking-widest uppercase" style={{ color: "hsl(220 15% 45%)" }}>
-                  Room Code
-                </label>
-                <input
-                  type="text"
-                  value={code}
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label style={{ color: "#666", fontSize: 9, letterSpacing: "0.35em" }}>ROOM CODE</label>
+                <input type="text" value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 4))}
                   onKeyDown={(e) => e.key === "Enter" && handleJoin()}
-                  placeholder="XXXX"
-                  maxLength={4}
-                  className="w-full px-4 py-3 font-mono text-2xl text-center tracking-[0.5em] outline-none uppercase"
-                  style={{
-                    background: "hsl(234 25% 12%)",
-                    border: "1px solid hsl(270 80% 60% / 0.4)",
-                    color: "hsl(270 80% 80%)",
-                  }}
-                />
+                  placeholder="XXXX" maxLength={4}
+                  style={{ ...inputStyle, fontSize: 24, textAlign: "center", letterSpacing: "0.5em", color: CYAN }}/>
               </div>
             )}
 
             {view === "create" && (
-              <div
-                className="flex items-center gap-3 px-3 py-2"
-                style={{ background: "hsl(234 25% 10%)", border: "1px solid hsl(230 25% 20%)" }}
-              >
-                <div className="w-4 h-4 flex-shrink-0" style={{ background: map.trackColor, border: `1px solid ${map.accentColor}` }} />
-                <span className="font-mono text-xs" style={{ color: "hsl(220 15% 50%)" }}>
-                  Map: {map.name} · {map.difficulty}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px",
+                background: "rgba(0,0,0,0.4)", border: `1px solid rgba(255,255,255,0.08)` }}>
+                <div style={{ width: 14, height: 14, background: map.trackColor, border: `1px solid ${map.accentColor}` }}/>
+                <span style={{ color: "#555", fontSize: 10, letterSpacing: "0.15em" }}>
+                  MAP: {map.name.toUpperCase()} · {map.difficulty.toUpperCase()}
                 </span>
               </div>
             )}
 
-            <button
-              onClick={view === "create" ? handleCreate : handleJoin}
+            <button onClick={view === "create" ? handleCreate : handleJoin}
               disabled={!name.trim() || (view === "join" && code.length < 4)}
-              className="w-full py-4 font-mono font-bold text-base tracking-widest uppercase transition-all hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{
-                background: "hsl(270 80% 60%)",
-                color: "hsl(210 20% 95%)",
-                clipPath: "polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%)",
-              }}
-            >
-              {view === "create" ? "Create Room" : "Join Room"}
+              style={{ ...btnRed, width: "100%", opacity: (!name.trim() || (view === "join" && code.length < 4)) ? 0.4 : 1 }}
+              className="hover:brightness-110 active:scale-95">
+              {view === "create" ? "▶ CREATE ROOM" : "JOIN ROOM"}
             </button>
 
-            <button
-              onClick={() => setView("choose")}
-              className="font-mono text-sm tracking-widest transition-all hover:opacity-70"
-              style={{ color: "hsl(220 15% 40%)" }}
-            >
-              ← Back
+            <button onClick={() => setView("choose")}
+              style={{ background: "none", border: "none", color: "#555",
+                fontFamily: "'Courier New',monospace", fontSize: 11, letterSpacing: "0.18em",
+                cursor: "pointer", textTransform: "uppercase" }}
+              className="hover:text-white transition-colors">
+              ← BACK
             </button>
           </div>
         )}
 
-        {/* Finish results overlay (shown after race ends in multiplayer) */}
+        {/* ── Post-race results overlay ── */}
         {state.finishResults.length > 0 && state.roomCode && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center"
-            style={{ background: "hsl(234 25% 5% / 0.9)", backdropFilter: "blur(6px)" }}
-          >
-            <div className="flex flex-col items-center gap-5 max-w-sm w-full px-6">
-              <h2
-                className="font-black font-mono text-4xl"
-                style={{ color: "hsl(45 100% 55%)", textShadow: "0 0 30px hsl(45 100% 55%)" }}
-              >
+          <div className="fixed inset-0 z-50 flex items-center justify-center"
+            style={{ background: "rgba(5,5,14,0.92)", backdropFilter: "blur(8px)" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14,
+              maxWidth: 380, width: "100%", padding: "32px 28px",
+              background: PANEL, border: `1px solid ${BORDER_DIM}` }}>
+
+              <h2 style={{ color: RED, fontSize: 36, fontWeight: 900, letterSpacing: "0.18em",
+                textShadow: `0 0 24px ${RED}88`, margin: 0 }}>
                 RESULTS
               </h2>
+
               {state.finishResults.map((r) => (
-                <div
-                  key={r.id}
-                  className="flex items-center gap-4 w-full px-4 py-3"
-                  style={{ background: "hsl(234 25% 10%)", border: `1px solid ${r.color}44` }}
-                >
-                  <span
-                    className="font-mono font-black text-2xl w-8 text-center"
-                    style={{ color: r.place === 1 ? "hsl(45 100% 55%)" : "hsl(220 15% 50%)" }}
-                  >
+                <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%",
+                  padding: "10px 14px", background: "rgba(0,0,0,0.4)", border: `1px solid ${r.color}33` }}>
+                  <span style={{ fontWeight: 900, fontSize: 20, width: 28, textAlign: "center",
+                    color: r.place === 1 ? "#ffa726" : "#555" }}>
                     #{r.place}
                   </span>
-                  <div className="w-3 h-3 rounded-full" style={{ background: r.color }} />
-                  <span className="font-mono text-sm flex-1" style={{ color: "hsl(210 20% 85%)" }}>
-                    {r.name}
-                    {r.id === state.playerId ? " (you)" : ""}
+                  <div style={{ width: 10, height: 10, borderRadius: "50%", background: r.color }}/>
+                  <span style={{ flex: 1, color: "#c8d4e8", fontSize: 13 }}>
+                    {r.name}{r.id === state.playerId ? " (you)" : ""}
                   </span>
-                  <span className="font-mono text-sm tabular-nums" style={{ color: r.color }}>
+                  <span style={{ color: r.place === 1 ? "#ffa726" : CYAN, fontSize: 13, fontWeight: 700 }}>
                     {formatTime(r.time)}
                   </span>
                 </div>
               ))}
-              <button
-                onClick={onBack}
-                className="w-full py-3 font-mono font-bold tracking-widest uppercase transition-all hover:scale-105"
-                style={{
-                  background: "transparent",
-                  color: accentColor,
-                  border: "1px solid hsl(185 90% 55% / 0.5)",
-                  clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
-                }}
-              >
-                Back to Menu
+
+              <button onClick={onBack} style={{ ...btnCyan, width: "100%", marginTop: 8 }}
+                className="hover:brightness-125 active:scale-95">
+                ← BACK TO MENU
               </button>
             </div>
           </div>

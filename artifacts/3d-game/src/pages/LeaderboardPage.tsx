@@ -1,116 +1,140 @@
 import { getLeaderboard, formatTime } from "@/lib/trackData";
+import AnimeBackground from "@/components/AnimeBackground";
 
 interface LeaderboardPageProps {
   onBack: () => void;
 }
 
+const RED    = "#ef5350";
+const CYAN   = "#00e5ff";
+const GOLD   = "#ffa726";
+const SILVER = "#b0bec5";
+const BRONZE = "#a1887f";
+const NAVY   = "#0d0d1a";
+const PANEL  = "rgba(13,13,26,0.90)";
+const BORDER = "rgba(239,83,80,0.22)";
+
+const MEDALS = ["🥇", "🥈", "🥉"];
+const RANK_COLORS = [GOLD, SILVER, BRONZE];
+
 export default function LeaderboardPage({ onBack }: LeaderboardPageProps) {
   const entries = getLeaderboard();
 
-  const medalColors = ["hsl(45 100% 55%)", "hsl(220 15% 75%)", "hsl(25 80% 55%)"];
-  const medalLabels = ["1ST", "2ND", "3RD"];
-
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-background">
-      {/* Grid background */}
-      <div
-        className="absolute inset-0 opacity-10"
-        style={{
-          backgroundImage:
-            "linear-gradient(hsl(185 90% 55% / 0.4) 1px, transparent 1px), linear-gradient(90deg, hsl(185 90% 55% / 0.4) 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      />
+    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
+      style={{ background: NAVY, fontFamily: "'Courier New',monospace" }}>
 
-      <div className="relative z-10 flex flex-col items-center gap-6 w-full max-w-lg px-4">
+      {/* Anime background */}
+      <AnimeBackground/>
+
+      {/* Content */}
+      <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-lg px-4">
+
         {/* Header */}
-        <p className="text-xs font-mono tracking-[0.4em] uppercase" style={{ color: "hsl(185 90% 55%)" }}>
-          Hall of Fame
-        </p>
-        <h2
-          className="text-5xl font-black font-mono tracking-wider"
-          style={{
-            color: "hsl(185 90% 55%)",
-            textShadow: "0 0 20px hsl(185 90% 55%)",
-          }}
-        >
-          LEADERBOARD
-        </h2>
-
-        <div className="flex items-center gap-4 w-full">
-          <div className="flex-1 h-px" style={{ background: "hsl(185 90% 55% / 0.3)" }} />
-          <div className="w-2 h-2 rotate-45" style={{ background: "hsl(185 90% 55%)" }} />
-          <div className="flex-1 h-px" style={{ background: "hsl(185 90% 55% / 0.3)" }} />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+          <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.45em" }}>HALL OF FAME</span>
+          <h2 style={{
+            color: RED,
+            fontSize: 42,
+            fontWeight: 900,
+            letterSpacing: "0.15em",
+            textShadow: `0 0 24px ${RED}88, 0 0 60px ${RED}33`,
+            margin: 0,
+          }}>
+            LEADERBOARD
+          </h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2 }}>
+            <div style={{ flex: 1, height: 1, width: 60, background: `linear-gradient(90deg,transparent,${BORDER})` }}/>
+            <div style={{ width: 6, height: 6, transform: "rotate(45deg)", background: RED, opacity: 0.7 }}/>
+            <div style={{ flex: 1, height: 1, width: 60, background: `linear-gradient(90deg,${BORDER},transparent)` }}/>
+          </div>
         </div>
 
-        {/* Leaderboard entries */}
-        <div className="w-full space-y-2">
+        {/* Entries */}
+        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
           {entries.length === 0 ? (
-            <div
-              className="text-center py-12 font-mono"
-              style={{ color: "hsl(220 15% 40%)" }}
-            >
-              <p className="text-2xl mb-2">--:--:--</p>
-              <p className="text-sm">No races completed yet.</p>
-              <p className="text-sm">Start a race to set a time!</p>
+            <div style={{ textAlign: "center", padding: "40px 0",
+              background: PANEL, border: `1px solid ${BORDER}` }}>
+              <p style={{ color: "#555", fontSize: 22, fontWeight: 700, marginBottom: 6 }}>--:--:--</p>
+              <p style={{ color: "#444", fontSize: 11, letterSpacing: "0.18em" }}>NO RACES COMPLETED YET</p>
+              <p style={{ color: "#333", fontSize: 10, letterSpacing: "0.15em", marginTop: 4 }}>START A RACE TO SET A TIME</p>
             </div>
           ) : (
-            entries.map((entry, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-4 px-4 py-3 font-mono"
-                style={{
-                  background: i === 0
-                    ? "linear-gradient(90deg, hsl(45 100% 55% / 0.15), transparent)"
-                    : "hsl(234 25% 10%)",
-                  border: `1px solid ${i === 0 ? "hsl(45 100% 55% / 0.4)" : "hsl(230 25% 18%)"}`,
-                  clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
-                }}
-              >
-                <span
-                  className="text-xs font-bold w-8 text-center"
-                  style={{ color: medalColors[i] || "hsl(220 15% 50%)" }}
-                >
-                  {i < 3 ? medalLabels[i] : `${i + 1}`}
-                </span>
+            entries.map((entry, i) => {
+              const isGold = i === 0;
+              const rankColor = RANK_COLORS[i] ?? "#444";
+              const timeColor = isGold ? GOLD : CYAN;
+              const rowBg = isGold
+                ? "linear-gradient(90deg,rgba(255,167,38,0.10),rgba(13,13,26,0.88))"
+                : PANEL;
+              const rowBorder = isGold
+                ? `1px solid ${GOLD}44`
+                : `1px solid rgba(0,229,255,0.10)`;
 
-                <span
-                  className="flex-1 text-sm truncate"
-                  style={{ color: "hsl(210 20% 80%)" }}
-                >
-                  {entry.name}
-                </span>
+              return (
+                <div key={i} style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  padding: "11px 16px",
+                  background: rowBg,
+                  border: rowBorder,
+                  clipPath: "polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                }}>
+                  {/* Rank / medal */}
+                  <span style={{ fontSize: i < 3 ? 18 : 13, width: 28, textAlign: "center",
+                    color: rankColor, fontWeight: 900 }}>
+                    {i < 3 ? MEDALS[i] : `${i + 1}`}
+                  </span>
 
-                <span
-                  className="text-lg font-bold tabular-nums"
-                  style={{
-                    color: i === 0 ? "hsl(45 100% 55%)" : "hsl(185 90% 55%)",
-                    textShadow: i === 0 ? "0 0 8px hsl(45 100% 55%)" : undefined,
-                  }}
-                >
-                  {formatTime(entry.time)}
-                </span>
+                  {/* Name */}
+                  <span style={{ flex: 1, color: isGold ? "#f0d090" : "#8899aa",
+                    fontSize: 12, letterSpacing: "0.12em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {entry.name.toUpperCase()}
+                  </span>
 
-                <span className="text-xs w-20 text-right" style={{ color: "hsl(220 15% 35%)" }}>
-                  {entry.date}
-                </span>
-              </div>
-            ))
+                  {/* Time */}
+                  <span style={{
+                    color: timeColor,
+                    fontSize: isGold ? 18 : 15,
+                    fontWeight: 900,
+                    letterSpacing: "0.06em",
+                    textShadow: isGold ? `0 0 10px ${GOLD}88` : `0 0 8px ${CYAN}66`,
+                  }}>
+                    {formatTime(entry.time)}
+                  </span>
+
+                  {/* Date */}
+                  <span style={{ color: "#333", fontSize: 9, letterSpacing: "0.12em", width: 72, textAlign: "right" }}>
+                    {entry.date}
+                  </span>
+                </div>
+              );
+            })
           )}
         </div>
 
         {/* Back button */}
         <button
           onClick={onBack}
-          className="mt-4 px-10 py-3 font-mono font-bold text-base tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95"
           style={{
+            marginTop: 8,
+            padding: "11px 40px",
             background: "transparent",
-            color: "hsl(185 90% 55%)",
-            border: "1px solid hsl(185 90% 55% / 0.5)",
-            clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
+            color: CYAN,
+            border: `1px solid rgba(0,229,255,0.35)`,
+            fontFamily: "'Courier New',monospace",
+            fontWeight: 700,
+            fontSize: 11,
+            letterSpacing: "0.25em",
+            textTransform: "uppercase",
+            cursor: "pointer",
+            clipPath: "polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)",
+            transition: "filter .15s,transform .12s",
           }}
+          className="hover:brightness-125 active:scale-95"
         >
-          BACK TO MENU
+          ← BACK TO MENU
         </button>
       </div>
     </div>

@@ -1067,24 +1067,6 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
               </div>
             </div>
 
-            {/* Controls */}
-            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:6,marginBottom:20}}>
-              <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.35em"}}>CONTROLS</span>
-              <div style={{
-                padding:"10px 16px 12px",
-                backgroundImage:CF,
-                border:`1px solid ${C.border}`,
-                boxShadow:`0 -2px 12px rgba(0,0,0,.6),inset 0 -3px 0 rgba(0,0,0,.6)`,
-                position:"relative",
-              }}>
-                <div style={{position:"absolute",bottom:0,left:"15%",right:"15%",height:1,background:`linear-gradient(90deg,transparent,${C.red}55,transparent)`}}/>
-                <div style={{display:"flex",justifyContent:"center",marginBottom:6}}><KeyCap label="W"/></div>
-                <div style={{display:"flex",gap:6}}><KeyCap label="A"/><KeyCap label="S"/><KeyCap label="D"/></div>
-                <div style={{display:"flex",justifyContent:"center",marginTop:6}}>
-                  <span style={{color:C.textDim,fontSize:7,letterSpacing:"0.22em"}}>SHIFT = BOOST</span>
-                </div>
-              </div>
-            </div>
           </>
         ) : (
           /* ══════════════════ SELECTION VIEW ══════════════════ */
