@@ -588,7 +588,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         .start-btn,.dash-btn{transition:transform .12s,filter .12s}
       `}</style>
 
-      {/* ── PIT LANE — SUNSET OUTDOOR BACKGROUND ─────────────────── */}
+      {/* ── ANIME NIGHT TRACK BACKGROUND ─────────────────────────── */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none"
         viewBox="0 0 1280 720"
@@ -596,403 +596,382 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="bgBlurCar"  x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
-          <filter id="bgBlurTire" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
-          <filter id="bgGlow"     x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
-          <filter id="bgGlowSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
-          <filter id="bgBlurLine" x="-5%"  y="-5%"  width="110%" height="110%"><feGaussianBlur stdDeviation="1.2"/></filter>
-          <filter id="bgGlowTiny" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.5"/></filter>
-          <filter id="bgBlurFar"  x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
-
-          {/* Sky gradient */}
-          <linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="#09061a"/>
-            <stop offset="28%"  stopColor="#18102e"/>
-            <stop offset="58%"  stopColor="#2e1410"/>
-            <stop offset="78%"  stopColor="#6a2808"/>
-            <stop offset="100%" stopColor="#a84010"/>
+          {/* ── Gradients ── */}
+          <linearGradient id="anSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#020010"/>
+            <stop offset="38%"  stopColor="#0a0222"/>
+            <stop offset="68%"  stopColor="#1c0438"/>
+            <stop offset="100%" stopColor="#2c0845"/>
           </linearGradient>
-          {/* Horizon warm haze */}
-          <radialGradient id="bgHorizon" cx="50%" cy="100%" r="65%">
-            <stop offset="0%"   stopColor="#e05818" stopOpacity="0.65"/>
-            <stop offset="45%"  stopColor="#882810" stopOpacity="0.25"/>
-            <stop offset="100%" stopColor="#882810" stopOpacity="0"/>
-          </radialGradient>
-          {/* Sunset vertical shaft through clouds */}
-          <radialGradient id="bgSunShaft" cx="62%" cy="55%" r="30%">
-            <stop offset="0%"   stopColor="#ffaa40" stopOpacity="0.18"/>
-            <stop offset="100%" stopColor="#ffaa40" stopOpacity="0"/>
-          </radialGradient>
-          {/* Floor gradient */}
-          <linearGradient id="bgFloor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="#16141a"/>
-            <stop offset="55%"  stopColor="#0e0c10"/>
-            <stop offset="100%" stopColor="#080608"/>
+          <linearGradient id="anRoad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#090720"/>
+            <stop offset="100%" stopColor="#160c30"/>
           </linearGradient>
-          {/* Wet floor warm reflection */}
-          <linearGradient id="bgFloorRefl" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="#cc4810" stopOpacity="0.14"/>
-            <stop offset="100%" stopColor="#cc4810" stopOpacity="0"/>
+          <radialGradient id="anMoonHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stopColor="#cc88ff" stopOpacity="0.55"/>
+            <stop offset="60%"  stopColor="#8833cc" stopOpacity="0.18"/>
+            <stop offset="100%" stopColor="#550099" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="anHorizonGlow" cx="50%" cy="100%" r="55%">
+            <stop offset="0%"   stopColor="#ff2d78" stopOpacity="0.55"/>
+            <stop offset="100%" stopColor="#ff2d78" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="anVig" cx="50%" cy="50%" r="70%">
+            <stop offset="22%"  stopColor="#000008" stopOpacity="0"/>
+            <stop offset="100%" stopColor="#000008" stopOpacity="0.90"/>
+          </radialGradient>
+          <linearGradient id="anTopFade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#000012" stopOpacity="0.85"/>
+            <stop offset="38%"  stopColor="#000012" stopOpacity="0"/>
           </linearGradient>
-          {/* Cool car headlight reflection */}
-          <radialGradient id="bgHeadRefl" cx="18%" cy="0%" r="55%">
-            <stop offset="0%"   stopColor="#88aade" stopOpacity="0.10"/>
-            <stop offset="100%" stopColor="#88aade" stopOpacity="0"/>
+          <linearGradient id="anBotFade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#000012" stopOpacity="0"/>
+            <stop offset="100%" stopColor="#000012" stopOpacity="0.70"/>
+          </linearGradient>
+          <radialGradient id="anCar1Glow" cx="50%" cy="80%" r="50%">
+            <stop offset="0%"   stopColor="#ff1a6e" stopOpacity="0.50"/>
+            <stop offset="100%" stopColor="#ff1a6e" stopOpacity="0"/>
           </radialGradient>
-          {/* Vignette */}
-          <radialGradient id="bgVig" cx="50%" cy="50%" r="72%">
-            <stop offset="28%"  stopColor="#04030a" stopOpacity="0"/>
-            <stop offset="100%" stopColor="#04030a" stopOpacity="0.9"/>
+          <radialGradient id="anCar2Glow" cx="50%" cy="80%" r="50%">
+            <stop offset="0%"   stopColor="#00e5ff" stopOpacity="0.38"/>
+            <stop offset="100%" stopColor="#00e5ff" stopOpacity="0"/>
           </radialGradient>
-          {/* Garage bay warm glow */}
-          <radialGradient id="bgBayGlow" cx="50%" cy="100%" r="65%">
-            <stop offset="0%"   stopColor="#e09028" stopOpacity="0.85"/>
-            <stop offset="55%"  stopColor="#882010" stopOpacity="0.35"/>
-            <stop offset="100%" stopColor="#882010" stopOpacity="0"/>
-          </radialGradient>
+          {/* ── Filters ── */}
+          <filter id="anGlowWide"  x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="20"/></filter>
+          <filter id="anGlowMid"   x="-60%"  y="-60%"  width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+          <filter id="anGlowTight" x="-25%"  y="-25%"  width="150%" height="150%"><feGaussianBlur stdDeviation="3.5"/></filter>
+          <filter id="anGlowSharp" x="-35%"  y="-35%"  width="170%" height="170%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="anMotionBlur" x="-25%" y="-15%" width="150%" height="130%">
+            <feGaussianBlur stdDeviation="7 1.5"/>
+          </filter>
         </defs>
 
-        {/* ── BASE ── */}
-        <rect width="1280" height="720" fill="#08060e"/>
+        {/* ════ SKY ════ */}
+        <rect width="1280" height="720" fill="url(#anSky)"/>
 
-        {/* ── SKY (y 0–430) ── */}
-        <rect x="0" y="0" width="1280" height="430" fill="url(#bgSky)"/>
-        <rect x="0" y="0" width="1280" height="430" fill="url(#bgHorizon)"/>
-        <rect x="0" y="0" width="1280" height="430" fill="url(#bgSunShaft)"/>
-
-        {/* ── VOLUMETRIC CLOUD MASSES ── */}
-        {/* Upper-right big dark bank */}
-        <path d="M580,0 C660,0 760,18 840,38 C910,55 980,45 1050,22 C1110,4 1190,0 1280,0 L1280,160 C1200,145 1100,125 1010,138 C920,150 855,168 775,155 C700,143 655,108 595,95 Z" fill="#1a1030"/>
-        <path d="M595,95 C655,108 700,143 775,155 C855,168 920,150 1010,138 L1010,143 C920,155 855,173 775,160 C700,148 656,113 596,100 Z" fill="#c85020" opacity="0.38"/>
-
-        {/* Upper-left dark mass */}
-        <path d="M0,0 L540,0 C510,24 472,36 430,26 C390,16 352,36 310,58 C270,78 228,68 188,46 C148,24 72,4 0,0 Z" fill="#160e24"/>
-        <path d="M0,0 C72,4 148,24 188,46 C228,68 270,78 310,58 L310,63 C270,83 228,73 188,51 C148,29 72,9 0,5 Z" fill="#c85020" opacity="0.28"/>
-
-        {/* Large dramatic mid-sky cloud bank */}
-        <path d="M0,105 C90,85 175,75 255,92 C335,108 400,98 462,82 C522,66 585,88 625,112 L625,175 C585,162 522,152 462,168 C400,184 335,174 255,168 C175,162 90,152 0,148 Z" fill="#1e1435"/>
-        <path d="M0,148 C90,152 175,162 255,168 C335,174 400,184 462,168 C522,152 585,162 625,175 L625,180 C585,167 522,157 462,173 C400,189 335,179 255,173 C175,167 90,157 0,153 Z" fill="#b83e12" opacity="0.30"/>
-
-        {/* Central upper hero cloud (dramatic wide bank) */}
-        <path d="M310,38 C365,14 475,0 565,24 C625,40 665,68 710,58 C755,48 800,22 868,34 C928,46 952,90 908,112 C885,123 845,118 802,130 C760,142 718,158 674,147 C630,136 588,112 545,124 C502,136 458,156 412,145 C368,134 328,100 310,68 Z" fill="#241840"/>
-        <path d="M310,68 C328,100 368,134 412,145 C458,156 502,136 545,124 C588,112 630,136 674,147 C718,158 760,142 802,130 L802,135 C760,147 718,163 674,152 C630,141 588,117 545,129 C502,141 458,161 412,150 C368,139 329,105 311,73 Z" fill="#e05820" opacity="0.48"/>
-
-        {/* Wispy lower cloud strata */}
-        <path d="M0,235 C100,218 220,212 330,225 C440,238 520,228 610,215 C700,202 790,220 880,235 C970,250 1080,240 1180,228 C1240,220 1265,222 1280,225 L1280,260 C1200,252 1090,262 990,268 C890,274 800,260 700,248 C600,236 510,248 420,258 C330,268 220,262 110,258 C60,256 20,260 0,265 Z" fill="#1e1530" opacity="0.75"/>
-        {/* Cloud glow underside */}
-        <path d="M0,262 C60,258 120,262 220,264 C330,266 440,256 550,250 C660,244 770,256 880,265 C990,274 1100,268 1200,255 L1280,250 L1280,255 C1200,260 1090,273 985,278 C875,283 760,270 650,261 C540,252 430,264 320,271 C210,278 100,272 0,270 Z" fill="#c84818" opacity="0.22"/>
-
-        {/* Faint light shafts from sunset */}
-        {([360,540,700,870,1020] as number[]).map((x,i)=>(
-          <polygon key={i} points={`${x},430 ${x-55},0 ${x+55},0`} fill="#d85818" opacity={0.025+i*0.006}/>
+        {/* Stars */}
+        {[
+          [55,20,1.4,0.80],[112,8,1.0,0.65],[168,30,1.6,0.72],[225,12,0.9,0.58],[278,24,1.3,0.78],
+          [340,6,1.1,0.62],[392,18,1.5,0.70],[450,32,0.8,0.55],[502,10,1.2,0.68],[560,28,1.0,0.60],
+          [614,5,1.4,0.74],[655,22,0.9,0.58],[692,14,1.6,0.80],[730,36,1.0,0.62],[768,8,1.2,0.70],
+          [805,26,1.5,0.76],[860,14,0.9,0.60],[896,38,1.1,0.66],[936,22,1.4,0.78],[976,8,1.0,0.62],
+          [1006,32,1.5,0.72],[1042,18,0.9,0.58],[1076,6,1.3,0.80],[1110,28,1.0,0.65],[1140,16,1.5,0.74],
+          [1170,35,0.8,0.55],[1202,10,1.2,0.70],[1232,24,1.1,0.68],[1262,16,1.4,0.78],
+          [72,48,1.0,0.55],[180,55,1.3,0.65],[290,42,0.9,0.50],[410,58,1.2,0.60],[520,45,1.4,0.68],
+          [620,52,0.8,0.52],[720,48,1.1,0.60],[840,58,1.3,0.65],[960,44,0.9,0.55],[1080,55,1.2,0.62],
+          [1190,48,1.0,0.58],[140,68,0.8,0.48],[350,72,1.1,0.55],[550,65,0.9,0.50],[750,70,1.0,0.55],
+          [950,68,1.2,0.60],[1150,72,0.8,0.50],[320,85,1.0,0.45],[580,80,0.9,0.48],[820,84,1.1,0.52],
+        ].map(([x,y,r,op],i)=>(
+          <circle key={i} cx={x} cy={y} r={r} fill="white" opacity={op}/>
         ))}
 
-        {/* ── BACKGROUND TRACK / CIRCUIT (horizon center) ── */}
-        {/* Pit wall base */}
-        <rect x="310" y="330" width="660" height="108" fill="#0d0d10" opacity="0.92"/>
-        <rect x="310" y="330" width="660" height="3"   fill="#1c1c20" opacity="0.9"/>
+        {/* Moon with purple halo */}
+        <circle cx="1085" cy="92" r="85" fill="url(#anMoonHalo)" filter="url(#anGlowWide)"/>
+        <circle cx="1085" cy="92" r="47" fill="#f5eeff"/>
+        <circle cx="1098" cy="78" r="39" fill="#0a0222"/>
+        <circle cx="1085" cy="92" r="47" fill="none" stroke="#ffffff" strokeWidth="1" opacity="0.35"/>
 
-        {/* Sponsor boards on pit wall */}
-        {([
-          [318,338,130,40,"#1a0808","#aa1010"],
-          [460,338,160,40,"#081208","#0a3010"],
-          [634,338,110,40,"#0a0a14","#181030"],
-          [758,338,140,40,"#100808","#180a08"],
-          [912,338,48,40, "#0a0a0a","#181818"],
-        ] as number[][]).map(([x,y,w,h,bg,acc],i)=>(
-          <g key={i}>
-            <rect x={x} y={y} width={w} height={h} fill={bg} rx="1"/>
-            <rect x={x+2} y={y+2} width={w-4} height={h-4} fill={acc} rx="0.5" opacity="0.4"/>
-          </g>
-        ))}
-        {/* FUEL label area */}
-        <rect x="323" y="344" width="44" height="22" fill="#bb1010" opacity="0.55"/>
-        <rect x="372" y="348" width="68" height="14" fill="#161010" opacity="0.7"/>
-        {/* PERFORMANCE */}
-        <rect x="465" y="344" width="100" height="10" fill="#1a3010" opacity="0.6"/>
-        <rect x="465" y="358" width="148" height="10" fill="#122010" opacity="0.5"/>
-        {/* ESTEO */}
-        <rect x="640" y="344" width="55" height="22" fill="#1c1848" opacity="0.6"/>
-        <rect x="700" y="348" width="40" height="14" fill="#141028" opacity="0.5"/>
+        {/* Horizon pink neon glow */}
+        <rect x="0" y="258" width="1280" height="132" fill="url(#anHorizonGlow)" opacity="0.85"/>
+        <rect x="0" y="377" width="1280" height="5" fill="#ff2d78" opacity="0.38" filter="url(#anGlowTight)"/>
 
-        {/* Red / white pit lane barriers along wall base */}
-        {([310,352,394,436,478,520,562,604,646,688,730,772,814,856,898] as number[]).map((x,i)=>(
-          <rect key={i} x={x} y="434" width="42" height="26" rx="1" fill={i%2===0?"#cc1010":"#dde0e8"} opacity="0.82"/>
-        ))}
-
-        {/* ── PIT GARAGE — LEFT ── */}
-        {/* Main building mass */}
-        <rect x="0" y="148" width="500" height="290" fill="#0c0b0e"/>
-        <rect x="0" y="148" width="500" height="4"   fill="#1a1820" opacity="0.9"/>
-        {/* Horizontal panel joints */}
-        {([195,235,275,315,355,395,430] as number[]).map((y,i)=>(
-          <rect key={i} x="0" y={y} width="500" height={i%2===0?2:1} fill={i%2===0?"#1a1820":"#131218"} opacity="0.7"/>
-        ))}
-        {/* Vertical panel joints */}
-        {([120,240,360,480] as number[]).map((x,i)=>(
-          <rect key={i} x={x} y="148" width="1.5" height="290" fill="#161420" opacity="0.5"/>
-        ))}
-
-        {/* PIT 01 SIGN */}
-        <rect x="28" y="162" width="280" height="62" fill="#12121a" rx="2"/>
-        <rect x="30" y="164" width="276" height="58" fill="#0c0c14" rx="1.5"/>
-        {/* "P" */}
-        <rect x="42"  y="172" width="9"  height="38" fill="#d8dce8" opacity="0.88"/>
-        <rect x="42"  y="172" width="24" height="9"  fill="#d8dce8" opacity="0.88"/>
-        <rect x="42"  y="191" width="24" height="8"  fill="#d8dce8" opacity="0.88"/>
-        <rect x="66"  y="172" width="8"  height="27" fill="#d8dce8" opacity="0.88"/>
-        {/* "I" */}
-        <rect x="88"  y="172" width="9"  height="38" fill="#d8dce8" opacity="0.88"/>
-        {/* "T" */}
-        <rect x="107" y="172" width="28" height="9"  fill="#d8dce8" opacity="0.88"/>
-        <rect x="117" y="181" width="9"  height="29" fill="#d8dce8" opacity="0.88"/>
-        {/* " " space */}
-        {/* "0" (red) */}
-        <rect x="152" y="172" width="28" height="9"  fill="#d42214" opacity="0.92"/>
-        <rect x="152" y="172" width="9"  height="38" fill="#d42214" opacity="0.92"/>
-        <rect x="152" y="201" width="28" height="9"  fill="#d42214" opacity="0.92"/>
-        <rect x="171" y="172" width="9"  height="38" fill="#d42214" opacity="0.92"/>
-        {/* "1" (red) */}
-        <rect x="194" y="172" width="9"  height="38" fill="#d42214" opacity="0.92"/>
-        <rect x="187" y="172" width="16" height="9"  fill="#d42214" opacity="0.92"/>
-        {/* Underline accent */}
-        <rect x="28"  y="223" width="280" height="2.5" fill="#cc1010" opacity="0.75"/>
-        {/* PIT 01 glow */}
-        <rect x="28"  y="162" width="280" height="62" fill="#aa2010" opacity="0.06" filter="url(#bgGlowSoft)"/>
-
-        {/* Bay door openings — warm light spills from inside */}
-        {([20,162,302] as number[]).map((bx,bi)=>(
+        {/* ════ CITY SKYLINE ════ */}
+        {/* Left cluster */}
+        {[
+          {x:0,  w:48,  h:222,col:"#0a0820"},
+          {x:50, w:30,  h:158,col:"#080618"},
+          {x:82, w:68,  h:264,col:"#0c0a22"},
+          {x:152,w:28,  h:186,col:"#09071c"},
+          {x:182,w:44,  h:130,col:"#0a0820"},
+          {x:228,w:58,  h:218,col:"#080618"},
+          {x:288,w:36,  h:158,col:"#0c0a22"},
+          {x:326,w:30,  h:180,col:"#09071c"},
+          {x:358,w:20,  h:238,col:"#0a0820"},
+        ].map((b,bi)=>(
           <g key={bi}>
-            {/* Bay interior warm fill */}
-            <rect x={bx} y="300" width="130" height="138" fill="#110a04"/>
-            <rect x={bx} y="300" width="130" height="138" fill="url(#bgBayGlow)" opacity={0.85-bi*0.15}/>
-            {/* Bay door frame */}
-            <rect x={bx-2}   y="298" width="5"   height="142" fill="#181620"/>
-            <rect x={bx+127} y="298" width="5"   height="142" fill="#181620"/>
-            <rect x={bx-2}   y="297" width="136" height="4"   fill="#181620"/>
-            {/* Interior details — floor line, equipment */}
-            <rect x={bx+5}   y="410" width="120" height="3"   fill="#201808" opacity="0.6"/>
-            <rect x={bx+50}  y="340" width="22"  height="55"  fill="#1a1208" opacity="0.5"/>
-            <rect x={bx+18}  y="370" width="16"  height="38"  fill="#221608" opacity="0.4"/>
+            <rect x={b.x} y={380-b.h} width={b.w} height={b.h} fill={b.col}/>
+            {Array.from({length:Math.floor(b.h/24)},(_,row)=>
+              Array.from({length:Math.floor(b.w/13)},(_,col)=>{
+                if((bi*7+row*5+col*11)%5===0) return null;
+                const colors=["#00e5ff","#ff2d78","#ffcc00","#bb44ff","#00ff88","#ff8c00"];
+                const clr=colors[(bi*3+row*2+col*4)%colors.length];
+                return <rect key={row+"-"+col} x={b.x+4+col*13} y={380-b.h+8+row*24} width={8} height={6} fill={clr} opacity={(0.45+(col%4)*0.12)}/>;
+              })
+            )}
           </g>
         ))}
 
-        {/* Crates / jack stand in front of garage */}
-        <rect x="28"  y="436" width="55" height="28" rx="2" fill="#1a1812"/>
-        <rect x="30"  y="437" width="51" height="26" rx="1.5" fill="#141208" opacity="0.8"/>
-        {/* Red fuel canister */}
-        <rect x="116" y="440" width="22" height="26" rx="3" fill="#8a2010"/>
-        <rect x="118" y="440" width="18" height="7"  rx="2" fill="#aa2c10"/>
-
-        {/* ── GRANDSTAND — RIGHT ── */}
-        <rect x="750" y="195" width="530" height="243" fill="#0a0b0e" opacity="0.88"/>
-        {/* Vertical steel columns */}
-        {([760,810,860,910,960,1010,1060,1110,1160,1210,1260,1280] as number[]).map((x,i)=>(
-          <rect key={i} x={x} y="195" width="4" height="243" fill="#14161e" opacity={0.8-i*0.015}/>
-        ))}
-        {/* Horizontal structural beams */}
-        {([230,260,290,320,350,380,410] as number[]).map((y,i)=>(
-          <rect key={i} x="750" y={y} width="530" height={i%2===0?5:3} fill="#181c28" opacity={0.65-i*0.04}/>
-        ))}
-        {/* Grandstand seating rows */}
-        {([242,255,268,281,294,307,320,333,346,359,372,385,398,411] as number[]).map((y,i)=>(
-          <rect key={i} x="758" y={y} width="520" height="7" fill={i%3===0?"#1e2232":"#181a28"} opacity="0.55"/>
-        ))}
-        {/* Diagonal ramp structure */}
-        <line x1="760" y1="195" x2="1280" y2="435" stroke="#1a2030" strokeWidth="3" opacity="0.45"/>
-        <line x1="760" y1="240" x2="1280" y2="460" stroke="#141c28" strokeWidth="2" opacity="0.35"/>
-
-        {/* Grandstand floodlight poles */}
-        {([820,930,1040,1150,1260] as number[]).map((x,i)=>(
-          <g key={i}>
-            <rect x={x-2}  y="182" width="5"  height="28" fill="#1e2430"/>
-            <rect x={x-12} y="178" width="26" height="10" rx="2" fill="#242a38"/>
-            <rect x={x-10} y="179" width="22" height="7"  rx="1.5" fill="#c8d4ee" opacity="0.7"/>
-            <ellipse cx={x} cy="188" rx="13" ry="5" fill="#c8d4ee" opacity="0.14" filter="url(#bgGlowTiny)"/>
+        {/* Right cluster */}
+        {[
+          {x:912, w:20,  h:238,col:"#0a0820"},
+          {x:934, w:30,  h:180,col:"#080618"},
+          {x:966, w:38,  h:158,col:"#0c0a22"},
+          {x:1006,w:60,  h:218,col:"#09071c"},
+          {x:1068,w:46,  h:130,col:"#0a0820"},
+          {x:1116,w:28,  h:186,col:"#080618"},
+          {x:1146,w:70,  h:264,col:"#0c0a22"},
+          {x:1218,w:30,  h:158,col:"#09071c"},
+          {x:1250,w:30,  h:222,col:"#0a0820"},
+        ].map((b,bi)=>(
+          <g key={bi}>
+            <rect x={b.x} y={380-b.h} width={b.w} height={b.h} fill={b.col}/>
+            {Array.from({length:Math.floor(b.h/24)},(_,row)=>
+              Array.from({length:Math.floor(b.w/13)},(_,col)=>{
+                if((bi*11+row*7+col*3)%5===0) return null;
+                const colors=["#00e5ff","#ff2d78","#ffcc00","#bb44ff","#ff8c00","#00ff88"];
+                const clr=colors[(bi*5+row*3+col*2)%colors.length];
+                return <rect key={row+"-"+col} x={b.x+4+col*13} y={380-b.h+8+row*24} width={8} height={6} fill={clr} opacity={(0.45+(row%4)*0.12)}/>;
+              })
+            )}
           </g>
         ))}
 
-        {/* Right-side red/white barriers */}
-        {([752,794,836,878,920,962,1004,1046,1088,1130,1172,1214,1256] as number[]).map((x,i)=>(
-          <rect key={i} x={x} y="434" width="42" height="26" rx="1" fill={i%2===0?"#cc1010":"#dde0e8"} opacity="0.78"/>
+        {/* Center horizon buildings (small silhouettes at vanishing line) */}
+        {[
+          {x:378,w:34,h:86},{x:422,w:26,h:112},{x:458,w:44,h:74},{x:512,w:22,h:98},
+          {x:550,w:50,h:80},{x:618,w:28,h:108},{x:678,w:38,h:76},{x:728,w:24,h:100},
+          {x:770,w:52,h:82},{x:836,w:26,h:94},{x:874,w:32,h:74},
+        ].map((b,i)=>(
+          <rect key={i} x={b.x} y={380-b.h} width={b.w} height={b.h} fill="#05031a" opacity={0.92}/>
         ))}
 
-        {/* Racing flags on poles */}
-        {([1090,1190,1270] as number[]).map((x,i)=>(
-          <g key={i}>
-            <rect x={x-1} y="380" width="3.5" height="65" fill="#28303e"/>
-            {([0,1,2,3,4,5] as number[]).map(j=>(
-              <rect key={j} x={x+2} y={380+j*8} width="30" height="8" fill={j%2===0?"#e0e2e8":"#1a1c22"} opacity="0.72"/>
-            ))}
-          </g>
+        {/* Neon antenna / rooftop strips */}
+        <rect x="90"   y="145" width="62"  height="3" fill="#00e5ff" opacity="0.8" filter="url(#anGlowTight)"/>
+        <rect x="230"  y="168" width="52"  height="3" fill="#ff2d78" opacity="0.8" filter="url(#anGlowTight)"/>
+        <rect x="1008" y="165" width="58"  height="3" fill="#ffcc00" opacity="0.8" filter="url(#anGlowTight)"/>
+        <rect x="1148" y="118" width="68"  height="3" fill="#00e5ff" opacity="0.8" filter="url(#anGlowTight)"/>
+        <rect x="940"  y="202" width="36"  height="3" fill="#ff2d78" opacity="0.7" filter="url(#anGlowTight)"/>
+        <circle cx="116"  cy="116" r="3"   fill="#ff2d78" opacity="0.95" filter="url(#anGlowTight)"/>
+        <circle cx="262"  cy="162" r="2.5" fill="#00e5ff" opacity="0.95" filter="url(#anGlowTight)"/>
+        <circle cx="1082" cy="115" r="3"   fill="#ff2d78" opacity="0.95" filter="url(#anGlowTight)"/>
+        <circle cx="1182" cy="112" r="2.5" fill="#00e5ff" opacity="0.95" filter="url(#anGlowTight)"/>
+
+        {/* ════ RACE TRACK ════ */}
+        {/* Vanishing point ≈ (640, 382) */}
+        <polygon points="82,720 1198,720 882,382 398,382" fill="url(#anRoad)"/>
+        {/* Faint cyan tint on road surface */}
+        <polygon points="82,720 1198,720 882,382 398,382" fill="#00e5ff" opacity="0.025"/>
+
+        {/* Track perspective grid (horizontal neon lines) */}
+        {[
+          {y:428, x1:328, x2:952},
+          {y:468, x1:270, x2:1010},
+          {y:508, x1:212, x2:1068},
+          {y:548, x1:166, x2:1114},
+          {y:588, x1:128, x2:1152},
+          {y:628, x1: 98, x2:1182},
+          {y:668, x1: 84, x2:1196},
+        ].map((l,i)=>(
+          <line key={i} x1={l.x1} y1={l.y} x2={l.x2} y2={l.y} stroke="#00e5ff" strokeWidth={0.5+i*0.12} opacity={0.07+i*0.014}/>
         ))}
 
-        {/* Track surface vanishing to horizon */}
-        <polygon points="420,382 860,382 1120,434 145,434" fill="#0e0e12" opacity="0.6"/>
-        {/* Track center stripe */}
-        <polygon points="610,382 660,382 760,434 710,434" fill="#1a1c22" opacity="0.45"/>
-        {/* Lane lines perspective */}
-        {([0,1,2] as number[]).map(i=>(
-          <line key={i} x1={460+i*130} y1="382" x2={210+i*290} y2="434" stroke="#24262e" strokeWidth="2" opacity="0.55"/>
+        {/* Center lane dashes */}
+        {[
+          {y1:394,y2:418},{y1:428,y2:458},{y1:468,y2:506},{y1:518,y2:562},{y1:572,y2:622},{y1:634,y2:690},
+        ].map((d,i)=>(
+          <line key={i} x1={640} y1={d.y1} x2={640} y2={d.y2} stroke="white" strokeWidth={1.2+i*0.3} opacity={0.18}/>
         ))}
 
-        {/* ── PHANTOM X1 — GT SPORTS CAR (left foreground) ── */}
-        <g filter="url(#bgBlurCar)" opacity="0.82">
-          {/* Car shadow on floor */}
-          <ellipse cx="295" cy="580" rx="238" ry="20" fill="#000" opacity="0.52"/>
+        {/* Track left neon edge — CYAN */}
+        <line x1="82"  y1="720" x2="398" y2="382" stroke="#00e5ff" strokeWidth="10" opacity="0.12" filter="url(#anGlowMid)"/>
+        <line x1="82"  y1="720" x2="398" y2="382" stroke="#00e5ff" strokeWidth="2.5" opacity="0.90"/>
+        <line x1="82"  y1="720" x2="398" y2="382" stroke="#ffffff" strokeWidth="0.8" opacity="0.60"/>
 
-          {/* Rear wing assembly */}
-          <rect x="375" y="402" width="136" height="12" rx="2.5" fill="#131418"/>
-          <rect x="396" y="414" width="9"   height="30" fill="#101216"/>
-          <rect x="487" y="414" width="9"   height="30" fill="#101216"/>
-          <rect x="375" y="400" width="136" height="5"  rx="1.5" fill="#161820" opacity="0.7"/>
+        {/* Track right neon edge — PINK */}
+        <line x1="1198" y1="720" x2="882" y2="382" stroke="#ff2d78" strokeWidth="10" opacity="0.12" filter="url(#anGlowMid)"/>
+        <line x1="1198" y1="720" x2="882" y2="382" stroke="#ff2d78" strokeWidth="2.5" opacity="0.90"/>
+        <line x1="1198" y1="720" x2="882" y2="382" stroke="#ffffff" strokeWidth="0.8" opacity="0.60"/>
 
-          {/* Main body */}
-          <path d="M 65,538 L 78,490 C 90,462 115,448 158,440 L 278,433 C 345,430 418,434 444,440 L 466,447 C 496,454 508,470 498,494 L 486,538 Z" fill="#131518"/>
-          {/* Body top highlight */}
-          <path d="M 78,490 C 90,462 115,448 158,440 L 330,433 C 360,432 395,434 425,438 L 425,441 L 278,435 C 205,432 148,440 116,452 L 82,490 Z" fill="#1e2028" opacity="0.48"/>
+        {/* Track horizon glow line */}
+        <line x1="398" y1="382" x2="882" y2="382" stroke="#aa44ff" strokeWidth="2.5" opacity="0.65" filter="url(#anGlowTight)"/>
 
-          {/* Roof / greenhouse */}
-          <path d="M 184,440 C 205,413 244,400 292,398 C 340,396 385,407 413,420 C 432,430 444,438 444,440 L 278,433 Z" fill="#0e1012"/>
-          {/* Windshield */}
-          <path d="M 212,440 C 224,420 252,408 288,406 C 324,404 360,414 386,428 L 380,440 Z" fill="#1c1e2c" opacity="0.72"/>
-          <path d="M 218,438 C 229,420 255,410 288,408 C 320,406 354,415 378,428 L 374,435 Z" fill="#242636" opacity="0.38"/>
-
-          {/* Door line seams */}
-          <line x1="194" y1="440" x2="260" y2="537" stroke="#0a0c0e" strokeWidth="1.5" opacity="0.75"/>
-          <line x1="318" y1="440" x2="362" y2="537" stroke="#0a0c0e" strokeWidth="1.5" opacity="0.75"/>
-
-          {/* Side skirt */}
-          <rect x="100" y="522" width="368" height="16" rx="2" fill="#0c0d0f"/>
-          <rect x="102" y="522" width="364" height="8"  rx="1.5" fill="#10121a" opacity="0.55"/>
-
-          {/* Front bumper / splitter */}
-          <path d="M 62,528 L 82,506 L 124,498 L 168,498 L 173,508 L 155,528 Z" fill="#111316"/>
-          <rect x="58"  y="528" width="108" height="7"  rx="1" fill="#0a0c0e"/>
-          <rect x="56"  y="532" width="112" height="3"  rx="1" fill="#0e1012"/>
-
-          {/* Hood / bonnet */}
-          <path d="M 155,498 L 167,440 L 254,436 L 284,436 L 278,498 Z" fill="#131518"/>
-          <path d="M 160,496 L 172,442 L 248,438 L 274,438 L 268,496 Z" fill="#1a1c20" opacity="0.45"/>
-
-          {/* Door mirror */}
-          <rect x="193" y="438" width="24" height="11" rx="2" fill="#0e1014"/>
-          <rect x="194" y="439" width="22" height="9"  rx="1.5" fill="#141618"/>
-
-          {/* Racing livery stripe */}
-          <path d="M 195,440 L 318,440 L 362,537 L 260,537 Z" fill="#181a20" opacity="0.3"/>
-
-          {/* Front wheel arch */}
-          <path d="M 75,537 C 75,516 84,505 108,505 C 132,505 146,516 146,537 Z" fill="#0e0e10"/>
-          {/* Front wheel */}
-          <circle cx="108" cy="552" r="52" fill="#0a0a0c" stroke="#1a1c22" strokeWidth="3"/>
-          <circle cx="108" cy="552" r="40" fill="#060608"/>
-          <circle cx="108" cy="552" r="24" fill="#121418" stroke="#1e2030" strokeWidth="3"/>
-          {([0,1,2,3,4] as number[]).map(i=>{const a=i*72*Math.PI/180; return <line key={i} x1={108+10*Math.cos(a)} y1={552+10*Math.sin(a)} x2={108+36*Math.cos(a)} y2={552+36*Math.sin(a)} stroke="#1c2030" strokeWidth="7" strokeLinecap="round"/>;})}
-          {/* Front brake caliper */}
-          <rect x="105" y="532" width="14" height="9" rx="1.5" fill="#8a2010" opacity="0.72"/>
-
-          {/* Rear wheel arch */}
-          <path d="M 362,537 C 362,516 372,505 402,505 C 432,505 448,516 448,537 Z" fill="#0e0e10"/>
-          {/* Rear wheel */}
-          <circle cx="402" cy="552" r="56" fill="#0a0a0c" stroke="#1a1c22" strokeWidth="3"/>
-          <circle cx="402" cy="552" r="43" fill="#060608"/>
-          <circle cx="402" cy="552" r="26" fill="#121418" stroke="#1e2030" strokeWidth="3"/>
-          {([0,1,2,3,4] as number[]).map(i=>{const a=i*72*Math.PI/180; return <line key={i} x1={402+11*Math.cos(a)} y1={552+11*Math.sin(a)} x2={402+38*Math.cos(a)} y2={552+38*Math.sin(a)} stroke="#1c2030" strokeWidth="8" strokeLinecap="round"/>;})}
-          {/* Rear brake caliper */}
-          <rect x="400" y="530" width="16" height="10" rx="2" fill="#8a2010" opacity="0.72"/>
-
-          {/* LED headlight strip */}
-          <path d="M 66,508 L 120,498 L 158,500 L 152,510 L 116,504 L 68,516 Z" fill="#181c28"/>
-          <rect x="70"  y="508" width="58" height="4.5" rx="1.5" fill="#8aacee" opacity="0.88"/>
-          <rect x="72"  y="509" width="54" height="2.5" rx="1"   fill="#aaccff" opacity="0.95"/>
-          <rect x="70"  y="514" width="56" height="2"   rx="1"   fill="#4488dd" opacity="0.6"/>
-
-          {/* Tail lights (red strip) */}
-          <rect x="376" y="518" width="58" height="5"   rx="2" fill="#cc1010" opacity="0.82"/>
-          <rect x="378" y="519" width="54" height="3"   rx="1" fill="#ff2020" opacity="0.92"/>
-          <rect x="376" y="510" width="65" height="6.5" rx="2" fill="#880808" opacity="0.65"/>
-
-          {/* Underbody diffuser */}
-          <rect x="180" y="490" width="296" height="14" rx="3" fill="#0c0e10"/>
-        </g>
-        {/* Headlight glow pools */}
-        <ellipse cx="90"  cy="516" rx="75"  ry="28" fill="#88aadd" opacity="0.15" filter="url(#bgGlow)"/>
-        <ellipse cx="70"  cy="545" rx="195" ry="70" fill="#4488bb" opacity="0.06" filter="url(#bgGlow)"/>
-        {/* Tail light glow */}
-        <ellipse cx="415" cy="520" rx="52"  ry="20" fill="#cc2010" opacity="0.22" filter="url(#bgGlowSoft)"/>
-
-        {/* ── TIRE STACKS — left foreground ── */}
-        <g filter="url(#bgBlurTire)" opacity="0.72">
-          {/* Stack A — tall */}
-          {([0,1,2,3,4,5,6,7] as number[]).map(i=>(
-            <g key={i}>
-              <ellipse cx="528" cy={574-i*22} rx="38" ry="13" fill="#0a0b0e" stroke="#181c20" strokeWidth="2"/>
-              <ellipse cx="528" cy={574-i*22} rx="24" ry="8"  fill="#06070e"/>
-              <ellipse cx="528" cy={574-i*22} rx="12" ry="4"  fill="#080910"/>
-            </g>
-          ))}
-          {/* Stack B — medium */}
-          {([0,1,2,3,4,5] as number[]).map(i=>(
-            <g key={i}>
-              <ellipse cx="588" cy={580-i*22} rx="34" ry="11" fill="#090a0d" stroke="#141820" strokeWidth="1.5"/>
-              <ellipse cx="588" cy={580-i*22} rx="21" ry="7"  fill="#05060c"/>
-            </g>
-          ))}
-          {/* Stack C — short, front */}
-          {([0,1,2,3] as number[]).map(i=>(
-            <g key={i}>
-              <ellipse cx="458" cy={585-i*22} rx="32" ry="10" fill="#080a0c" stroke="#12181e" strokeWidth="1.5"/>
-              <ellipse cx="458" cy={585-i*22} rx="20" ry="6"  fill="#060708"/>
-            </g>
-          ))}
-        </g>
-
-        {/* ── PIT LANE FLOOR (y 460–720) ── */}
-        <rect x="0" y="460" width="1280" height="260" fill="url(#bgFloor)"/>
-        {/* Horizon seam */}
-        <rect x="0" y="458" width="1280" height="5" fill="#181818" opacity="0.9"/>
-        <rect x="0" y="460" width="1280" height="3" fill="#0e0e0e" opacity="0.8"/>
-
-        {/* Warm sunset reflection on wet floor */}
-        <rect x="0" y="460" width="1280" height="260" fill="url(#bgFloorRefl)"/>
-        {/* Cool headlight spill on floor */}
-        <rect x="0" y="460" width="1280" height="260" fill="url(#bgHeadRefl)"/>
-
-        {/* Pit lane boundary lines */}
-        <rect x="0" y="512" width="1280" height="4" fill="#2a2a30" opacity="0.55"/>
-        <rect x="0" y="518" width="1280" height="2" fill="#1e1e24" opacity="0.45"/>
-        {/* Yellow pit speed limit line */}
-        <rect x="0" y="530" width="1280" height="4" fill="#c8a820" opacity="0.38"/>
-        <rect x="0" y="536" width="1280" height="2" fill="#b09010" opacity="0.28"/>
-
-        {/* Pit box dividers */}
-        {([320,490,650,810,970,1130] as number[]).map((x,i)=>(
-          <line key={i} x1={x} y1="460" x2={x} y2="720" stroke="#1a1a20" strokeWidth="2" opacity="0.45"/>
+        {/* ════ ANIME SPEED LINES ════ */}
+        {/* White streaks fanning from left */}
+        {[
+          [60,638,1280,335,0.5,0.11],[60,638,1280,375,0.6,0.13],[60,638,1280,420,0.7,0.15],
+          [60,638,1280,470,0.9,0.17],[60,638,1280,530,1.1,0.20],[60,638,1280,572,1.2,0.23],
+          [60,638,1280,608,1.4,0.26],[60,638,1280,635,1.5,0.28],[60,638,1280,654,1.3,0.24],
+          [60,638,1280,672,1.1,0.20],[60,638,1280,692,0.9,0.16],[60,638,1280,710,0.7,0.13],
+          [60,638,1280,720,0.5,0.10],
+        ].map(([x1,y1,x2,y2,sw,op],i)=>(
+          <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="white" strokeWidth={sw} opacity={op}/>
+        ))}
+        {/* Cyan accent speed lines */}
+        {[
+          [60,638,1280,595,0.5,0.11],[60,638,1280,628,0.7,0.14],[60,638,1280,648,0.5,0.12],
+        ].map(([x1,y1,x2,y2,sw,op],i)=>(
+          <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#00e5ff" strokeWidth={sw} opacity={op}/>
         ))}
 
-        {/* Tire marks / rubber on floor */}
-        <path d="M 140,475 C 200,472 290,476 370,472" stroke="#060608" strokeWidth="11" fill="none" opacity="0.52" strokeLinecap="round"/>
-        <path d="M 160,475 C 220,472 310,476 390,472" stroke="#060608" strokeWidth="7"  fill="none" opacity="0.35" strokeLinecap="round"/>
-        <path d="M 700,485 C 780,482 870,486 950,480" stroke="#050507" strokeWidth="9"  fill="none" opacity="0.42" strokeLinecap="round"/>
+        {/* ════ CAR 3 — YELLOW — DISTANT (far right) ════ */}
+        <ellipse cx="910" cy="514" rx="90" ry="12" fill="#ffcc00" opacity="0.10" filter="url(#anGlowMid)"/>
+        {/* Body */}
+        <polygon points="975,511 865,511 852,496 860,481 876,472 904,468 932,469 952,477 968,491 975,511"
+          fill="#ffcc00" stroke="#080410" strokeWidth="1.8" strokeLinejoin="round"/>
+        {/* Shadow lower */}
+        <polygon points="975,511 865,511 858,503 880,500 922,498 958,501 975,511"
+          fill="#cc9900" opacity="0.60"/>
+        {/* Cockpit dome */}
+        <ellipse cx="912" cy="470" rx="38" ry="14" fill="#ffdd22" stroke="#080410" strokeWidth="1.8"/>
+        <ellipse cx="912" cy="469" rx="31" ry="9"  fill="#99ccff" opacity="0.72"/>
+        <ellipse cx="908" cy="467" rx="18" ry="5"  fill="white"   opacity="0.28"/>
+        {/* Rear spoiler */}
+        <rect x="858" y="462" width="5"  height="13" rx="1" fill="#bb8800" stroke="#080410" strokeWidth="1.2"/>
+        <rect x="845" y="458" width="28" height="7"  rx="1" fill="#ffee44" stroke="#080410" strokeWidth="1.2"/>
+        {/* Front wheel */}
+        <circle cx="950" cy="512" r="17" fill="#0c0a18" stroke="#080410" strokeWidth="1.5"/>
+        <circle cx="950" cy="512" r="11" fill="#252240"/>
+        <circle cx="950" cy="512" r="6"  fill="#777"/>
+        {/* Rear wheel */}
+        <circle cx="878" cy="512" r="17" fill="#0c0a18" stroke="#080410" strokeWidth="1.5"/>
+        <circle cx="878" cy="512" r="11" fill="#252240"/>
+        <circle cx="878" cy="512" r="6"  fill="#777"/>
+        {/* Headlight */}
+        <ellipse cx="966" cy="494" rx="7" ry="4" fill="white"   opacity="0.95" filter="url(#anGlowTight)"/>
+        {/* Taillight */}
+        <rect x="853" y="488" width="6" height="12" rx="1" fill="#ff4400" opacity="0.90" filter="url(#anGlowTight)"/>
+        {/* Number */}
+        <text x="908" y="505" textAnchor="middle" fill="white" fontSize="9" fontWeight="bold" fontFamily="monospace" opacity="0.80">03</text>
 
-        {/* Floor reflections — car, garage lights */}
-        <ellipse cx="290" cy="590" rx="280" ry="50" fill="#7aaaee" opacity="0.04" filter="url(#bgGlowSoft)"/>
-        <ellipse cx="160" cy="540" rx="200" ry="80" fill="#cc7020" opacity="0.06" filter="url(#bgGlowSoft)"/>
-        <ellipse cx="640" cy="570" rx="420" ry="90" fill="#cc4810" opacity="0.04" filter="url(#bgGlowSoft)"/>
+        {/* ════ CAR 2 — CYAN — MID DISTANCE (center-right) ════ */}
+        <ellipse cx="695" cy="596" rx="128" ry="16" fill="url(#anCar2Glow)" filter="url(#anGlowMid)"/>
+        {/* Motion blur trail */}
+        <polygon points="558,591 558,574 622,570 646,576 646,591" fill="#00e5ff" opacity="0.07" filter="url(#anMotionBlur)"/>
+        {/* Body */}
+        <polygon points="796,592 582,592 566,572 580,554 598,544 636,538 680,536 720,538 754,548 776,562 792,578 796,592"
+          fill="#00e5ff" stroke="#080410" strokeWidth="2" strokeLinejoin="round"/>
+        {/* Shadow lower */}
+        <polygon points="796,592 582,592 570,583 616,578 680,576 742,578 782,583 796,592"
+          fill="#009abb" opacity="0.62"/>
+        {/* Cockpit dome */}
+        <ellipse cx="682" cy="538" rx="66" ry="21" fill="#00e5ff" stroke="#080410" strokeWidth="2"/>
+        <ellipse cx="682" cy="537" rx="57" ry="15" fill="#aaeeff" opacity="0.72"/>
+        <ellipse cx="674" cy="533" rx="32" ry="7"  fill="white"   opacity="0.26"/>
+        {/* Rear spoiler */}
+        <rect x="590" y="527" width="7"  height="18" rx="1" fill="#009abb" stroke="#080410" strokeWidth="1.5"/>
+        <rect x="574" y="523" width="38" height="9"  rx="1" fill="#00eeff" stroke="#080410" strokeWidth="1.5"/>
+        {/* Racing stripe */}
+        <rect x="590" y="562" width="198" height="7" rx="1" fill="white" opacity="0.22"/>
+        {/* Front wheel */}
+        <circle cx="756" cy="593" r="27" fill="#0c0a18" stroke="#080410" strokeWidth="2"/>
+        <circle cx="756" cy="593" r="19" fill="#1e1c30"/>
+        <circle cx="756" cy="593" r="9"  fill="#555"/>
+        <line x1="756" y1="574" x2="756" y2="612" stroke="#3a3a3a" strokeWidth="2"/>
+        <line x1="737" y1="593" x2="775" y2="593" stroke="#3a3a3a" strokeWidth="2"/>
+        {/* Rear wheel */}
+        <circle cx="618" cy="593" r="27" fill="#0c0a18" stroke="#080410" strokeWidth="2"/>
+        <circle cx="618" cy="593" r="19" fill="#1e1c30"/>
+        <circle cx="618" cy="593" r="9"  fill="#555"/>
+        <line x1="618" y1="574" x2="618" y2="612" stroke="#3a3a3a" strokeWidth="2"/>
+        <line x1="599" y1="593" x2="637" y2="593" stroke="#3a3a3a" strokeWidth="2"/>
+        {/* Headlight */}
+        <ellipse cx="786" cy="571" rx="12" ry="7"  fill="white"   opacity="0.95" filter="url(#anGlowSharp)"/>
+        <ellipse cx="786" cy="571" rx="8"  ry="5"  fill="#aaeeff"/>
+        {/* Taillight */}
+        <rect x="569" y="562" width="9"  height="18" rx="1" fill="#ff1a00" opacity="0.90" filter="url(#anGlowSharp)"/>
+        {/* Number */}
+        <text x="684" y="578" textAnchor="middle" fill="white" fontSize="13" fontWeight="bold" fontFamily="monospace" opacity="0.85">07</text>
 
-        {/* ── AMBIENT / ATMOSPHERE ── */}
-        {/* Sunset warm flood from horizon */}
-        <rect x="0" y="380" width="1280" height="340" fill="url(#bgHorizon)" opacity="0.28"/>
+        {/* ════ CAR 1 — HOT PINK — FOREGROUND (hero car, largest) ════ */}
+        {/* Ground glow */}
+        <ellipse cx="380" cy="672" rx="200" ry="22" fill="url(#anCar1Glow)" filter="url(#anGlowMid)"/>
+        {/* Motion blur trail (behind car) */}
+        <polygon points="55,670 55,636 210,628 238,638 238,670" fill="#ff1a6e" opacity="0.07" filter="url(#anMotionBlur)"/>
+        <polygon points="75,670 75,644 188,638 208,646 208,670" fill="#ff1a6e" opacity="0.05" filter="url(#anGlowMid)"/>
 
-        {/* ── VIGNETTE ── */}
-        <rect width="1280" height="720" fill="url(#bgVig)"/>
-        <rect x="0" y="620" width="1280" height="100" fill="#030208" opacity="0.55"/>
-        <rect x="0" y="0"   width="1280" height="45"  fill="#020106" opacity="0.65"/>
+        {/* ── Main body ── */}
+        <polygon
+          points="548,670 576,648 570,624 550,608 526,598 468,594 408,595 370,604 330,618 298,632 244,648 198,660 182,670"
+          fill="#ff1a6e" stroke="#080410" strokeWidth="2.5" strokeLinejoin="round"/>
+        {/* Shadow — lower darker section */}
+        <polygon
+          points="548,670 182,670 198,658 246,650 312,638 384,628 462,622 528,626 548,642 548,670"
+          fill="#cc0055" opacity="0.62"/>
+        {/* Body top highlight strip */}
+        <polygon
+          points="526,598 468,594 408,595 374,604 378,596 412,589 470,588 528,593"
+          fill="white" opacity="0.17"/>
 
-        {/* ── RED BOTTOM ACCENT ── */}
-        <rect x="160" y="717" width="960" height="3"   rx="1" fill={C.red}    opacity="0.55" filter="url(#bgBlurLine)"/>
-        <rect x="200" y="718" width="880" height="1.5" rx="1" fill={C.redHot} opacity="0.70"/>
+        {/* ── Cockpit / greenhouse ── */}
+        <ellipse cx="464" cy="594" rx="100" ry="27" fill="#ff1a6e" stroke="#080410" strokeWidth="2.5"/>
+        {/* Windshield (front glass) */}
+        <polygon
+          points="550,608 526,598 468,594 408,595 414,604 524,606"
+          fill="#88aaff" opacity="0.70" stroke="#080410" strokeWidth="1.5"/>
+        {/* Rear window */}
+        <polygon
+          points="408,595 370,604 376,597 412,590"
+          fill="#88aaff" opacity="0.52" stroke="#080410" strokeWidth="1"/>
+        {/* Main glass */}
+        <ellipse cx="464" cy="593" rx="88" ry="20" fill="#9bbcff" opacity="0.62"/>
+        {/* Glass highlight */}
+        <ellipse cx="452" cy="588" rx="54" ry="10" fill="white" opacity="0.20"/>
+
+        {/* ── Rear spoiler ── */}
+        <rect x="194" y="581" width="9"  height="24" rx="1" fill="#cc0055" stroke="#080410" strokeWidth="2"/>
+        <rect x="174" y="575" width="50" height="11" rx="2" fill="#ff3380" stroke="#080410" strokeWidth="2"/>
+        <rect x="174" y="573" width="5"  height="16" rx="1" fill="#dd1160"/>
+        <rect x="219" y="573" width="5"  height="16" rx="1" fill="#dd1160"/>
+
+        {/* ── Front bumper / splitter ── */}
+        <polygon points="548,670 576,648 578,670" fill="#dd0055" stroke="#080410" strokeWidth="2"/>
+        <rect x="552" y="660" width="30"  height="6" rx="1" fill="#cc0044"/>
+
+        {/* ── Racing stripe ── */}
+        <rect x="200" y="635" width="340" height="8" rx="1" fill="white" opacity="0.20"/>
+
+        {/* ── Side vents ── */}
+        <rect x="494" y="616" width="18" height="5" rx="1" fill="#080410" opacity="0.80"/>
+        <rect x="494" y="624" width="18" height="5" rx="1" fill="#080410" opacity="0.80"/>
+        <rect x="312" y="626" width="15" height="5" rx="1" fill="#080410" opacity="0.72"/>
+
+        {/* ── Front wheel ── */}
+        <ellipse cx="498" cy="658" rx="54" ry="18" fill="#ff1a6e" stroke="#080410" strokeWidth="2.2"/>
+        <circle cx="498" cy="670" r="46" fill="#0c0a18" stroke="#080410" strokeWidth="2.5"/>
+        <circle cx="498" cy="670" r="37" fill="#1a1830"/>
+        <circle cx="498" cy="670" r="27" fill="#3c3a58"/>
+        <line x1="498" y1="644" x2="498" y2="696" stroke="#555" strokeWidth="5"/>
+        <line x1="473" y1="649" x2="523" y2="691" stroke="#555" strokeWidth="5"/>
+        <line x1="473" y1="691" x2="523" y2="649" stroke="#555" strokeWidth="5"/>
+        <line x1="474" y1="670" x2="522" y2="670" stroke="#555" strokeWidth="5"/>
+        <circle cx="498" cy="670" r="11" fill="#888"/>
+        <circle cx="498" cy="670" r="5"  fill="#444"/>
+
+        {/* ── Rear wheel ── */}
+        <ellipse cx="258" cy="648" rx="54" ry="18" fill="#ff1a6e" stroke="#080410" strokeWidth="2.2"/>
+        <circle cx="258" cy="670" r="46" fill="#0c0a18" stroke="#080410" strokeWidth="2.5"/>
+        <circle cx="258" cy="670" r="37" fill="#1a1830"/>
+        <circle cx="258" cy="670" r="27" fill="#3c3a58"/>
+        <line x1="258" y1="644" x2="258" y2="696" stroke="#555" strokeWidth="5"/>
+        <line x1="233" y1="649" x2="283" y2="691" stroke="#555" strokeWidth="5"/>
+        <line x1="233" y1="691" x2="283" y2="649" stroke="#555" strokeWidth="5"/>
+        <line x1="234" y1="670" x2="282" y2="670" stroke="#555" strokeWidth="5"/>
+        <circle cx="258" cy="670" r="11" fill="#888"/>
+        <circle cx="258" cy="670" r="5"  fill="#444"/>
+
+        {/* ── Headlight (front) ── */}
+        <ellipse cx="564" cy="640" rx="15" ry="9" fill="white"   opacity="0.95" filter="url(#anGlowSharp)"/>
+        <ellipse cx="564" cy="640" rx="11" ry="6" fill="#cce0ff"/>
+        {/* Headlight beam */}
+        <polygon points="578,635 578,646 680,682 680,670" fill="white" opacity="0.04"/>
+
+        {/* ── Taillight (rear) ── */}
+        <rect x="182" y="632" width="11" height="24" rx="2" fill="#ff1a00" opacity="0.95" filter="url(#anGlowSharp)"/>
+        <rect x="184" y="634" width="7"  height="20" rx="1" fill="#ff6644"/>
+
+        {/* ── Car number ── */}
+        <text x="400" y="650" textAnchor="middle" fill="white" fontSize="17" fontWeight="bold" fontFamily="monospace" opacity="0.88" letterSpacing="3">01</text>
+
+        {/* Neon undercar glow */}
+        <ellipse cx="378" cy="716" rx="175" ry="9" fill="#ff1a6e" opacity="0.22" filter="url(#anGlowMid)"/>
+
+        {/* ════ OVERLAYS (for UI readability) ════ */}
+        <rect width="1280" height="720" fill="url(#anVig)"/>
+        <rect width="1280" height="720" fill="url(#anTopFade)"/>
+        <rect x="0" y="500" width="1280" height="220" fill="url(#anBotFade)"/>
       </svg>
 
       {/* ── CENTRE CONTENT ────────────────────────────────────────── */}
