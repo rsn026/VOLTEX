@@ -995,43 +995,6 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         <rect x="200" y="718" width="880" height="1.5" rx="1" fill={C.redHot} opacity="0.70"/>
       </svg>
 
-      {/* ── TELEMETRY HUD — top right ─────────────────────────────── */}
-      <div className="absolute z-30" style={{ top:16,right:18,minWidth:210 }}>
-        <div style={{background:BRUSHED(),border:`1px solid ${C.borderLit}`,boxShadow:`0 4px 20px #00000088,inset 0 1px 0 rgba(255,255,255,.08)`}}>
-          {/* Header strip */}
-          <div style={{background:C.panelMid,borderBottom:`1px solid ${C.border}`,padding:"5px 12px",display:"flex",alignItems:"center",gap:8}}>
-            <div style={{width:5,height:5,borderRadius:"50%",background:"#22cc44",boxShadow:"0 0 7px #22cc44",animation:"ledOn 2s ease-in-out infinite"}}/>
-            <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.3em"}}>DRIVER TELEMETRY</span>
-          </div>
-          <div style={{padding:"8px 12px"}}>
-            {/* Car name */}
-            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-              <div style={{width:10,height:10,borderRadius:1,background:activeCar.accentColor,boxShadow:`0 0 8px ${activeCar.accentColor}`}}/>
-              <button onClick={onGarage} style={{color:C.chromeBrt,fontWeight:700,fontSize:12,letterSpacing:"0.18em",background:"none",border:"none",cursor:"pointer",fontFamily:"monospace",padding:0}} className="hover:brightness-125 transition-all">
-                {activeCar.name}
-              </button>
-            </div>
-            {/* Stats row */}
-            <div style={{display:"flex",gap:8,marginBottom:6}}>
-              {[["SPD","A+"],["ACC","B+"],["HDL","A"]].map(([k,v])=>(
-                <div key={k} style={{flex:1,background:C.panelMid,border:`1px solid ${C.border}`,padding:"3px 5px",textAlign:"center"}}>
-                  <div style={{color:C.textDim,fontSize:7,letterSpacing:"0.2em"}}>{k}</div>
-                  <div style={{color:C.chrome,fontSize:10,fontWeight:700}}>{v}</div>
-                </div>
-              ))}
-            </div>
-            {/* Credits */}
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",borderTop:`1px solid ${C.border}`,paddingTop:6}}>
-              <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.2em"}}>CREDITS</span>
-              <div style={{display:"flex",alignItems:"center",gap:4}}>
-                <span style={{color:C.orange,fontSize:8}}>CR</span>
-                <span style={{color:C.orange,fontSize:14,fontWeight:700,fontFamily:"monospace"}}>{balance.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* ── CENTRE CONTENT ────────────────────────────────────────── */}
       <div className="relative z-10 flex flex-col items-center gap-4" style={{marginLeft:0,marginRight:0}}>
 
