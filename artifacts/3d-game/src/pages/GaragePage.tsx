@@ -100,13 +100,25 @@ export default function GaragePage({ onBack }: GaragePageProps) {
   ];
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden bg-background">
-      {/* Grid bg */}
+    <div className="relative w-full h-full flex flex-col overflow-hidden">
+      {/* Background image */}
       <div
-        className="absolute inset-0 opacity-10 pointer-events-none"
+        className="absolute inset-0"
+        style={{
+          backgroundImage: "url('/garage-bg.png')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+      {/* Dark overlay to preserve readability */}
+      <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, rgba(5,3,20,0.82) 0%, rgba(10,4,28,0.72) 50%, rgba(5,3,20,0.80) 100%)" }} />
+      {/* Subtle scanline / grid overlay */}
+      <div
+        className="absolute inset-0 opacity-[0.06] pointer-events-none"
         style={{
           backgroundImage:
-            "linear-gradient(hsl(185 90% 55% / 0.3) 1px, transparent 1px), linear-gradient(90deg, hsl(185 90% 55% / 0.3) 1px, transparent 1px)",
+            "linear-gradient(rgba(185,100,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(185,100,255,0.5) 1px, transparent 1px)",
           backgroundSize: "50px 50px",
         }}
       />
@@ -115,37 +127,38 @@ export default function GaragePage({ onBack }: GaragePageProps) {
         {/* Header */}
         <div
           className="flex items-center justify-between px-8 py-4"
-          style={{ borderBottom: "1px solid hsl(230 25% 18%)" }}
+          style={{ borderBottom: "1px solid rgba(185,100,255,0.25)", background: "rgba(5,3,20,0.55)", backdropFilter: "blur(8px)" }}
         >
           <button
             onClick={onBack}
             className="font-mono text-sm tracking-widest uppercase transition-all hover:scale-105 active:scale-95 px-4 py-2"
             style={{
-              background: "transparent",
-              color: "hsl(185 90% 55%)",
-              border: "1px solid hsl(185 90% 55% / 0.4)",
+              background: "rgba(0,220,255,0.08)",
+              color: "hsl(185 90% 65%)",
+              border: "1px solid hsl(185 90% 55% / 0.5)",
               clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
+              textShadow: "0 0 10px hsl(185 90% 55% / 0.6)",
             }}
           >
             ← BACK
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs tracking-widest uppercase" style={{ color: "hsl(220 15% 45%)" }}>
+            <span className="font-mono text-xs tracking-widest uppercase" style={{ color: "rgba(200,160,255,0.7)", letterSpacing: "0.4em" }}>
               GARAGE
             </span>
           </div>
 
           <div
             className="flex items-center gap-2 px-4 py-2"
-            style={{ background: "hsl(234 25% 10%)", border: "1px solid hsl(45 100% 55% / 0.4)" }}
+            style={{ background: "rgba(5,3,20,0.7)", border: "1px solid hsl(45 100% 55% / 0.5)", backdropFilter: "blur(4px)" }}
           >
-            <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
+            <span className="font-mono text-xs tracking-widest" style={{ color: "rgba(255,200,80,0.6)" }}>
               CR
             </span>
             <span
               className="font-mono font-black text-lg tabular-nums"
-              style={{ color: "hsl(45 100% 55%)", textShadow: "0 0 10px hsl(45 100% 55% / 0.6)" }}
+              style={{ color: "hsl(45 100% 60%)", textShadow: "0 0 12px hsl(45 100% 55% / 0.8)" }}
             >
               {eco.balance.toLocaleString()}
             </span>
@@ -156,11 +169,11 @@ export default function GaragePage({ onBack }: GaragePageProps) {
           {/* Left: Car roster */}
           <div
             className="w-80 flex-shrink-0 flex flex-col gap-0 overflow-y-auto"
-            style={{ borderRight: "1px solid hsl(230 25% 18%)" }}
+            style={{ borderRight: "1px solid rgba(185,100,255,0.2)", background: "rgba(5,3,20,0.6)", backdropFilter: "blur(12px)" }}
           >
             <p
               className="font-mono text-xs tracking-[0.3em] uppercase px-6 pt-5 pb-3"
-              style={{ color: "hsl(220 15% 35%)" }}
+              style={{ color: "rgba(185,100,255,0.6)" }}
             >
               SELECT CAR
             </p>
@@ -182,16 +195,16 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                   className="flex flex-col gap-2 px-5 py-4 text-left transition-all duration-150 hover:brightness-110"
                   style={{
                     background: isSelected
-                      ? `hsl(234 25% 14%)`
+                      ? `rgba(185,100,255,0.12)`
                       : "transparent",
-                    borderBottom: "1px solid hsl(230 25% 15%)",
+                    borderBottom: "1px solid rgba(185,100,255,0.12)",
                     borderLeft: isSelected ? `3px solid ${car.accentColor}` : "3px solid transparent",
                   }}
                 >
                   <div className="flex items-center justify-between">
                     <span
                       className="font-mono font-bold text-sm tracking-wider"
-                      style={{ color: isSelected ? car.accentColor : "hsl(210 20% 70%)" }}
+                      style={{ color: isSelected ? car.accentColor : "hsl(210 20% 75%)", textShadow: isSelected ? `0 0 8px ${car.accentColor}88` : "none" }}
                     >
                       {car.name}
                     </span>
@@ -199,9 +212,9 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                       <span
                         className="font-mono text-xs px-2 py-0.5"
                         style={{
-                          background: isSelected ? car.accentColor + "22" : "hsl(234 25% 14%)",
-                          color: isSelected ? car.accentColor : "hsl(120 60% 55%)",
-                          border: `1px solid ${isSelected ? car.accentColor + "44" : "hsl(120 60% 55% / 0.4)"}`,
+                          background: isSelected ? car.accentColor + "22" : "rgba(185,100,255,0.1)",
+                          color: isSelected ? car.accentColor : "hsl(120 60% 60%)",
+                          border: `1px solid ${isSelected ? car.accentColor + "55" : "hsl(120 60% 55% / 0.4)"}`,
                         }}
                       >
                         {isSelected ? "ACTIVE" : "OWNED"}
@@ -210,8 +223,8 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                       <span
                         className="font-mono text-xs font-bold px-2 py-0.5"
                         style={{
-                          color: eco.balance >= car.price ? "hsl(45 100% 55%)" : "hsl(220 15% 40%)",
-                          border: `1px solid ${eco.balance >= car.price ? "hsl(45 100% 55% / 0.4)" : "hsl(230 25% 20%)"}`,
+                          color: eco.balance >= car.price ? "hsl(45 100% 60%)" : "rgba(150,120,180,0.5)",
+                          border: `1px solid ${eco.balance >= car.price ? "hsl(45 100% 55% / 0.5)" : "rgba(150,120,180,0.2)"}`,
                         }}
                       >
                         {car.price.toLocaleString()} CR
@@ -219,7 +232,7 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                     )}
                   </div>
 
-                  <p className="font-mono text-xs leading-tight" style={{ color: "hsl(220 15% 38%)", fontSize: "0.6rem" }}>
+                  <p className="font-mono text-xs leading-tight" style={{ color: "rgba(185,100,255,0.5)", fontSize: "0.6rem" }}>
                     {car.tagline}
                   </p>
 
@@ -237,22 +250,22 @@ export default function GaragePage({ onBack }: GaragePageProps) {
           </div>
 
           {/* Right: Upgrade panel for selected car */}
-          <div className="flex-1 flex flex-col overflow-y-auto px-8 py-6 gap-6">
+          <div className="flex-1 flex flex-col overflow-y-auto px-8 py-6 gap-6" style={{ background: "rgba(5,3,20,0.45)", backdropFilter: "blur(6px)" }}>
             {/* Car header */}
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-3">
                 <div
                   className="w-3 h-3 rounded-sm"
-                  style={{ background: selectedCar.accentColor, boxShadow: `0 0 8px ${selectedCar.accentColor}` }}
+                  style={{ background: selectedCar.accentColor, boxShadow: `0 0 12px ${selectedCar.accentColor}, 0 0 24px ${selectedCar.accentColor}55` }}
                 />
                 <h2
                   className="font-mono font-black text-2xl tracking-wider"
-                  style={{ color: selectedCar.accentColor, textShadow: `0 0 20px ${selectedCar.accentColor}55` }}
+                  style={{ color: selectedCar.accentColor, textShadow: `0 0 24px ${selectedCar.accentColor}88, 0 0 4px ${selectedCar.accentColor}` }}
                 >
                   {selectedCar.name}
                 </h2>
               </div>
-              <p className="font-mono text-xs" style={{ color: "hsl(220 15% 40%)" }}>
+              <p className="font-mono text-xs" style={{ color: "rgba(185,100,255,0.55)" }}>
                 {selectedCar.tagline}
               </p>
             </div>
@@ -260,42 +273,42 @@ export default function GaragePage({ onBack }: GaragePageProps) {
             {/* Stats overview */}
             <div
               className="grid grid-cols-3 gap-3 p-4"
-              style={{ background: "hsl(234 25% 9%)", border: "1px solid hsl(230 25% 18%)" }}
+              style={{ background: "rgba(5,3,20,0.65)", border: "1px solid rgba(185,100,255,0.25)", backdropFilter: "blur(8px)" }}
             >
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 40%)" }}>
+                <span className="font-mono text-xs tracking-widest" style={{ color: "rgba(185,100,255,0.55)" }}>
                   TOP SPEED
                 </span>
                 <span
                   className="font-mono font-bold text-xl tabular-nums"
-                  style={{ color: selectedCar.accentColor }}
+                  style={{ color: selectedCar.accentColor, textShadow: `0 0 10px ${selectedCar.accentColor}88` }}
                 >
                   {Math.round(effectiveStats.maxSpeed * 3.6)}
-                  <span className="text-xs ml-1" style={{ color: "hsl(220 15% 40%)" }}>km/h</span>
+                  <span className="text-xs ml-1" style={{ color: "rgba(185,100,255,0.4)" }}>km/h</span>
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 40%)" }}>
+                <span className="font-mono text-xs tracking-widest" style={{ color: "rgba(185,100,255,0.55)" }}>
                   ACCEL
                 </span>
                 <span
                   className="font-mono font-bold text-xl tabular-nums"
-                  style={{ color: selectedCar.accentColor }}
+                  style={{ color: selectedCar.accentColor, textShadow: `0 0 10px ${selectedCar.accentColor}88` }}
                 >
                   {effectiveStats.acceleration.toFixed(1)}
-                  <span className="text-xs ml-1" style={{ color: "hsl(220 15% 40%)" }}>m/s²</span>
+                  <span className="text-xs ml-1" style={{ color: "rgba(185,100,255,0.4)" }}>m/s²</span>
                 </span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 40%)" }}>
+                <span className="font-mono text-xs tracking-widest" style={{ color: "rgba(185,100,255,0.55)" }}>
                   HANDLING
                 </span>
                 <span
                   className="font-mono font-bold text-xl tabular-nums"
-                  style={{ color: selectedCar.accentColor }}
+                  style={{ color: selectedCar.accentColor, textShadow: `0 0 10px ${selectedCar.accentColor}88` }}
                 >
                   {effectiveStats.turnSpeed.toFixed(2)}
-                  <span className="text-xs ml-1" style={{ color: "hsl(220 15% 40%)" }}>rad/s</span>
+                  <span className="text-xs ml-1" style={{ color: "rgba(185,100,255,0.4)" }}>rad/s</span>
                 </span>
               </div>
             </div>
@@ -304,7 +317,7 @@ export default function GaragePage({ onBack }: GaragePageProps) {
             <div>
               <p
                 className="font-mono text-xs tracking-[0.3em] uppercase mb-3"
-                style={{ color: "hsl(220 15% 35%)" }}
+                style={{ color: "rgba(185,100,255,0.55)" }}
               >
                 UPGRADES
               </p>
@@ -320,15 +333,17 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                       key={stat}
                       className="flex items-center gap-4 p-4"
                       style={{
-                        background: "hsl(234 25% 10%)",
-                        border: `1px solid ${isMax ? selectedCar.accentColor + "44" : "hsl(230 25% 18%)"}`,
+                        background: "rgba(5,3,20,0.60)",
+                        border: `1px solid ${isMax ? selectedCar.accentColor + "55" : "rgba(185,100,255,0.2)"}`,
+                        backdropFilter: "blur(8px)",
+                        boxShadow: isMax ? `0 0 12px ${selectedCar.accentColor}22` : "none",
                       }}
                     >
                       <div className="flex flex-col gap-2 flex-1 min-w-0">
                         <div className="flex items-center gap-3">
                           <span
                             className="font-mono font-bold text-xs tracking-widest"
-                            style={{ color: "hsl(210 20% 70%)" }}
+                            style={{ color: "hsl(210 20% 75%)" }}
                           >
                             {label}
                           </span>
@@ -339,6 +354,7 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                               style={{
                                 color: selectedCar.accentColor,
                                 border: `1px solid ${selectedCar.accentColor}55`,
+                                textShadow: `0 0 6px ${selectedCar.accentColor}`,
                                 fontSize: "0.55rem",
                               }}
                             >
@@ -353,7 +369,7 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                         {!isMax && (
                           <span
                             className="font-mono text-xs tabular-nums"
-                            style={{ color: canAfford ? "hsl(45 100% 55%)" : "hsl(220 15% 35%)" }}
+                            style={{ color: canAfford ? "hsl(45 100% 60%)" : "rgba(150,120,180,0.5)" }}
                           >
                             {cost.toLocaleString()} CR
                           </span>
@@ -363,9 +379,10 @@ export default function GaragePage({ onBack }: GaragePageProps) {
                           disabled={isMax || !canAfford}
                           className="font-mono font-bold text-xs tracking-widest uppercase px-4 py-2 transition-all duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100"
                           style={{
-                            background: isMax || !canAfford ? "hsl(234 25% 14%)" : selectedCar.accentColor,
-                            color: isMax || !canAfford ? "hsl(220 15% 40%)" : "hsl(234 25% 7%)",
+                            background: isMax || !canAfford ? "rgba(185,100,255,0.08)" : selectedCar.accentColor,
+                            color: isMax || !canAfford ? "rgba(185,100,255,0.4)" : "hsl(234 25% 7%)",
                             clipPath: "polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%)",
+                            boxShadow: !isMax && canAfford ? `0 0 16px ${selectedCar.accentColor}88` : "none",
                           }}
                         >
                           {isMax ? "MAXED" : "UPGRADE"}
@@ -381,12 +398,13 @@ export default function GaragePage({ onBack }: GaragePageProps) {
             <div
               className="px-4 py-3 font-mono text-xs"
               style={{
-                background: "hsl(234 25% 9%)",
-                border: "1px solid hsl(230 25% 16%)",
-                color: "hsl(220 15% 38%)",
+                background: "rgba(5,3,20,0.65)",
+                border: "1px solid rgba(185,100,255,0.18)",
+                color: "rgba(185,100,255,0.5)",
+                backdropFilter: "blur(8px)",
               }}
             >
-              <span style={{ color: "hsl(45 100% 55%)" }}>EARN CREDITS</span> by racing — 1st place: 600 CR · 2nd: 400 CR · 3rd: 250 CR · Finish: 100 CR
+              <span style={{ color: "hsl(45 100% 60%)", textShadow: "0 0 8px hsl(45 100% 55% / 0.5)" }}>EARN CREDITS</span> by racing — 1st place: 600 CR · 2nd: 400 CR · 3rd: 250 CR · Finish: 100 CR
             </div>
           </div>
         </div>
