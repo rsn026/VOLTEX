@@ -17,41 +17,144 @@ export default function Track() {
 
   return (
     <>
-      {/* Main track surface */}
+      {/* Underglow plane below track surface (subtle neon underglow) */}
+      <mesh geometry={trackGeo} position={[0, -0.05, 0]} scale={[1.04, 1, 1.04]}>
+        <meshBasicMaterial color={map.edgeColorLeft} transparent opacity={0.18} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Main track surface — darker asphalt look */}
       <mesh geometry={trackGeo}>
         <meshStandardMaterial
-          color={map.trackColor}
-          roughness={0.9}
+          color="#1a1a26"
+          roughness={0.95}
           metalness={0.05}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* Left neon edge */}
+      {/* Subtle track tint (map color, semi-transparent) */}
+      <mesh geometry={trackGeo} position={[0, 0.005, 0]}>
+        <meshBasicMaterial color={map.trackColor} transparent opacity={0.18} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Left neon edge (brighter) */}
       <mesh geometry={leftEdgeGeo}>
         <meshStandardMaterial
           color={map.edgeColorLeft}
           emissive={map.edgeColorLeft}
-          emissiveIntensity={2}
+          emissiveIntensity={3.5}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* Right neon edge */}
+      {/* Right neon edge (brighter) */}
       <mesh geometry={rightEdgeGeo}>
         <meshStandardMaterial
           color={map.edgeColorRight}
           emissive={map.edgeColorRight}
-          emissiveIntensity={2}
+          emissiveIntensity={3.5}
           side={THREE.DoubleSide}
         />
       </mesh>
+
+      {/* Lane markings (dashed white center line) */}
+      <LaneMarkings />
+
+      {/* Rumble strips (red/white alternating bands inside the neon edges) */}
+      <RumbleStrips />
 
       {/* Barrier walls */}
       <Barriers />
 
       {/* Start/finish line */}
       <StartFinishLine />
+    </>
+  );
+}
+
+/* ─── Dashed white center line along the track ─────────────────────────── */
+function LaneMarkings() {
+  const dashes = useMemo(() => {
+    const pts = getSampledTrackPoints();
+    const n = pts.length;
+    const result: { pos: [number, number, number]; rotY: number }[] = [];
+    // Place dash every 3 segments so they're spaced (dash, gap, dash, gap)
+    for (let i = 0; i < n; i += 3) {
+      const point = pts[i];
+      const nextPoint = pts[(i + 1) % n];
+      const tangent = new THREE.Vector3().subVectors(nextPoint, point).normalize();
+      const rotY = Math.atan2(tangent.x, tangent.z);
+      result.push({ pos: [point.x, 0.03, point.z], rotY });
+    }
+    return result;
+  }, []);
+
+  return (
+    <>
+      {dashes.map((d, i) => (
+        <mesh key={i} position={d.pos} rotation={[0, d.rotY, 0]}>
+          <boxGeometry args={[0.32, 0.01, 1.4]} />
+          <meshStandardMaterial
+            color="#ffffff"
+            emissive="#ffffff"
+            emissiveIntensity={0.8}
+          />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+/* ─── Red/white alternating rumble strips on track edges ───────────────── */
+function RumbleStrips() {
+  const stripPositions = useMemo(() => {
+    const pts = getSampledTrackPoints();
+    const n = pts.length;
+    const result: {
+      pos: [number, number, number];
+      rotY: number;
+      color: string;
+      side: number;
+    }[] = [];
+
+    for (let i = 0; i < n; i++) {
+      const point = pts[i];
+      const nextPoint = pts[(i + 1) % n];
+      const tangent = new THREE.Vector3().subVectors(nextPoint, point).normalize();
+      const right = new THREE.Vector3(tangent.z, 0, -tangent.x);
+      const rotY = Math.atan2(tangent.x, tangent.z);
+      const offset = TRACK_WIDTH / 2 - 0.6; // just inside the neon edge
+      const color = i % 2 === 0 ? "#ff2030" : "#ffffff";
+
+      result.push({
+        pos: [point.x + right.x * offset, 0.04, point.z + right.z * offset],
+        rotY,
+        color,
+        side: 1,
+      });
+      result.push({
+        pos: [point.x - right.x * offset, 0.04, point.z - right.z * offset],
+        rotY,
+        color,
+        side: -1,
+      });
+    }
+    return result;
+  }, []);
+
+  return (
+    <>
+      {stripPositions.map((s, i) => (
+        <mesh key={i} position={s.pos} rotation={[0, s.rotY, 0]}>
+          <boxGeometry args={[1.0, 0.05, 1.6]} />
+          <meshStandardMaterial
+            color={s.color}
+            emissive={s.color}
+            emissiveIntensity={s.color === "#ff2030" ? 0.6 : 0.4}
+            roughness={0.4}
+          />
+        </mesh>
+      ))}
     </>
   );
 }
@@ -75,12 +178,12 @@ function Barriers() {
       const rotY = Math.atan2(tangent.x, tangent.z);
 
       result.push({
-        pos: [point.x + right.x * offset, 0.6, point.z + right.z * offset],
+        pos: [point.x + right.x * offset, 0.7, point.z + right.z * offset],
         rotY,
         side: 1,
       });
       result.push({
-        pos: [point.x - right.x * offset, 0.6, point.z - right.z * offset],
+        pos: [point.x - right.x * offset, 0.7, point.z - right.z * offset],
         rotY,
         side: -1,
       });
@@ -92,12 +195,12 @@ function Barriers() {
     <>
       {barrierPositions.map((b, i) => (
         <mesh key={i} position={b.pos} rotation={[0, b.rotY, 0]}>
-          <boxGeometry args={[1.2, 1.2, 2.5]} />
+          <boxGeometry args={[0.6, 1.4, 2.5]} />
           <meshStandardMaterial
             color={b.side > 0 ? map.barrierBaseLeft : map.barrierBaseRight}
             emissive={b.side > 0 ? map.barrierEmissiveLeft : map.barrierEmissiveRight}
-            emissiveIntensity={0.3}
-            roughness={0.5}
+            emissiveIntensity={1.2}
+            roughness={0.4}
           />
         </mesh>
       ))}
@@ -112,25 +215,25 @@ function StartFinishLine() {
   const rotY = useMemo(() => Math.atan2(startTangent.x, startTangent.z), [startTangent]);
 
   return (
-    <group position={[startPoint.x, 0.03, startPoint.z]} rotation={[0, rotY, 0]}>
+    <group position={[startPoint.x, 0.06, startPoint.z]} rotation={[0, rotY, 0]}>
       {Array.from({ length: 8 }).map((_, col) =>
         Array.from({ length: 3 }).map((_, row) => (
           <mesh
             key={`${col}-${row}`}
             position={[(col - 3.5) * 1.75, 0.02, (row - 1) * 1.5]}
           >
-            <boxGeometry args={[1.7, 0.01, 1.4]} />
+            <boxGeometry args={[1.7, 0.02, 1.4]} />
             <meshStandardMaterial
               color={(col + row) % 2 === 0 ? "#ffffff" : "#111111"}
               emissive={(col + row) % 2 === 0 ? "#ffffff" : "#000000"}
-              emissiveIntensity={0.5}
+              emissiveIntensity={0.7}
             />
           </mesh>
         ))
       )}
-      <mesh position={[0, 0.05, 0]}>
-        <boxGeometry args={[TRACK_WIDTH, 0.02, 0.2]} />
-        <meshBasicMaterial color="#ffff00" transparent opacity={0.8} />
+      <mesh position={[0, 0.07, 0]}>
+        <boxGeometry args={[TRACK_WIDTH, 0.03, 0.25]} />
+        <meshBasicMaterial color="#ffff00" transparent opacity={0.9} />
       </mesh>
     </group>
   );

@@ -300,83 +300,133 @@ export default function Car({
       shakeZ.current = THREE.MathUtils.lerp(shakeZ.current, 0, delta * 12);
     }
 
-    _camOffset.set(shakeX.current, 7, -16);
+    // Low + close behind car (real racing-game feel)
+    _camOffset.set(shakeX.current, 3.2, -8.5);
     _camOffset.applyAxisAngle(_yAxis, carRef.current.rotation.y);
     _camTargetPos.copy(carRef.current.position).add(_camOffset);
 
-    state.camera.position.lerp(_camTargetPos, delta * 8);
+    state.camera.position.lerp(_camTargetPos, delta * 9);
     _lookAt.copy(carRef.current.position);
-    _lookAt.y += 1;
+    _lookAt.y += 1.4;
     state.camera.lookAt(_lookAt);
   }
 
   return (
     <group ref={carRef} position={[position.current.x, 0.5, position.current.z]}>
+      {/* ── Underbody neon glow plane ── */}
+      <mesh position={[0, -0.32, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.6, 4.4]} />
+        <meshBasicMaterial color={glowColor} transparent opacity={0.55} />
+      </mesh>
+      <pointLight position={[0, -0.15, 0]} intensity={2.5} distance={6} color={glowColor} />
+
+      {/* ── Main body — chassis ── */}
       <mesh ref={bodyRef} position={[0, 0.15, 0]}>
-        <boxGeometry args={[1.8, 0.5, 3.8]} />
+        <boxGeometry args={[1.8, 0.5, 3.4]} />
         <meshStandardMaterial color={bodyColor} emissive={glowColor} emissiveIntensity={0.15} roughness={0.3} metalness={0.9} />
       </mesh>
 
-      <mesh position={[0, 0.55, 0.3]}>
-        <boxGeometry args={[1.3, 0.4, 1.6]} />
-        <meshStandardMaterial color="#050510" emissive={glowColor} emissiveIntensity={0.2} roughness={0.2} metalness={0.8} transparent opacity={0.9} />
+      {/* ── Sloped nose cone ── */}
+      <mesh position={[0, 0.05, 1.95]} rotation={[-0.18, 0, 0]}>
+        <boxGeometry args={[1.5, 0.32, 0.9]} />
+        <meshStandardMaterial color={bodyColor} emissive={glowColor} emissiveIntensity={0.18} roughness={0.3} metalness={0.9} />
+      </mesh>
+      {/* Nose tip */}
+      <mesh position={[0, -0.02, 2.35]}>
+        <boxGeometry args={[1.0, 0.18, 0.4]} />
+        <meshStandardMaterial color="#0a0a18" emissive={glowColor} emissiveIntensity={0.4} metalness={0.9} />
       </mesh>
 
-      <mesh position={[0, -0.1, 1.8]}>
-        <boxGeometry args={[2.4, 0.1, 0.5]} />
-        <meshStandardMaterial color="#111130" emissive={glowColor} emissiveIntensity={0.5} metalness={0.9} />
+      {/* ── Sloped rear ── */}
+      <mesh position={[0, 0.18, -1.85]} rotation={[0.22, 0, 0]}>
+        <boxGeometry args={[1.6, 0.4, 0.7]} />
+        <meshStandardMaterial color={bodyColor} emissive={glowColor} emissiveIntensity={0.15} roughness={0.3} metalness={0.9} />
       </mesh>
 
-      <mesh position={[0, 0.5, -1.6]}>
-        <boxGeometry args={[2.2, 0.1, 0.4]} />
-        <meshStandardMaterial color="#111130" emissive={glowColor} emissiveIntensity={0.5} metalness={0.9} />
+      {/* ── Cockpit canopy (tinted glass) ── */}
+      <mesh position={[0, 0.55, 0.25]} rotation={[0.05, 0, 0]}>
+        <boxGeometry args={[1.25, 0.42, 1.5]} />
+        <meshStandardMaterial color="#050510" emissive={glowColor} emissiveIntensity={0.25} roughness={0.05} metalness={0.95} transparent opacity={0.85} />
       </mesh>
 
-      <mesh position={[-0.7, 0.25, -1.6]}>
-        <boxGeometry args={[0.1, 0.5, 0.1]} />
+      {/* ── Front splitter (thin) ── */}
+      <mesh position={[0, -0.08, 2.05]}>
+        <boxGeometry args={[2.1, 0.06, 0.35]} />
+        <meshStandardMaterial color="#111130" emissive={glowColor} emissiveIntensity={0.6} metalness={0.9} />
+      </mesh>
+
+      {/* ── Rear wing (raised on supports) ── */}
+      <mesh position={[-0.7, 0.25, -1.65]}>
+        <boxGeometry args={[0.08, 0.45, 0.1]} />
         <meshStandardMaterial color="#222233" metalness={0.9} />
       </mesh>
-      <mesh position={[0.7, 0.25, -1.6]}>
-        <boxGeometry args={[0.1, 0.5, 0.1]} />
+      <mesh position={[0.7, 0.25, -1.65]}>
+        <boxGeometry args={[0.08, 0.45, 0.1]} />
+        <meshStandardMaterial color="#222233" metalness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.55, -1.65]} rotation={[0.05, 0, 0]}>
+        <boxGeometry args={[2.4, 0.06, 0.55]} />
+        <meshStandardMaterial color="#0a0a18" emissive={glowColor} emissiveIntensity={0.7} metalness={0.95} />
+      </mesh>
+      {/* Wing endplates */}
+      <mesh position={[-1.18, 0.5, -1.65]}>
+        <boxGeometry args={[0.05, 0.22, 0.55]} />
+        <meshStandardMaterial color="#222233" metalness={0.9} />
+      </mesh>
+      <mesh position={[1.18, 0.5, -1.65]}>
+        <boxGeometry args={[0.05, 0.22, 0.55]} />
         <meshStandardMaterial color="#222233" metalness={0.9} />
       </mesh>
 
-      <mesh position={[-1.1, -0.05, 0.1]}>
-        <boxGeometry args={[0.4, 0.35, 2.2]} />
-        <meshStandardMaterial color="#0a0a20" emissive={glowColor} emissiveIntensity={0.1} metalness={0.7} />
+      {/* ── Side pods (over rear wheels) ── */}
+      <mesh position={[-1.1, -0.03, -0.1]}>
+        <boxGeometry args={[0.42, 0.4, 1.9]} />
+        <meshStandardMaterial color="#0a0a20" emissive={glowColor} emissiveIntensity={0.15} metalness={0.7} />
       </mesh>
-      <mesh position={[1.1, -0.05, 0.1]}>
-        <boxGeometry args={[0.4, 0.35, 2.2]} />
-        <meshStandardMaterial color="#0a0a20" emissive={glowColor} emissiveIntensity={0.1} metalness={0.7} />
+      <mesh position={[1.1, -0.03, -0.1]}>
+        <boxGeometry args={[0.42, 0.4, 1.9]} />
+        <meshStandardMaterial color="#0a0a20" emissive={glowColor} emissiveIntensity={0.15} metalness={0.7} />
+      </mesh>
+      {/* Side pod neon strips */}
+      <mesh position={[-1.32, 0.0, -0.1]}>
+        <boxGeometry args={[0.04, 0.08, 1.7]} />
+        <meshStandardMaterial color={glowColor} emissive={glowColor} emissiveIntensity={2.5} />
+      </mesh>
+      <mesh position={[1.32, 0.0, -0.1]}>
+        <boxGeometry args={[0.04, 0.08, 1.7]} />
+        <meshStandardMaterial color={glowColor} emissive={glowColor} emissiveIntensity={2.5} />
       </mesh>
 
-      <mesh position={[-0.5, 0.1, 1.95]}>
-        <boxGeometry args={[0.35, 0.18, 0.06]} />
-        <meshStandardMaterial color="#ffffff" emissive="#88ddff" emissiveIntensity={3} />
+      {/* ── Headlights ── */}
+      <mesh position={[-0.5, 0.08, 2.45]}>
+        <boxGeometry args={[0.32, 0.14, 0.06]} />
+        <meshStandardMaterial color="#ffffff" emissive="#aaddff" emissiveIntensity={4} />
       </mesh>
-      <mesh position={[0.5, 0.1, 1.95]}>
-        <boxGeometry args={[0.35, 0.18, 0.06]} />
-        <meshStandardMaterial color="#ffffff" emissive="#88ddff" emissiveIntensity={3} />
+      <mesh position={[0.5, 0.08, 2.45]}>
+        <boxGeometry args={[0.32, 0.14, 0.06]} />
+        <meshStandardMaterial color="#ffffff" emissive="#aaddff" emissiveIntensity={4} />
       </mesh>
+      <spotLight position={[0, 0.3, 2.4]} angle={0.4} penumbra={0.4} intensity={8} distance={45} color="#aaddff" />
 
-      <spotLight position={[0, 0.3, 2]} angle={0.35} penumbra={0.4} intensity={6} distance={40} color="#aaddff" />
-
-      <mesh ref={exhaustLeftRef} position={[-0.4, -0.05, -2.0]}>
-        <boxGeometry args={[0.2, 0.15, 0.1]} />
+      {/* ── Exhausts ── */}
+      <mesh ref={exhaustLeftRef} position={[-0.4, -0.05, -2.15]}>
+        <boxGeometry args={[0.22, 0.16, 0.12]} />
         <meshStandardMaterial color="#ff4400" emissive="#ff4400" emissiveIntensity={2} />
       </mesh>
-      <mesh ref={exhaustRightRef} position={[0.4, -0.05, -2.0]}>
-        <boxGeometry args={[0.2, 0.15, 0.1]} />
+      <mesh ref={exhaustRightRef} position={[0.4, -0.05, -2.15]}>
+        <boxGeometry args={[0.22, 0.16, 0.12]} />
         <meshStandardMaterial color="#ff4400" emissive="#ff4400" emissiveIntensity={2} />
       </mesh>
-      <pointLight ref={exhaustLightRef} position={[0, 0, -2.1]} intensity={1} distance={8} color="#ff4400" />
+      <pointLight ref={exhaustLightRef} position={[0, 0, -2.25]} intensity={1} distance={8} color="#ff4400" />
 
+      {/* ── Wheels ── */}
       <Wheel ref={leftWheelFR} position={[-1.1, -0.2, 1.2]} />
       <Wheel position={[1.1, -0.2, 1.2]} />
       <Wheel ref={leftWheelBR} position={[-1.1, -0.2, -1.2]} />
       <Wheel position={[1.1, -0.2, -1.2]} />
 
-      <pointLight position={[0, 1, 0]} intensity={0.5} distance={10} color={glowColor} />
+      {/* Cockpit glow */}
+      <pointLight position={[0, 1, 0]} intensity={0.6} distance={10} color={glowColor} />
     </group>
   );
 }

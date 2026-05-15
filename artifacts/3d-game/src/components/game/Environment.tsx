@@ -33,16 +33,27 @@ const NEON_BUILDINGS = [
 function NeonOvalEnvironment() {
   return (
     <>
+      {/* Sky dome — gradient navy to deep purple */}
       <mesh>
-        <sphereGeometry args={[480, 16, 10]} />
-        <meshBasicMaterial color="#06001a" side={THREE.BackSide} />
+        <sphereGeometry args={[480, 24, 16]} />
+        <meshBasicMaterial color="#04001a" side={THREE.BackSide} />
       </mesh>
 
-      <fog attach="fog" args={["#08011a", 80, 360]} />
+      {/* Horizon glow band (pink/purple haze near ground level) */}
+      <mesh position={[0, 18, 0]}>
+        <cylinderGeometry args={[420, 420, 60, 24, 1, true]} />
+        <meshBasicMaterial color="#ff2d78" transparent opacity={0.10} side={THREE.BackSide} />
+      </mesh>
+      <mesh position={[0, 6, 0]}>
+        <cylinderGeometry args={[420, 420, 24, 24, 1, true]} />
+        <meshBasicMaterial color="#aa00ff" transparent opacity={0.16} side={THREE.BackSide} />
+      </mesh>
 
-      <ambientLight intensity={0.2} color="#3300aa" />
-      <directionalLight position={[60, 80, 50]} intensity={0.7} color="#00ddff" />
-      <directionalLight position={[-50, 60, -80]} intensity={0.8} color="#ff00cc" />
+      <fog attach="fog" args={["#0a021c", 100, 380]} />
+
+      <ambientLight intensity={0.25} color="#3300aa" />
+      <directionalLight position={[60, 80, 50]} intensity={0.8} color="#00ddff" />
+      <directionalLight position={[-50, 60, -80]} intensity={0.9} color="#ff00cc" />
 
       {/* Ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
@@ -62,9 +73,64 @@ function NeonOvalEnvironment() {
 
       <Stars radius={280} depth={60} count={2500} factor={5} saturation={1} fade speed={0.4} />
 
+      {/* Distant neon city skyline silhouette */}
+      <DistantCitySkyline />
+
       <NeonBuildingsMesh />
       <AnimatedArches />
     </>
+  );
+}
+
+/* ─── Distant city skyline — ring of low-poly building silhouettes ─── */
+function DistantCitySkyline() {
+  const buildings = useMemo(() => {
+    const arr: { x: number; z: number; w: number; h: number; d: number; col: string; cap: string }[] = [];
+    const caps = ["#ff2d78", "#00e5ff", "#ffcc00", "#bb44ff", "#ff8800", "#00ff88"];
+    const innerR = 250;
+    const outerR = 360;
+    const count = 90;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
+      const radius = innerR + Math.random() * (outerR - innerR);
+      const w = 8 + Math.random() * 18;
+      const h = 30 + Math.random() * 110;
+      const d = 8 + Math.random() * 14;
+      arr.push({
+        x: Math.cos(angle) * radius,
+        z: Math.sin(angle) * radius,
+        w, h, d,
+        col: "#020012",
+        cap: caps[i % caps.length],
+      });
+    }
+    return arr;
+  }, []);
+
+  return (
+    <group>
+      {buildings.map((b, i) => (
+        <group key={i} position={[b.x, 0, b.z]}>
+          {/* Silhouette */}
+          <mesh position={[0, b.h / 2, 0]}>
+            <boxGeometry args={[b.w, b.h, b.d]} />
+            <meshBasicMaterial color={b.col} />
+          </mesh>
+          {/* Glowing rooftop cap */}
+          <mesh position={[0, b.h + 0.4, 0]}>
+            <boxGeometry args={[b.w * 0.85, 0.8, b.d * 0.85]} />
+            <meshBasicMaterial color={b.cap} transparent opacity={0.85} />
+          </mesh>
+          {/* Tiny antenna light */}
+          {b.h > 80 && (
+            <mesh position={[0, b.h + 2, 0]}>
+              <sphereGeometry args={[0.6, 5, 5]} />
+              <meshBasicMaterial color={b.cap} />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </group>
   );
 }
 
