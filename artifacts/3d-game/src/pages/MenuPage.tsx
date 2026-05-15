@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAPS, type MapConfig } from "@/lib/maps";
 import { loadEconomy } from "@/lib/economy";
 import { getCarById } from "@/lib/carDefs";
@@ -517,6 +517,8 @@ function KeyCap({ label }: { label: string }) {
 export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer, onGarage, balance }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const driveRef = useRef<HTMLSpanElement>(null);
+  const [view, setView] = useState<"main" | "selection">("main");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
   const selectedMap  = MAPS.find(m => m.id === selectedMapId) ?? MAPS[0];
   const selectedIdx  = MAPS.findIndex(m => m.id === selectedMapId);
   const selectedTheme = CARD_THEMES[selectedIdx] ?? CARD_THEMES[0];
@@ -1042,7 +1044,6 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
 
         {/* ── TITLE ─────────────────────────────────────────────── */}
         <div style={{position:"relative",textAlign:"center",paddingBottom:4}}>
-          {/* Depth shadow copies — width:100% ensures text-align:center matches main title */}
           {[8,5,2].map((offset,i)=>(
             <h1 key={i} style={{
               position:"absolute",top:offset,left:0,
@@ -1052,190 +1053,272 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
               userSelect:"none",margin:0,lineHeight:1,
             }}>HYPER DRIVE</h1>
           ))}
-          {/* Split-colour title: chrome HYPER + red DRIVE */}
           <h1 ref={titleRef} style={{
             position:"relative",
             fontSize:"clamp(52px,7.5vw,84px)",fontWeight:900,fontFamily:"monospace",letterSpacing:"0.06em",
             userSelect:"none",lineHeight:1,margin:0,
           }}>
-            <span style={{
-              color:C.chromeBrt,
-              display:"inline",
-              textShadow:"0 2px 8px rgba(0,0,0,.9)",
-            }}>HYPER{" "}</span><span ref={driveRef} style={{
-              color:C.redHot,
-              display:"inline",
-              textShadow:`0 2px 8px rgba(0,0,0,.9), 0 0 32px rgba(212,34,20,.65)`,
-            }}>DRIVE</span>
+            <span style={{color:C.chromeBrt,display:"inline",textShadow:"0 2px 8px rgba(0,0,0,.9)"}}>HYPER{" "}</span>
+            <span ref={driveRef} style={{color:C.redHot,display:"inline",textShadow:`0 2px 8px rgba(0,0,0,.9), 0 0 32px rgba(212,34,20,.65)`}}>DRIVE</span>
           </h1>
-          {/* Red racing stripe underline */}
           <div style={{height:3,background:C.red,boxShadow:`0 0 12px ${C.red}`,marginTop:2}}/>
           <div style={{height:1,background:`linear-gradient(90deg,transparent,${C.redHot}88,transparent)`,marginTop:2}}/>
         </div>
 
-        {/* ── CIRCUIT SELECTOR ──────────────────────────────────── */}
-        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:680}}>
-          {/* Label */}
-          <div style={{display:"flex",alignItems:"center",gap:10}}>
-            <div style={{height:1,width:32,background:C.borderLit}}/>
-            <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>SELECT CIRCUIT</span>
-            <div style={{height:1,width:32,background:C.borderLit}}/>
-          </div>
+        {view === "main" ? (
+          /* ══════════════════ MAIN VIEW ══════════════════ */
+          <>
+            {/* PLAY button */}
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420,marginTop:8}}>
+              <button
+                className="start-btn relative w-full"
+                onClick={()=>setView("selection")}
+                style={{
+                  background:`linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`,
+                  border:`1px solid ${C.red}`,
+                  padding:"16px 28px",
+                  color:"#fff",
+                  fontFamily:"monospace",
+                  fontWeight:900,
+                  fontSize:20,
+                  letterSpacing:"0.38em",
+                  cursor:"pointer",
+                  clipPath:"polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%)",
+                  animation:"ignPulse 2.5s ease-in-out infinite",
+                  textShadow:"0 1px 4px rgba(0,0,0,.6)",
+                  position:"relative",
+                }}
+              >
+                <div style={{position:"absolute",top:0,left:"16px",right:"16px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>
+                <div style={{position:"absolute",bottom:0,left:"16px",right:"16px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>
+                ▶ PLAY
+              </button>
 
-          {/* Cards */}
-          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14,width:"100%",padding:"0 8px"}}>
-            {MAPS.map((map,i)=>{
-              const isSelected = map.id === selectedMapId;
-              const theme = CARD_THEMES[i] ?? CARD_THEMES[0];
-              const Svg   = TRACK_SVGS[i]  ?? TRACK_SVGS[0];
-              const diff  = DIFF_COLORS[map.difficulty] ?? DIFF_COLORS.Easy;
-
-              return (
-                <button key={map.id} className="map-card text-left focus:outline-none" onClick={()=>onSelectMap(map)} style={{padding:0,background:"none",border:"none",cursor:"pointer"}}>
-                  <div className="card-inner" style={{
+              {/* Secondary buttons */}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,width:"100%"}}>
+                {[
+                  {label:"GARAGE",     color:C.orange, icon:"⬡", fn:onGarage},
+                  {label:"MULTIPLAYER",color:C.blue,   icon:"⊕", fn:onMultiplayer},
+                  {label:"RECORDS",    color:C.silver, icon:"◈", fn:onLeaderboard},
+                ].map(({label,color,icon,fn})=>(
+                  <button key={label} className="dash-btn" onClick={fn} style={{
                     background:BRUSHED(),
-                    border:`1px solid ${isSelected ? theme.accent : C.borderLit}`,
-                    boxShadow:isSelected ? `0 0 18px ${theme.glow},0 8px 28px #00000099,inset 0 1px 0 rgba(255,255,255,.1)` : `0 4px 18px #00000077,inset 0 1px 0 rgba(255,255,255,.06)`,
-                    overflow:"hidden",
+                    border:`1px solid ${C.borderLit}`,
+                    padding:"10px 8px",
+                    color,
+                    fontFamily:"monospace",
+                    fontWeight:700,
+                    fontSize:10,
+                    letterSpacing:"0.22em",
+                    cursor:"pointer",
+                    boxShadow:`0 0 10px rgba(0,0,0,.6),0 4px 14px #00000088,inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.5)`,
+                    clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                    position:"relative",
                   }}>
-                    {/* Top selection indicator */}
-                    {isSelected && <div style={{height:2,background:theme.accent,boxShadow:`0 0 8px ${theme.accent}`}}/>}
-
-                    {/* Track environment preview */}
-                    <div style={{height:88,background:"#05060a",overflow:"hidden",position:"relative"}}>
-                      <Svg/>
-                      {/* Vignette */}
-                      <div style={{position:"absolute",inset:0,background:"linear-gradient(180deg,transparent 55%,#1a1e24 100%)"}}/>
-                      {/* Corner brackets */}
-                      {[[4,4,"top","left"],[4,4,"top","right"],[4,4,"bottom","left"],[4,4,"bottom","right"]].map(([t,l,vy,hx],bi)=>(
-                        <div key={bi} style={{
-                          position:"absolute",
-                          [vy]:t, [hx]:l,
-                          width:9,height:9,
-                          borderTop:vy==="top"?`1.5px solid ${theme.accent}`:"none",
-                          borderBottom:vy==="bottom"?`1.5px solid ${theme.accent}`:"none",
-                          borderLeft:hx==="left"?`1.5px solid ${theme.accent}`:"none",
-                          borderRight:hx==="right"?`1.5px solid ${theme.accent}`:"none",
-                          opacity:.7,
-                        }}/>
-                      ))}
-                      {/* Circuit label */}
-                      <div style={{position:"absolute",bottom:5,left:0,right:0,display:"flex",justifyContent:"center"}}>
-                        <span style={{color:theme.accent,fontSize:8,letterSpacing:"0.22em",background:"rgba(0,0,0,.75)",padding:"1px 7px",fontFamily:"monospace"}}>{theme.label}</span>
-                      </div>
+                    <div style={{position:"absolute",top:0,left:"8px",right:"8px",height:1,background:"rgba(255,255,255,.12)"}}/>
+                    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
+                      <span style={{fontSize:13,opacity:.8}}>{icon}</span>
+                      <span>{label}</span>
                     </div>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                    {/* Info */}
-                    <div style={{padding:"8px 10px",background:"linear-gradient(180deg,#0f1214 0%,#0a0c0f 100%)"}}>
-                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:3}}>
-                        <span style={{color:isSelected?theme.accent:C.text,fontSize:11,fontWeight:700,letterSpacing:"0.14em"}}>{map.name}</span>
-                        {isSelected && <div style={{width:5,height:5,background:theme.accent,boxShadow:`0 0 5px ${theme.accent}`,transform:"rotate(45deg)"}}/>}
-                      </div>
-                      <p style={{color:C.textMid,fontSize:9,lineHeight:1.45,marginBottom:7}}>{map.description}</p>
-                      {/* Difficulty */}
-                      <div style={{display:"flex",alignItems:"center",gap:8}}>
-                        <div style={{flex:1,height:3,background:C.panelMid,position:"relative",overflow:"hidden"}}>
-                          <div style={{
-                            position:"absolute",left:0,top:0,bottom:0,
-                            width:map.difficulty==="Easy"?"33%":map.difficulty==="Medium"?"66%":"100%",
-                            background:diff.track,
-                            boxShadow:`0 0 5px ${diff.track}88`,
-                          }}/>
-                        </div>
-                        <span style={{color:diff.fg,fontSize:9,fontWeight:700,letterSpacing:"0.18em"}}>{map.difficulty.toUpperCase()}</span>
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── BUTTONS ───────────────────────────────────────────── */}
-        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420}}>
-
-          {/* START RACE — ignition */}
-          <button
-            className="start-btn relative w-full"
-            onClick={()=>onStart(selectedMap)}
-            style={{
-              background:`linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`,
-              border:`1px solid ${C.red}`,
-              padding:"13px 28px",
-              color:"#fff",
-              fontFamily:"monospace",
-              fontWeight:900,
-              fontSize:16,
-              letterSpacing:"0.28em",
-              cursor:"pointer",
-              clipPath:"polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%)",
-              animation:"ignPulse 2.5s ease-in-out infinite",
-              textShadow:"0 1px 4px rgba(0,0,0,.6)",
-              position:"relative",
-            }}
-          >
-            <div style={{position:"absolute",top:0,left:"14px",right:"14px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>
-            <div style={{position:"absolute",bottom:0,left:"14px",right:"14px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>
-            <span style={{marginRight:10,fontSize:16,verticalAlign:"middle"}}>🏁</span>
-            START RACE
-          </button>
-
-          {/* Secondary buttons */}
-          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,width:"100%"}}>
-            {[
-              {label:"GARAGE",    color:C.orange, icon:"⬡", fn:onGarage},
-              {label:"MULTIPLAYER",color:C.blue,   icon:"⊕", fn:onMultiplayer},
-              {label:"RECORDS",   color:C.silver, icon:"◈", fn:onLeaderboard},
-            ].map(({label,color,icon,fn})=>(
-              <button key={label} className="dash-btn" onClick={fn} style={{
-                background:BRUSHED(),
-                border:`1px solid ${C.borderLit}`,
-                padding:"10px 8px",
-                color,
-                fontFamily:"monospace",
-                fontWeight:700,
-                fontSize:10,
-                letterSpacing:"0.22em",
-                cursor:"pointer",
-                boxShadow:`0 0 10px rgba(0,0,0,.6),0 4px 14px #00000088,inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.5)`,
-                clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+            {/* Controls */}
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:6,marginBottom:20}}>
+              <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.35em"}}>CONTROLS</span>
+              <div style={{
+                padding:"10px 16px 12px",
+                backgroundImage:CF,
+                border:`1px solid ${C.border}`,
+                boxShadow:`0 -2px 12px rgba(0,0,0,.6),inset 0 -3px 0 rgba(0,0,0,.6)`,
                 position:"relative",
               }}>
-                <div style={{position:"absolute",top:0,left:"8px",right:"8px",height:1,background:"rgba(255,255,255,.12)"}}/>
-                <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
-                  <span style={{fontSize:13,opacity:.8}}>{icon}</span>
-                  <span>{label}</span>
+                <div style={{position:"absolute",bottom:0,left:"15%",right:"15%",height:1,background:`linear-gradient(90deg,transparent,${C.red}55,transparent)`}}/>
+                <div style={{display:"flex",justifyContent:"center",marginBottom:6}}><KeyCap label="W"/></div>
+                <div style={{display:"flex",gap:6}}><KeyCap label="A"/><KeyCap label="S"/><KeyCap label="D"/></div>
+                <div style={{display:"flex",justifyContent:"center",marginTop:6}}>
+                  <span style={{color:C.textDim,fontSize:7,letterSpacing:"0.22em"}}>SHIFT = BOOST</span>
                 </div>
-              </button>
-            ))}
-          </div>
-        </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          /* ══════════════════ SELECTION VIEW ══════════════════ */
+          <div style={{width:"100%",maxWidth:760,display:"flex",flexDirection:"column",gap:18,paddingBottom:24}}>
 
-        {/* ── CONTROLS ──────────────────────────────────────────── */}
-        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:6,marginBottom:20}}>
-          <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.35em"}}>CONTROLS</span>
-          {/* Carbon platform */}
-          <div style={{
-            padding:"10px 16px 12px",
-            backgroundImage:CF,
-            border:`1px solid ${C.border}`,
-            boxShadow:`0 -2px 12px rgba(0,0,0,.6),inset 0 -3px 0 rgba(0,0,0,.6)`,
-            position:"relative",
-          }}>
-            {/* Red underglow */}
-            <div style={{position:"absolute",bottom:0,left:"15%",right:"15%",height:1,background:`linear-gradient(90deg,transparent,${C.red}55,transparent)`}}/>
-            <div style={{display:"flex",justifyContent:"center",marginBottom:6}}>
-              <KeyCap label="W"/>
+            {/* ← BACK */}
+            <div style={{display:"flex",alignItems:"center",gap:16,marginTop:4}}>
+              <button
+                className="dash-btn"
+                onClick={()=>{setView("main");setSelectedDifficulty(null);}}
+                style={{
+                  background:BRUSHED(),
+                  border:`1px solid ${C.borderLit}`,
+                  padding:"7px 18px",
+                  color:C.silver,
+                  fontFamily:"monospace",
+                  fontWeight:700,
+                  fontSize:10,
+                  letterSpacing:"0.22em",
+                  cursor:"pointer",
+                  clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                }}
+              >← BACK</button>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{height:1,flex:1,width:60,background:`linear-gradient(90deg,${C.borderLit},transparent)`}}/>
+                <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>SELECT YOUR RACE</span>
+              </div>
             </div>
-            <div style={{display:"flex",gap:6}}>
-              <KeyCap label="A"/><KeyCap label="S"/><KeyCap label="D"/>
+
+            {/* ── SECTION 1: SELECT CIRCUIT ── */}
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:3,height:14,background:C.blue}}/>
+                <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>SELECT CIRCUIT</span>
+                <div style={{height:1,flex:1,background:`linear-gradient(90deg,${C.borderLit},transparent)`}}/>
+              </div>
+
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14,width:"100%"}}>
+                {MAPS.map((map,i)=>{
+                  const isSelected = map.id === selectedMapId;
+                  const theme = CARD_THEMES[i] ?? CARD_THEMES[0];
+                  const Svg   = TRACK_SVGS[i]  ?? TRACK_SVGS[0];
+                  const diff  = DIFF_COLORS[map.difficulty] ?? DIFF_COLORS.Easy;
+                  return (
+                    <button key={map.id} className="map-card text-left focus:outline-none" onClick={()=>onSelectMap(map)} style={{padding:0,background:"none",border:"none",cursor:"pointer"}}>
+                      <div className="card-inner" style={{
+                        background:BRUSHED(),
+                        border:`1px solid ${isSelected ? theme.accent : C.borderLit}`,
+                        boxShadow:isSelected ? `0 0 22px ${theme.glow},0 8px 28px #00000099,inset 0 1px 0 rgba(255,255,255,.1)` : `0 4px 18px #00000077,inset 0 1px 0 rgba(255,255,255,.06)`,
+                        overflow:"hidden",
+                      }}>
+                        {isSelected && <div style={{height:2,background:theme.accent,boxShadow:`0 0 10px ${theme.accent}`}}/>}
+                        <div style={{height:88,background:"#05060a",overflow:"hidden",position:"relative"}}>
+                          <Svg/>
+                          <div style={{position:"absolute",inset:0,background:"linear-gradient(180deg,transparent 55%,#1a1e24 100%)"}}/>
+                          {[[4,4,"top","left"],[4,4,"top","right"],[4,4,"bottom","left"],[4,4,"bottom","right"]].map(([t,l,vy,hx],bi)=>(
+                            <div key={bi} style={{
+                              position:"absolute",[vy]:t,[hx]:l,width:9,height:9,
+                              borderTop:vy==="top"?`1.5px solid ${theme.accent}`:"none",
+                              borderBottom:vy==="bottom"?`1.5px solid ${theme.accent}`:"none",
+                              borderLeft:hx==="left"?`1.5px solid ${theme.accent}`:"none",
+                              borderRight:hx==="right"?`1.5px solid ${theme.accent}`:"none",
+                              opacity:.7,
+                            }}/>
+                          ))}
+                          <div style={{position:"absolute",bottom:5,left:0,right:0,display:"flex",justifyContent:"center"}}>
+                            <span style={{color:theme.accent,fontSize:8,letterSpacing:"0.22em",background:"rgba(0,0,0,.75)",padding:"1px 7px",fontFamily:"monospace"}}>{theme.label}</span>
+                          </div>
+                        </div>
+                        <div style={{padding:"8px 10px",background:"linear-gradient(180deg,#0f1214 0%,#0a0c0f 100%)"}}>
+                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:3}}>
+                            <span style={{color:isSelected?theme.accent:C.text,fontSize:11,fontWeight:700,letterSpacing:"0.14em"}}>{map.name}</span>
+                            {isSelected && <div style={{width:5,height:5,background:theme.accent,boxShadow:`0 0 5px ${theme.accent}`,transform:"rotate(45deg)"}}/>}
+                          </div>
+                          <p style={{color:C.textMid,fontSize:9,lineHeight:1.45,marginBottom:7}}>{map.description}</p>
+                          <div style={{display:"flex",alignItems:"center",gap:8}}>
+                            <div style={{flex:1,height:3,background:C.panelMid,position:"relative",overflow:"hidden"}}>
+                              <div style={{
+                                position:"absolute",left:0,top:0,bottom:0,
+                                width:map.difficulty==="Easy"?"33%":map.difficulty==="Medium"?"66%":"100%",
+                                background:diff.track,boxShadow:`0 0 5px ${diff.track}88`,
+                              }}/>
+                            </div>
+                            <span style={{color:diff.fg,fontSize:9,fontWeight:700,letterSpacing:"0.18em"}}>{map.difficulty.toUpperCase()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div style={{display:"flex",justifyContent:"center",marginTop:6}}>
-              <span style={{color:C.textDim,fontSize:7,letterSpacing:"0.22em"}}>SHIFT = BOOST</span>
+
+            {/* ── SECTION 2: SELECT DIFFICULTY ── */}
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:3,height:14,background:C.orange}}/>
+                <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>SELECT DIFFICULTY</span>
+                <div style={{height:1,flex:1,background:`linear-gradient(90deg,${C.borderLit},transparent)`}}/>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
+                {([
+                  {label:"EASY",   color:"#22cc44", glow:"#22cc4444", desc:"Relaxed pace · Forgiving handling"},
+                  {label:"MEDIUM", color:C.orange,  glow:"#e0601844", desc:"Balanced challenge · Standard grip"},
+                  {label:"HARD",   color:C.red,     glow:"#d4221444", desc:"Maximum aggression · Razor grip"},
+                ] as {label:string;color:string;glow:string;desc:string}[]).map(({label,color,glow,desc})=>{
+                  const active = selectedDifficulty === label;
+                  return (
+                    <button
+                      key={label}
+                      onClick={()=>setSelectedDifficulty(label)}
+                      style={{
+                        background: active ? BRUSHED() : C.panel,
+                        border:`1px solid ${active ? color : C.borderLit}`,
+                        boxShadow: active ? `0 0 18px ${glow},0 4px 16px #00000088,inset 0 1px 0 rgba(255,255,255,.1)` : `0 2px 8px #00000066`,
+                        padding:"14px 10px",
+                        cursor:"pointer",
+                        fontFamily:"monospace",
+                        display:"flex",
+                        flexDirection:"column",
+                        alignItems:"center",
+                        gap:6,
+                        transition:"border-color .15s,box-shadow .15s",
+                        position:"relative",
+                        overflow:"hidden",
+                      }}
+                    >
+                      {active && <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:color,boxShadow:`0 0 8px ${color}`}}/>}
+                      <span style={{color: active ? color : C.chrome,fontSize:13,fontWeight:900,letterSpacing:"0.28em",textShadow: active ? `0 0 14px ${color}99` : "none"}}>{label}</span>
+                      <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.1em",textAlign:"center",lineHeight:1.4}}>{desc}</span>
+                      {active && (
+                        <div style={{position:"absolute",bottom:6,right:8,width:5,height:5,background:color,transform:"rotate(45deg)",boxShadow:`0 0 6px ${color}`}}/>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* ── START RACE — disabled until both selected ── */}
+            {(()=>{
+              const ready = !!selectedDifficulty;
+              return (
+                <button
+                  className={ready?"start-btn":""}
+                  disabled={!ready}
+                  onClick={()=>{ if(ready) onStart(selectedMap); }}
+                  style={{
+                    background: ready
+                      ? `linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`
+                      : `linear-gradient(180deg,#2a1010 0%,#1a0c0c 100%)`,
+                    border:`1px solid ${ready ? C.red : "#2a1818"}`,
+                    padding:"14px 28px",
+                    color: ready ? "#fff" : C.textDim,
+                    fontFamily:"monospace",
+                    fontWeight:900,
+                    fontSize:16,
+                    letterSpacing:"0.28em",
+                    cursor: ready ? "pointer" : "not-allowed",
+                    clipPath:"polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%)",
+                    animation: ready ? "ignPulse 2.5s ease-in-out infinite" : "none",
+                    textShadow: ready ? "0 1px 4px rgba(0,0,0,.6)" : "none",
+                    position:"relative",
+                    width:"100%",
+                    transition:"background .2s,border-color .2s,color .2s",
+                  }}
+                >
+                  {ready && <div style={{position:"absolute",top:0,left:"14px",right:"14px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>}
+                  {ready && <div style={{position:"absolute",bottom:0,left:"14px",right:"14px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>}
+                  {ready ? <><span style={{marginRight:10,fontSize:16,verticalAlign:"middle"}}>🏁</span>START RACE</> : "SELECT CIRCUIT + DIFFICULTY"}
+                </button>
+              );
+            })()}
+
           </div>
-        </div>
+        )}
 
       </div>
     </div>
