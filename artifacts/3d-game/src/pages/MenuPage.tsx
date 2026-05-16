@@ -587,7 +587,64 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         .key-cap:active{transform:translateY(2px)}
         .key-cap{transition:transform .08s,filter .12s}
         .start-btn,.dash-btn{transition:transform .12s,filter .12s}
+
+        @keyframes menuHlPulse{0%,100%{opacity:.55}50%{opacity:1}}
+        .menu-hl{animation:menuHlPulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+        @keyframes menuLanePulse{0%,100%{opacity:.08}40%{opacity:.55}}
+        .menu-lane{animation:menuLanePulse 1.1s linear infinite}
+        @keyframes menuWinFlicker{0%,100%{opacity:.55}38%{opacity:.06}55%{opacity:.92}78%{opacity:.18}}
+        .menu-win{animation:menuWinFlicker 3.6s ease-in-out infinite}
+        @keyframes menuDriveGlow{
+          0%,100%{text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 18px rgba(212,34,20,.45)}
+          50%   {text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 44px rgba(255,80,40,.95), 0 0 80px rgba(212,34,20,.55)}
+        }
+        .menu-drive{animation:menuDriveGlow 2.6s ease-in-out infinite}
+        @keyframes menuHyperShimmer{
+          0%,100%{filter:brightness(1) drop-shadow(0 0 6px rgba(255,255,255,.25))}
+          50%   {filter:brightness(1.18) drop-shadow(0 0 16px rgba(255,255,255,.55))}
+        }
+        .menu-hyper{animation:menuHyperShimmer 3.4s ease-in-out infinite}
+
+        .menu-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+        .menu-particles span{position:absolute;display:block;height:2px;border-radius:2px;
+          background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95),rgba(255,255,255,0));
+          box-shadow:0 0 6px rgba(255,255,255,.6);will-change:transform,opacity;
+          animation:menuStreak linear infinite;left:100%}
+        .menu-particles span.cy{background:linear-gradient(90deg,rgba(0,229,255,0),rgba(0,229,255,.95),rgba(0,229,255,0));box-shadow:0 0 8px rgba(0,229,255,.7)}
+        .menu-particles span.pk{background:linear-gradient(90deg,rgba(255,45,120,0),rgba(255,45,120,.95),rgba(255,45,120,0));box-shadow:0 0 8px rgba(255,45,120,.7)}
+        @keyframes menuStreak{
+          0%  {transform:translate3d(20vw,0,0);opacity:0}
+          8%  {opacity:1}
+          92% {opacity:1}
+          100%{transform:translate3d(-120vw,0,0);opacity:0}
+        }
+        @media (prefers-reduced-motion: reduce){
+          .menu-hl,.menu-lane,.menu-win,.menu-drive,.menu-hyper,.menu-particles span{animation:none !important}
+          .menu-particles{display:none}
+        }
       `}</style>
+
+      {/* ── SPEED PARTICLES OVERLAY ──────────────────────────────── */}
+      <div className="menu-particles" aria-hidden>
+        {[
+          {top:"12%",dur:2.2,delay:-0.3,w:90,cls:""},
+          {top:"22%",dur:3.4,delay:-1.1,w:60,cls:"cy"},
+          {top:"31%",dur:2.8,delay:-2.0,w:120,cls:""},
+          {top:"42%",dur:1.9,delay:-0.6,w:70,cls:"pk"},
+          {top:"49%",dur:3.0,delay:-2.4,w:100,cls:"cy"},
+          {top:"57%",dur:2.4,delay:-1.5,w:80,cls:""},
+          {top:"63%",dur:1.7,delay:-0.9,w:140,cls:""},
+          {top:"68%",dur:2.6,delay:-2.1,w:55,cls:"pk"},
+          {top:"73%",dur:2.0,delay:-0.4,w:110,cls:"cy"},
+          {top:"78%",dur:1.6,delay:-1.3,w:90,cls:""},
+          {top:"83%",dur:2.3,delay:-1.8,w:130,cls:""},
+          {top:"88%",dur:1.5,delay:-0.2,w:70,cls:"pk"},
+          {top:"93%",dur:2.1,delay:-1.0,w:100,cls:""},
+        ].map((p,i)=>(
+          <span key={i} className={p.cls}
+            style={{top:p.top,width:p.w,animationDuration:`${p.dur}s`,animationDelay:`${p.delay}s`}}/>
+        ))}
+      </div>
 
       {/* ── ANIME NIGHT TRACK BACKGROUND ─────────────────────────── */}
       <svg
@@ -699,7 +756,8 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                 if((bi*7+row*5+col*11)%5===0) return null;
                 const colors=["#00e5ff","#ff2d78","#ffcc00","#bb44ff","#00ff88","#ff8c00"];
                 const clr=colors[(bi*3+row*2+col*4)%colors.length];
-                return <rect key={row+"-"+col} x={b.x+4+col*13} y={380-b.h+8+row*24} width={8} height={6} fill={clr} opacity={(0.45+(col%4)*0.12)}/>;
+                const flick=(bi*3+row*2+col)%4===0;
+                return <rect key={row+"-"+col} className={flick?"menu-win":undefined} style={flick?{animationDelay:`${((bi*0.7+row*0.4+col*0.3)%4).toFixed(2)}s`}:undefined} x={b.x+4+col*13} y={380-b.h+8+row*24} width={8} height={6} fill={clr} opacity={(0.45+(col%4)*0.12)}/>;
               })
             )}
           </g>
@@ -724,7 +782,8 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                 if((bi*11+row*7+col*3)%5===0) return null;
                 const colors=["#00e5ff","#ff2d78","#ffcc00","#bb44ff","#ff8c00","#00ff88"];
                 const clr=colors[(bi*5+row*3+col*2)%colors.length];
-                return <rect key={row+"-"+col} x={b.x+4+col*13} y={380-b.h+8+row*24} width={8} height={6} fill={clr} opacity={(0.45+(row%4)*0.12)}/>;
+                const flick=(bi*5+row+col*2)%4===0;
+                return <rect key={row+"-"+col} className={flick?"menu-win":undefined} style={flick?{animationDelay:`${((bi*0.5+row*0.3+col*0.6)%4).toFixed(2)}s`}:undefined} x={b.x+4+col*13} y={380-b.h+8+row*24} width={8} height={6} fill={clr} opacity={(0.45+(row%4)*0.12)}/>;
               })
             )}
           </g>
@@ -773,7 +832,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         {[
           {y1:394,y2:418},{y1:428,y2:458},{y1:468,y2:506},{y1:518,y2:562},{y1:572,y2:622},{y1:634,y2:690},
         ].map((d,i)=>(
-          <line key={i} x1={640} y1={d.y1} x2={640} y2={d.y2} stroke="white" strokeWidth={1.2+i*0.3} opacity={0.18}/>
+          <line key={i} className="menu-lane" style={{animationDelay:`${-i*0.16}s`}} x1={640} y1={d.y1} x2={640} y2={d.y2} stroke="white" strokeWidth={1.2+i*0.3} opacity={0.18}/>
         ))}
 
         {/* Track left neon edge — CYAN */}
@@ -808,6 +867,9 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         ))}
 
         {/* ════ CAR 3 — YELLOW — DISTANT (far right) ════ */}
+        <g>
+          <animateTransform attributeName="transform" attributeType="XML" type="translate"
+            values="900,0; -1100,0" dur="22s" begin="-3s" repeatCount="indefinite"/>
         <ellipse cx="910" cy="514" rx="90" ry="12" fill="#ffcc00" opacity="0.10" filter="url(#anGlowMid)"/>
         {/* Body */}
         <polygon points="975,511 865,511 852,496 860,481 876,472 904,468 932,469 952,477 968,491 975,511"
@@ -831,13 +893,17 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         <circle cx="878" cy="512" r="11" fill="#252240"/>
         <circle cx="878" cy="512" r="6"  fill="#777"/>
         {/* Headlight */}
-        <ellipse cx="966" cy="494" rx="7" ry="4" fill="white"   opacity="0.95" filter="url(#anGlowTight)"/>
+        <ellipse className="menu-hl" cx="966" cy="494" rx="7" ry="4" fill="white"   opacity="0.95" filter="url(#anGlowTight)"/>
         {/* Taillight */}
         <rect x="853" y="488" width="6" height="12" rx="1" fill="#ff4400" opacity="0.90" filter="url(#anGlowTight)"/>
         {/* Number */}
         <text x="908" y="505" textAnchor="middle" fill="white" fontSize="9" fontWeight="bold" fontFamily="monospace" opacity="0.80">03</text>
+        </g>
 
         {/* ════ CAR 2 — CYAN — MID DISTANCE (center-right) ════ */}
+        <g>
+          <animateTransform attributeName="transform" attributeType="XML" type="translate"
+            values="1000,0; -1300,0" dur="15s" begin="-9s" repeatCount="indefinite"/>
         <ellipse cx="695" cy="596" rx="128" ry="16" fill="url(#anCar2Glow)" filter="url(#anGlowMid)"/>
         {/* Motion blur trail */}
         <polygon points="558,591 558,574 622,570 646,576 646,591" fill="#00e5ff" opacity="0.07" filter="url(#anMotionBlur)"/>
@@ -869,14 +935,18 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         <line x1="618" y1="574" x2="618" y2="612" stroke="#3a3a3a" strokeWidth="2"/>
         <line x1="599" y1="593" x2="637" y2="593" stroke="#3a3a3a" strokeWidth="2"/>
         {/* Headlight */}
-        <ellipse cx="786" cy="571" rx="12" ry="7"  fill="white"   opacity="0.95" filter="url(#anGlowSharp)"/>
-        <ellipse cx="786" cy="571" rx="8"  ry="5"  fill="#aaeeff"/>
+        <ellipse className="menu-hl" cx="786" cy="571" rx="12" ry="7"  fill="white"   opacity="0.95" filter="url(#anGlowSharp)"/>
+        <ellipse className="menu-hl" cx="786" cy="571" rx="8"  ry="5"  fill="#aaeeff"/>
         {/* Taillight */}
         <rect x="569" y="562" width="9"  height="18" rx="1" fill="#ff1a00" opacity="0.90" filter="url(#anGlowSharp)"/>
         {/* Number */}
         <text x="684" y="578" textAnchor="middle" fill="white" fontSize="13" fontWeight="bold" fontFamily="monospace" opacity="0.85">07</text>
+        </g>
 
         {/* ════ CAR 1 — HOT PINK — FOREGROUND (hero car, largest) ════ */}
+        <g>
+          <animateTransform attributeName="transform" attributeType="XML" type="translate"
+            values="1500,0; -1600,0" dur="11s" begin="-2s" repeatCount="indefinite"/>
         {/* Ground glow */}
         <ellipse cx="380" cy="672" rx="200" ry="22" fill="url(#anCar1Glow)" filter="url(#anGlowMid)"/>
         {/* Motion blur trail (behind car) */}
@@ -954,8 +1024,8 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         <circle cx="258" cy="670" r="5"  fill="#444"/>
 
         {/* ── Headlight (front) ── */}
-        <ellipse cx="564" cy="640" rx="15" ry="9" fill="white"   opacity="0.95" filter="url(#anGlowSharp)"/>
-        <ellipse cx="564" cy="640" rx="11" ry="6" fill="#cce0ff"/>
+        <ellipse className="menu-hl" cx="564" cy="640" rx="15" ry="9" fill="white"   opacity="0.95" filter="url(#anGlowSharp)"/>
+        <ellipse className="menu-hl" cx="564" cy="640" rx="11" ry="6" fill="#cce0ff"/>
         {/* Headlight beam */}
         <polygon points="578,635 578,646 680,682 680,670" fill="white" opacity="0.04"/>
 
@@ -968,6 +1038,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
 
         {/* Neon undercar glow */}
         <ellipse cx="378" cy="716" rx="175" ry="9" fill="#ff1a6e" opacity="0.22" filter="url(#anGlowMid)"/>
+        </g>
 
         {/* ════ OVERLAYS (for UI readability) ════ */}
         <rect width="1280" height="720" fill="url(#anVig)"/>
@@ -1001,8 +1072,8 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             fontSize:"clamp(52px,7.5vw,84px)",fontWeight:900,fontFamily:"monospace",letterSpacing:"0.06em",
             userSelect:"none",lineHeight:1,margin:0,
           }}>
-            <span style={{color:C.chromeBrt,display:"inline",textShadow:"0 2px 8px rgba(0,0,0,.9)"}}>HYPER{" "}</span>
-            <span ref={driveRef} style={{color:C.redHot,display:"inline",textShadow:`0 2px 8px rgba(0,0,0,.9), 0 0 32px rgba(212,34,20,.65)`}}>DRIVE</span>
+            <span className="menu-hyper" style={{color:C.chromeBrt,display:"inline",textShadow:"0 2px 8px rgba(0,0,0,.9)"}}>HYPER{" "}</span>
+            <span ref={driveRef} className="menu-drive" style={{color:C.redHot,display:"inline"}}>DRIVE</span>
           </h1>
           <div style={{height:3,background:C.red,boxShadow:`0 0 12px ${C.red}`,marginTop:2}}/>
           <div style={{height:1,background:`linear-gradient(90deg,transparent,${C.redHot}88,transparent)`,marginTop:2}}/>
