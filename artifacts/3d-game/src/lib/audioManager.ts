@@ -396,6 +396,158 @@ class AudioManager {
     osc.stop(t + 0.08);
   }
 
+  // ─── Background music (synthwave loop) ─────────────────────────────────────
+
+  private musicGain: GainNode | null = null;
+  private musicNodes: { osc: OscillatorNode; gain: GainNode; lfo?: OscillatorNode; lfoGain?: GainNode }[] = [];
+  private musicTimer: number | null = null;
+  private musicRunning = false;
+
+  startMusic() {
+    this.init();
+    this.ensureCtxRunning();
+    if (this.musicRunning || !this.ctx || !this.masterGain) return;
+    this.musicRunning = true;
+
+    const ctx = this.ctx;
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    out.connect(this.masterGain);
+    out.gain.setTargetAtTime(0.07, ctx.currentTime, 1.2);
+    this.musicGain = out;
+
+    // Soft-clip / warm filter for the whole bed
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2400;
+    lp.Q.value = 0.4;
+    lp.connect(out);
+
+    // ── Pad: two slightly detuned saws through the LP, gentle LFO on cutoff
+    const padFreqs = [
+      [110.0, 110.6],   // A2
+      [130.81, 131.5],  // C3
+      [98.0, 98.5],     // G2
+      [123.47, 124.1],  // B2
+    ];
+    const padBus = ctx.createGain();
+    padBus.gain.value = 0.22;
+    padBus.connect(lp);
+
+    let chordIdx = 0;
+    const padOscA = ctx.createOscillator();
+    const padOscB = ctx.createOscillator();
+    padOscA.type = "sawtooth";
+    padOscB.type = "sawtooth";
+    padOscA.frequency.value = padFreqs[0][0];
+    padOscB.frequency.value = padFreqs[0][1];
+    padOscA.connect(padBus);
+    padOscB.connect(padBus);
+    padOscA.start();
+    padOscB.start();
+
+    // LFO on filter cutoff for movement
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.12;
+    lfoGain.gain.value = 600;
+    lfo.connect(lfoGain);
+    lfoGain.connect(lp.frequency);
+    lfo.start();
+
+    this.musicNodes.push(
+      { osc: padOscA, gain: padBus },
+      { osc: padOscB, gain: padBus },
+      { osc: lfo, gain: lfoGain, lfo, lfoGain },
+    );
+
+    // ── Bass: square one octave below the chord root, sequenced
+    const bassGain = ctx.createGain();
+    bassGain.gain.value = 0.16;
+    bassGain.connect(lp);
+    const bassOsc = ctx.createOscillator();
+    bassOsc.type = "square";
+    bassOsc.frequency.value = padFreqs[0][0] / 2;
+    bassOsc.connect(bassGain);
+    bassOsc.start();
+    this.musicNodes.push({ osc: bassOsc, gain: bassGain });
+
+    // ── Arp: triangle, plays 8th-note pattern; scheduled in JS timer
+    const arpGain = ctx.createGain();
+    arpGain.gain.value = 0;
+    arpGain.connect(lp);
+    const arpOsc = ctx.createOscillator();
+    arpOsc.type = "triangle";
+    arpOsc.connect(arpGain);
+    arpOsc.start();
+    this.musicNodes.push({ osc: arpOsc, gain: arpGain });
+
+    // Scale degrees (relative to current chord root) for a synthwave-y arp
+    const arpPattern = [0, 7, 12, 7, 4, 7, 12, 16];
+    const semitone = (root: number, n: number) => root * Math.pow(2, n / 12);
+
+    let step = 0;
+    const tick = () => {
+      if (!this.musicRunning || !this.ctx) return;
+      const t = this.ctx.currentTime;
+
+      // Advance chord every 8 steps (1 bar of 8th notes)
+      if (step % 8 === 0) {
+        chordIdx = (chordIdx + (step === 0 ? 0 : 1)) % padFreqs.length;
+        const [a, b] = padFreqs[chordIdx];
+        padOscA.frequency.setTargetAtTime(a, t, 0.4);
+        padOscB.frequency.setTargetAtTime(b, t, 0.4);
+        bassOsc.frequency.setTargetAtTime(a / 2, t, 0.05);
+      }
+
+      const root = padFreqs[chordIdx][0];
+      const arpFreq = semitone(root, arpPattern[step % arpPattern.length]) * 2; // up an octave
+      arpOsc.frequency.setValueAtTime(arpFreq, t);
+      arpGain.gain.cancelScheduledValues(t);
+      arpGain.gain.setValueAtTime(0.0, t);
+      arpGain.gain.linearRampToValueAtTime(0.09, t + 0.01);
+      arpGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+
+      step++;
+    };
+    tick();
+    // 8th notes at ~92 BPM → 326 ms
+    this.musicTimer = window.setInterval(tick, 326);
+  }
+
+  stopMusic() {
+    if (!this.musicRunning) return;
+    this.musicRunning = false;
+
+    if (this.musicTimer !== null) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+
+    const ctx = this.ctx;
+    if (!ctx || !this.musicGain) return;
+    const t = ctx.currentTime;
+    this.musicGain.gain.cancelScheduledValues(t);
+    this.musicGain.gain.setTargetAtTime(0, t, 0.4);
+
+    const nodes = this.musicNodes.slice();
+    const fadeMs = 1500;
+    setTimeout(() => {
+      for (const n of nodes) {
+        try { n.osc.stop(); } catch { /* noop */ }
+        try { n.osc.disconnect(); } catch { /* noop */ }
+        try { n.gain.disconnect(); } catch { /* noop */ }
+      }
+      try { this.musicGain?.disconnect(); } catch { /* noop */ }
+      this.musicGain = null;
+    }, fadeMs);
+    this.musicNodes = [];
+  }
+
+  isMusicRunning() {
+    return this.musicRunning;
+  }
+
   // ─── Mute ──────────────────────────────────────────────────────────────────
 
   setMuted(muted: boolean) {

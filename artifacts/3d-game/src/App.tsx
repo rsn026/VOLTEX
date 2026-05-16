@@ -35,6 +35,42 @@ export default function App() {
     audioManager.setMuted(loadSettings().muted);
   }, []);
 
+  // Start background music on first user interaction (browser autoplay policy
+  // requires a gesture). The masterGain mute path applies, so the SETTINGS
+  // mute toggle silences music too.
+  useEffect(() => {
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      audioManager.unlock();
+      audioManager.startMusic();
+      window.removeEventListener("pointerdown", start, true);
+      window.removeEventListener("keydown", start, true);
+      window.removeEventListener("touchstart", start, true);
+    };
+    window.addEventListener("pointerdown", start, true);
+    window.addEventListener("keydown", start, true);
+    window.addEventListener("touchstart", start, true);
+    return () => {
+      window.removeEventListener("pointerdown", start, true);
+      window.removeEventListener("keydown", start, true);
+      window.removeEventListener("touchstart", start, true);
+    };
+  }, []);
+
+  // Pause background music while the in-race screen is up so it doesn't
+  // compete with the engine. Resume otherwise.
+  useEffect(() => {
+    if (screen === "game") {
+      audioManager.stopMusic();
+    } else {
+      // Only restart if user has already interacted (audioManager.startMusic
+      // is a no-op without an unlocked AudioContext).
+      audioManager.startMusic();
+    }
+  }, [screen]);
+
   // Handle Stripe Checkout return URL params (?shop_status=success&session_id=... | ?shop_status=cancel)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
