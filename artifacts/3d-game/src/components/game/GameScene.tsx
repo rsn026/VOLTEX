@@ -31,6 +31,7 @@ interface GameSceneProps {
   multiplayerMode?: boolean;
   onBotUpdate?: (index: number, lap: number, boostActive: boolean) => void;
   aiDifficulty?: AiDifficulty;
+  championshipLevel?: number;
   carStats?: CarStats;
   bodyColor?: string;
   glowColor?: string;
@@ -45,6 +46,7 @@ export default function GameScene({
   multiplayerMode = false,
   onBotUpdate,
   aiDifficulty = "MEDIUM",
+  championshipLevel,
   carStats,
   bodyColor,
   glowColor,
@@ -83,6 +85,7 @@ export default function GameScene({
               isRacing={isRacing}
               onUpdate={onBotUpdate}
               difficulty={aiDifficulty}
+              level={championshipLevel}
               playerPositionRef={carPositionRef}
             />
           )}

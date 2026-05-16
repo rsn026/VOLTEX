@@ -263,6 +263,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
         multiplayerMode={isMultiplayer}
         onBotUpdate={!isMultiplayer ? handleBotUpdate : undefined}
         aiDifficulty={aiDifficulty}
+        championshipLevel={championshipLevel}
         carStats={carStats}
         bodyColor={selectedCar.bodyColor}
         glowColor={selectedCar.glowColor}

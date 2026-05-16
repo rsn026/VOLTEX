@@ -75,11 +75,34 @@ export const BOT_CONFIGS: BotConfig[] = [
   },
 ];
 
-const DIFFICULTY: Record<AiDifficulty, { speed: number; mistake: number; brake: number; aggression: number; cornerGrip: number; }> = {
-  EASY:   { speed: 0.84, mistake: 1.9, brake: 0.80, aggression: 0.65, cornerGrip: 0.85 },
-  MEDIUM: { speed: 1.00, mistake: 1.0, brake: 1.00, aggression: 1.00, cornerGrip: 1.00 },
-  HARD:   { speed: 1.12, mistake: 0.45, brake: 1.20, aggression: 1.30, cornerGrip: 1.10 },
+const DIFFICULTY: Record<AiDifficulty, { mistake: number; brake: number; aggression: number; cornerGrip: number; }> = {
+  EASY:   { mistake: 1.9,  brake: 0.80, aggression: 0.65, cornerGrip: 0.85 },
+  MEDIUM: { mistake: 1.0,  brake: 1.00, aggression: 1.00, cornerGrip: 1.00 },
+  HARD:   { mistake: 0.45, brake: 1.20, aggression: 1.30, cornerGrip: 1.10 },
 };
+
+export const BOT_SPEED_TUNING = {
+  difficulty: {
+    EASY:   { speedMul: 0.78 },
+    MEDIUM: { speedMul: 1.00 },
+    HARD:   { speedMul: 1.20 },
+  } as Record<AiDifficulty, { speedMul: number }>,
+  level: {
+    min: 1,
+    max: 20,
+    minMul: 0.92,
+    maxMul: 1.20,
+  },
+};
+
+export function getBotSpeedMultiplier(difficulty: AiDifficulty, level?: number): number {
+  const dm = BOT_SPEED_TUNING.difficulty[difficulty].speedMul;
+  if (level === undefined || !Number.isFinite(level)) return dm;
+  const { min, max, minMul, maxMul } = BOT_SPEED_TUNING.level;
+  const t = Math.max(0, Math.min(1, (level - min) / (max - min)));
+  const lm = minMul + t * (maxMul - minMul);
+  return dm * lm;
+}
 
 interface RacingLine {
   right: THREE.Vector3[];     // unit perpendicular to tangent, "right" of travel
@@ -146,11 +169,12 @@ interface AiBotProps {
   index: number;
   isRacing: boolean;
   difficulty: AiDifficulty;
+  level?: number;
   playerPositionRef?: React.MutableRefObject<THREE.Vector3>;
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-function AiBot({ config, index, isRacing, difficulty, playerPositionRef, onUpdate }: AiBotProps) {
+function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, onUpdate }: AiBotProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const bodyRef = useRef<THREE.Mesh>(null!);
   const exhaustLeftRef = useRef<THREE.Mesh>(null!);
@@ -162,6 +186,7 @@ function AiBot({ config, index, isRacing, difficulty, playerPositionRef, onUpdat
   const line = useMemo(() => buildRacingLine(pts), [pts]);
   const boostPads = useMemo(() => getBoostPadPositions(), []);
   const diff = DIFFICULTY[difficulty];
+  const speedMul = getBotSpeedMultiplier(difficulty, level);
   const pers = config.personality;
 
   const segRef = useRef(config.startSegment);
@@ -351,7 +376,7 @@ function AiBot({ config, index, isRacing, difficulty, playerPositionRef, onUpdat
       const v = config.speed * (1 - line.curvAbs[idx] * cornerScale) * pers.straightBoost;
       if (v < safeMin) safeMin = v;
     }
-    let targetSpeed = safeMin * diff.speed * rubber;
+    let targetSpeed = safeMin * speedMul * rubber;
     if (isBoost) targetSpeed *= BOT_BOOST_MULT;
     if (frontBlocked) targetSpeed *= 0.7;
     if (bumpedUntilRef.current > elapsedRef.current) targetSpeed *= 0.6;
@@ -533,11 +558,12 @@ function AiBot({ config, index, isRacing, difficulty, playerPositionRef, onUpdat
 interface AiBotsProps {
   isRacing: boolean;
   difficulty?: AiDifficulty;
+  level?: number;
   playerPositionRef?: React.MutableRefObject<THREE.Vector3>;
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-export default function AiBots({ isRacing, difficulty = "MEDIUM", playerPositionRef, onUpdate }: AiBotsProps) {
+export default function AiBots({ isRacing, difficulty = "MEDIUM", level, playerPositionRef, onUpdate }: AiBotsProps) {
   return (
     <>
       {BOT_CONFIGS.map((cfg, i) => (
@@ -547,6 +573,7 @@ export default function AiBots({ isRacing, difficulty = "MEDIUM", playerPosition
           index={i}
           isRacing={isRacing}
           difficulty={difficulty}
+          level={level}
           playerPositionRef={playerPositionRef}
           onUpdate={onUpdate}
         />
