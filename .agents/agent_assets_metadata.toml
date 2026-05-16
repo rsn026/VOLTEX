@@ -1,3 +1,8 @@
 uploads = []
 generated = []
-outputs = []
+
+[[outputs]]
+id = "V3BriCRfIeQATjCd2WZBm"
+uri = "file://GAME_DESCRIPTION.md"
+type = "text"
+title = "VOLTEX — Game Description"
