@@ -639,31 +639,41 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
         {view === "main" ? (
           /* ══════════════════ MAIN VIEW ══════════════════ */
           <>
-            {/* PLAY button */}
-            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420,marginTop:"clamp(40px, 18vh, 220px)"}}>
-              <button
-                className="start-btn relative w-full"
-                onClick={()=>setView("championship")}
-                style={{
-                  background:`linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`,
-                  border:`1px solid ${C.red}`,
-                  padding:"16px 28px",
-                  color:"#fff",
-                  fontFamily:"monospace",
-                  fontWeight:900,
-                  fontSize:20,
-                  letterSpacing:"0.38em",
-                  cursor:"pointer",
-                  clipPath:"polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%)",
-                  animation:"ignPulse 2.5s ease-in-out infinite",
-                  textShadow:"0 1px 4px rgba(0,0,0,.6)",
-                  position:"relative",
-                }}
-              >
-                <div style={{position:"absolute",top:0,left:"16px",right:"16px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>
-                <div style={{position:"absolute",bottom:0,left:"16px",right:"16px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>
-                ▶ PLAY
-              </button>
+            {/* CHAMPIONSHIP + FREE RACE — side-by-side */}
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:560,marginTop:"clamp(40px, 18vh, 220px)"}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,width:"100%"}}>
+                {([
+                  { label:"CHAMPIONSHIP", icon:"▶", primary:C.red,  hot:C.redHot, deep:"#a01808", target:"championship" as const },
+                  { label:"FREE RACE",    icon:"⚙", primary:C.blue, hot:"#3da2ff", deep:"#0a3a78", target:"freeRace" as const },
+                ]).map(({label,icon,primary,hot,deep,target})=>(
+                  <button
+                    key={label}
+                    className="start-btn relative w-full"
+                    onClick={()=>setView(target)}
+                    style={{
+                      background:`linear-gradient(180deg,${hot} 0%,${primary} 45%,${deep} 100%)`,
+                      border:`1px solid ${primary}`,
+                      padding:"16px 18px",
+                      color:"#fff",
+                      fontFamily:"monospace",
+                      fontWeight:900,
+                      fontSize:16,
+                      letterSpacing:"0.28em",
+                      cursor:"pointer",
+                      clipPath:"polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%)",
+                      animation:"ignPulse 2.5s ease-in-out infinite",
+                      textShadow:"0 1px 4px rgba(0,0,0,.6)",
+                      boxShadow:`0 0 18px ${primary}99,0 6px 28px #00000099,inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.5)`,
+                      position:"relative",
+                      whiteSpace:"nowrap",
+                    }}
+                  >
+                    <div style={{position:"absolute",top:0,left:"16px",right:"16px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>
+                    <div style={{position:"absolute",bottom:0,left:"16px",right:"16px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>
+                    <span style={{marginRight:8}}>{icon}</span>{label}
+                  </button>
+                ))}
+              </div>
 
               {/* Secondary buttons */}
               <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,width:"100%"}}>
@@ -835,7 +845,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             <div style={{display:"flex",alignItems:"center",gap:16,marginTop:4}}>
               <button
                 className="dash-btn"
-                onClick={()=>{setView("championship");setSelectedDifficulty(null);}}
+                onClick={()=>{setView("main");setSelectedDifficulty(null);}}
                 style={{
                   background:BRUSHED(),
                   border:`1px solid ${C.borderLit}`,
