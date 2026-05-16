@@ -6,9 +6,3 @@ id = "x5ZdkkLFOg5FBrnE6a6s_"
 uri = "file://attached_assets/generated_audio/racing_engine_v6_pulls.mp3"
 type = "audio"
 title = "Racing Engine V6 — Idle, Pulls & Gear Shifts (12s)"
-
-[[outputs]]
-id = "dH0XQvGQtYyg5WZdCOj0F"
-uri = "file://attached_assets/generated_audio/racing_engine_turbo_pulls.mp3"
-type = "audio"
-title = "Racing Engine — Turbo Acceleration (8s)"
