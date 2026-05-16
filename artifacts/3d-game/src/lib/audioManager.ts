@@ -111,21 +111,25 @@ class AudioManager {
     this.ensureCtxRunning();
 
     const t = this.ctx.currentTime;
-    const norm = Math.min(1, speedKmh / maxSpeedKmh);
+    const rawNorm = Math.max(0, Math.min(1, speedKmh / maxSpeedKmh));
+    // Slight ease-in curve: low-speed range is more spread out so the rev
+    // build-up feels gradual instead of jumping straight to a high pitch.
+    const norm = Math.pow(rawNorm, 0.85);
 
-    // Frequency: 68 Hz idle → 195 Hz max (engine pitch)
+    // Frequency: 68 Hz idle → 195 Hz max (engine pitch).
+    // Longer glide (~0.35s) makes pitch sweeps feel smooth rather than steppy.
     const freq1 = 68 + norm * 127;
     const freq2 = freq1 * 2 + (boostActive ? 18 : 0);
-    this.engineOsc1.frequency.setTargetAtTime(freq1, t, 0.12);
-    this.engineOsc2.frequency.setTargetAtTime(freq2, t, 0.12);
+    this.engineOsc1.frequency.setTargetAtTime(freq1, t, 0.35);
+    this.engineOsc2.frequency.setTargetAtTime(freq2, t, 0.35);
 
-    // Filter opens as speed rises
+    // Filter opens as speed rises — slower glide so timbre opens gradually
     const filterFreq = 200 + norm * 900 + (boostActive ? 400 : 0);
-    this.engineFilter.frequency.setTargetAtTime(filterFreq, t, 0.1);
+    this.engineFilter.frequency.setTargetAtTime(filterFreq, t, 0.3);
 
-    // Volume rises with speed
+    // Volume rises with speed — gentler so the engine doesn't punch in
     const vol = 0.08 + norm * 0.18 + (boostActive ? 0.04 : 0);
-    this.engineGain.gain.setTargetAtTime(vol, t, 0.1);
+    this.engineGain.gain.setTargetAtTime(vol, t, 0.25);
   }
 
   stopEngine() {
