@@ -1,5 +1,6 @@
 import { getLeaderboard, formatTime } from "@/lib/trackData";
 import AnimeBackground from "@/components/AnimeBackground";
+import { IconArrowLeft, IconMedal } from "@/lib/icons";
 
 interface LeaderboardPageProps {
   onBack: () => void;
@@ -22,7 +23,7 @@ export default function LeaderboardPage({ onBack }: LeaderboardPageProps) {
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: NAVY, fontFamily: "'Courier New',monospace" }}>
+      style={{ background: NAVY, fontFamily: "var(--app-font-sans)" }}>
 
       {/* Anime background */}
       <AnimeBackground/>
@@ -33,14 +34,18 @@ export default function LeaderboardPage({ onBack }: LeaderboardPageProps) {
         {/* Header */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
           <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.45em" }}>HALL OF FAME</span>
-          <h2 style={{
+          <h2 className="font-display" style={{
             color: RED,
-            fontSize: 42,
+            fontSize: 44,
             fontWeight: 900,
-            letterSpacing: "0.15em",
+            letterSpacing: "0.18em",
             textShadow: `0 0 24px ${RED}88, 0 0 60px ${RED}33`,
             margin: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
           }}>
+            <IconMedal size={32} color={RED} glow={RED} />
             LEADERBOARD
           </h2>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2 }}>
@@ -82,9 +87,9 @@ export default function LeaderboardPage({ onBack }: LeaderboardPageProps) {
                   clipPath: "polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
                 }}>
                   {/* Rank / medal */}
-                  <span style={{ fontSize: i < 3 ? 18 : 13, width: 28, textAlign: "center",
-                    color: rankColor, fontWeight: 900 }}>
-                    {i < 3 ? MEDALS[i] : `${i + 1}`}
+                  <span className="font-display" style={{ fontSize: 14, width: 32, textAlign: "center",
+                    color: rankColor, fontWeight: 900, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+                    {i < 3 ? <IconMedal size={20} color={rankColor} glow={rankColor} /> : `${i + 1}`}
                   </span>
 
                   {/* Name */}
@@ -119,22 +124,24 @@ export default function LeaderboardPage({ onBack }: LeaderboardPageProps) {
           onClick={onBack}
           style={{
             marginTop: 8,
-            padding: "11px 40px",
+            padding: "11px 36px",
             background: "transparent",
             color: CYAN,
             border: `1px solid rgba(0,229,255,0.35)`,
-            fontFamily: "'Courier New',monospace",
             fontWeight: 700,
-            fontSize: 11,
-            letterSpacing: "0.25em",
+            fontSize: 12,
+            letterSpacing: "0.22em",
             textTransform: "uppercase",
             cursor: "pointer",
             clipPath: "polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)",
-            transition: "filter .15s,transform .12s",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
           }}
-          className="hover:brightness-125 active:scale-95"
+          className="btn-glow font-display"
         >
-          ← BACK TO MENU
+          <IconArrowLeft size={14} color={CYAN} glow={CYAN} className="icon-shine" />
+          BACK TO MENU
         </button>
       </div>
     </div>

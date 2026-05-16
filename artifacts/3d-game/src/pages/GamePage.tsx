@@ -8,6 +8,7 @@ import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
 import { loadEconomy, earnCredits } from "@/lib/economy";
 import { getCarById, getEffectiveStats } from "@/lib/carDefs";
+import { IconTrophy, IconHome, IconRestart, IconPause, IconPlay, IconMedal } from "@/lib/icons";
 import { useGameAudio } from "@/hooks/useGameAudio";
 import { TouchControls } from "@/components/game/TouchControls";
 import { isTouchDevice, resetTouchInput } from "@/lib/touchInput";
@@ -277,7 +278,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
       {canPause && (
         <button
           onClick={togglePause}
-          className="absolute pointer-events-auto font-mono text-xs px-3 py-1.5 transition-all hover:scale-105 active:scale-95"
+          className="btn-glow absolute pointer-events-auto font-display text-xs px-3 py-1.5 flex items-center gap-2"
           style={{
             top: "24px",
             left: "calc(50% + 110px)",
@@ -285,14 +286,16 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
             background: "rgba(13, 13, 26, 0.85)",
             border: "1px solid #00e5ff",
             color: "#00e5ff",
-            letterSpacing: "0.15em",
+            letterSpacing: "0.18em",
             textTransform: "uppercase",
-            fontFamily: "Courier New, monospace",
+            fontWeight: 700,
             backdropFilter: "blur(6px)",
             boxShadow: "0 0 12px rgba(0, 229, 255, 0.25)",
           }}
         >
-          {status === "paused" ? "▶ RESUME" : "⏸ PAUSE"}
+          {status === "paused"
+            ? <><IconPlay size={12} color="#00e5ff" glow="#00e5ff" className="icon-shine" />RESUME</>
+            : <><IconPause size={12} color="#00e5ff" glow="#00e5ff" className="icon-shine" />PAUSE</>}
         </button>
       )}
 
@@ -312,68 +315,67 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
             }}
           >
             <h2
-              className="font-black text-4xl"
+              className="font-black text-4xl font-display flex items-center gap-3"
               style={{
                 color: "#00e5ff",
-                fontFamily: "Courier New, monospace",
                 letterSpacing: "0.25em",
                 textShadow: "0 0 20px rgba(0, 229, 255, 0.7)",
               }}
             >
-              ⏸ PAUSED
+              <IconPause size={28} color="#00e5ff" glow="#00e5ff" />
+              PAUSED
             </h2>
 
             <div className="flex flex-col gap-3 w-full">
               <button
                 onClick={togglePause}
-                className="w-full py-3 px-6 font-bold text-base transition-all hover:scale-105 active:scale-95"
+                className="btn-glow w-full py-3 px-6 font-bold text-base font-display flex items-center justify-center gap-3"
                 style={{
                   background: "linear-gradient(180deg, hsl(0 80% 55%), hsl(0 75% 42%))",
                   color: "#ffffff",
                   border: "1px solid hsl(0 80% 65%)",
-                  fontFamily: "Courier New, monospace",
-                  letterSpacing: "0.15em",
+                  letterSpacing: "0.18em",
                   textTransform: "uppercase",
                   boxShadow: "0 0 15px rgba(255, 60, 60, 0.4)",
                 }}
               >
-                ▶ RESUME
+                <IconPlay size={14} color="#fff" glow="#ffaaaa" className="icon-shine" />
+                RESUME
               </button>
               <button
                 onClick={handleRestart}
-                className="w-full py-3 px-6 font-bold text-base transition-all hover:scale-105 active:scale-95"
+                className="btn-glow w-full py-3 px-6 font-bold text-base font-display flex items-center justify-center gap-3"
                 style={{
                   background: "transparent",
                   color: "#00e5ff",
                   border: "1px solid #00e5ff",
-                  fontFamily: "Courier New, monospace",
-                  letterSpacing: "0.15em",
+                  letterSpacing: "0.18em",
                   textTransform: "uppercase",
                 }}
               >
-                ↺ RESTART
+                <IconRestart size={14} color="#00e5ff" glow="#00e5ff" className="icon-shine" />
+                RESTART
               </button>
               <button
                 onClick={onMenu}
-                className="w-full py-3 px-6 font-bold text-base transition-all hover:scale-105 active:scale-95"
+                className="btn-glow w-full py-3 px-6 font-bold text-base font-display flex items-center justify-center gap-3"
                 style={{
                   background: "transparent",
                   color: "hsl(220 15% 70%)",
                   border: "1px solid hsl(220 15% 40%)",
-                  fontFamily: "Courier New, monospace",
-                  letterSpacing: "0.15em",
+                  letterSpacing: "0.18em",
                   textTransform: "uppercase",
                 }}
               >
-                ⌂ MAIN MENU
+                <IconHome size={14} color="hsl(220 15% 75%)" className="icon-shine" />
+                MAIN MENU
               </button>
             </div>
 
             <p
-              className="text-xs"
+              className="text-xs font-hud"
               style={{
                 color: "hsl(220 15% 45%)",
-                fontFamily: "Courier New, monospace",
                 letterSpacing: "0.2em",
                 textTransform: "uppercase",
               }}
@@ -485,7 +487,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
             </p>
             <div
               key={countdown}
-              className="font-black font-mono tabular-nums"
+              className="font-black font-display tabular-nums"
               style={{
                 fontSize: countdown === 0 ? "5rem" : "9rem",
                 color: countdown === 0 ? "hsl(45 100% 55%)" : countdown === 1 ? "hsl(0 80% 60%)" : map.accentColor,
@@ -582,7 +584,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
               {isMultiplayer ? "Race Complete · Waiting for others..." : `Race Complete — ${map.name}`}
             </p>
             <h2
-              className="finish-title font-black font-mono text-7xl tracking-widest leading-none"
+              className="finish-title font-black font-display text-7xl tracking-widest leading-none"
               style={{ color: "hsl(45 100% 60%)" }}
             >
               FINISH!
@@ -604,7 +606,11 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
                 }}
               >
                 <div className="flex items-center gap-3">
-                  {playerPlace === 1 && <span className="finish-trophy text-3xl">🏆</span>}
+                  {playerPlace === 1 && (
+                    <span className="finish-trophy" style={{ display: "inline-flex" }}>
+                      <IconTrophy size={32} color="hsl(45 100% 65%)" glow="hsl(45 100% 55%)" />
+                    </span>
+                  )}
                   <div className="flex flex-col">
                     <span className="font-mono text-[10px] tracking-[0.3em]" style={{ color: "hsl(220 15% 50%)" }}>
                       PLACE
@@ -667,10 +673,10 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
                       }}
                     >
                       <span
-                        className="font-black text-base w-7 text-center"
+                        className="font-display font-black text-sm w-7 text-center inline-flex items-center justify-center"
                         style={{ color: medalColor, textShadow: i < 3 ? `0 0 8px ${medalColor}` : "none" }}
                       >
-                        {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
+                        {i < 3 ? <IconMedal size={18} color={medalColor} glow={medalColor} /> : `#${i + 1}`}
                       </span>
                       <div className="w-2 h-2 rounded-full" style={{ background: entry.color, boxShadow: `0 0 6px ${entry.color}` }} />
                       <span
@@ -723,15 +729,17 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
                       clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)",
                     }}
                   >
-                    <span
-                      className="font-mono font-black text-base w-7 text-center"
-                      style={{
-                        color: r.place === 1 ? "hsl(45 100% 60%)" : r.place === 2 ? "hsl(220 20% 78%)" : r.place === 3 ? "hsl(25 80% 58%)" : "hsl(220 15% 50%)",
-                        textShadow: r.place <= 3 ? "0 0 8px currentColor" : "none",
-                      }}
-                    >
-                      {r.place === 1 ? "🥇" : r.place === 2 ? "🥈" : r.place === 3 ? "🥉" : `#${r.place}`}
-                    </span>
+                    {(() => {
+                      const mc = r.place === 1 ? "hsl(45 100% 60%)" : r.place === 2 ? "hsl(220 20% 78%)" : r.place === 3 ? "hsl(25 80% 58%)" : "hsl(220 15% 50%)";
+                      return (
+                        <span
+                          className="font-display font-black text-sm w-7 text-center inline-flex items-center justify-center"
+                          style={{ color: mc, textShadow: r.place <= 3 ? "0 0 8px currentColor" : "none" }}
+                        >
+                          {r.place <= 3 ? <IconMedal size={18} color={mc} glow={mc} /> : `#${r.place}`}
+                        </span>
+                      );
+                    })()}
                     <div className="w-2 h-2 rounded-full" style={{ background: r.color, boxShadow: `0 0 6px ${r.color}` }} />
                     <span className="font-mono text-sm flex-1 tracking-wider" style={{ color: "hsl(210 20% 82%)" }}>
                       {r.name}{r.id === mpState?.playerId ? " ◂" : ""}
@@ -791,7 +799,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
             <div className="flex gap-3 w-full mt-1">
               <button
                 onClick={onMenu}
-                className="flex-1 py-3.5 font-mono font-black text-sm tracking-[0.3em] uppercase transition-all hover:brightness-125 active:scale-95"
+                className="btn-glow flex-1 py-3.5 font-display font-black text-sm tracking-[0.24em] uppercase flex items-center justify-center gap-2"
                 style={{
                   background: "linear-gradient(180deg, hsl(234 25% 12%) 0%, hsl(234 30% 8%) 100%)",
                   color: map.accentColor,
@@ -800,12 +808,13 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
                   clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
                 }}
               >
+                <IconHome size={14} color={map.accentColor} glow={`${map.accentColor}88`} className="icon-shine" />
                 MENU
               </button>
               {!isMultiplayer && (
                 <button
                   onClick={() => window.location.reload()}
-                  className="flex-1 py-3.5 font-mono font-black text-sm tracking-[0.3em] uppercase transition-all hover:brightness-110 active:scale-95"
+                  className="btn-glow flex-1 py-3.5 font-display font-black text-sm tracking-[0.24em] uppercase flex items-center justify-center gap-2"
                   style={{
                     background: "linear-gradient(180deg, hsl(280 70% 65%) 0%, hsl(270 65% 50%) 100%)",
                     color: "hsl(210 20% 98%)",
@@ -813,6 +822,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
                     clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
                   }}
                 >
+                  <IconRestart size={14} color="#fff" glow="#e0c0ff" className="icon-shine" />
                   RACE AGAIN
                 </button>
               )}

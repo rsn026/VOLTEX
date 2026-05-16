@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
+import { IconArrowLeft } from "@/lib/icons";
 import { CARS, getCarById, getEffectiveStats } from "@/lib/carDefs";
 import {
   loadEconomy,
@@ -124,16 +125,19 @@ export default function GaragePage({ onBack }: GaragePageProps) {
         >
           <button
             onClick={onBack}
-            className="font-mono text-sm tracking-widest uppercase transition-all hover:scale-105 active:scale-95 px-4 py-2"
+            className="btn-glow font-display text-sm tracking-widest uppercase px-4 py-2 flex items-center gap-2"
             style={{
               background: "rgba(0,220,255,0.08)",
               color: "hsl(185 90% 65%)",
               border: "1px solid hsl(185 90% 55% / 0.5)",
               clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)",
               textShadow: "0 0 10px hsl(185 90% 55% / 0.6)",
+              fontWeight: 700,
+              letterSpacing: "0.22em",
             }}
           >
-            ← BACK
+            <IconArrowLeft size={14} color="hsl(185 90% 65%)" glow="hsl(185 90% 55% / 0.6)" className="icon-shine" />
+            BACK
           </button>
 
           <div className="flex items-center gap-2">

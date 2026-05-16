@@ -4,6 +4,7 @@ import { MAPS } from "@/lib/maps";
 import { formatTime } from "@/lib/trackData";
 import AnimeBackground from "@/components/AnimeBackground";
 import { audioManager } from "@/lib/audioManager";
+import { IconArrowLeft, IconNetwork, IconPlay, IconMedal } from "@/lib/icons";
 
 interface MultiplayerLobbyPageProps {
   state: MultiplayerState;
@@ -24,8 +25,8 @@ const btnRed: React.CSSProperties = {
   background: `linear-gradient(135deg,${RED},#b71c1c)`,
   color: "#fff",
   border: "none",
-  fontFamily: "'Courier New',monospace",
-  fontWeight: 700,
+  fontFamily: "var(--app-font-display)",
+  fontWeight: 800,
   fontSize: 13,
   letterSpacing: "0.20em",
   textTransform: "uppercase",
@@ -33,29 +34,35 @@ const btnRed: React.CSSProperties = {
   cursor: "pointer",
   clipPath: "polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)",
   boxShadow: `0 0 22px ${RED}55`,
-  transition: "filter .15s,transform .12s",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 10,
 };
 
 const btnCyan: React.CSSProperties = {
   background: "transparent",
   color: CYAN,
   border: `1px solid ${BORDER_CYN}`,
-  fontFamily: "'Courier New',monospace",
-  fontWeight: 700,
+  fontFamily: "var(--app-font-display)",
+  fontWeight: 800,
   fontSize: 13,
   letterSpacing: "0.20em",
   textTransform: "uppercase",
   padding: "14px 0",
   cursor: "pointer",
   clipPath: "polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)",
-  transition: "filter .15s,transform .12s",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 10,
 };
 
 const inputStyle: React.CSSProperties = {
   background: "rgba(13,13,36,0.90)",
   border: `1px solid ${BORDER_CYN}`,
   color: "#e0e8ff",
-  fontFamily: "'Courier New',monospace",
+  fontFamily: "var(--app-font-mono)",
   fontSize: 14,
   letterSpacing: "0.08em",
   padding: "12px 14px",
@@ -82,7 +89,7 @@ export default function MultiplayerLobbyPage({
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: NAVY, fontFamily: "'Courier New',monospace" }}>
+      style={{ background: NAVY, fontFamily: "var(--app-font-sans)" }}>
 
       {/* Anime background */}
       <AnimeBackground/>
@@ -93,7 +100,8 @@ export default function MultiplayerLobbyPage({
         {/* Header */}
         <div className="flex flex-col items-center gap-1">
           <span style={{ color: "#666", fontSize: 9, letterSpacing: "0.45em" }}>FUTURISTIC RACING CHAMPIONSHIP</span>
-          <h1 style={{ color: RED, fontSize: 28, fontWeight: 900, letterSpacing: "0.15em", textShadow: `0 0 18px ${RED}88`, margin: 0 }}>
+          <h1 className="font-display" style={{ color: RED, fontSize: 30, fontWeight: 900, letterSpacing: "0.18em", textShadow: `0 0 18px ${RED}88`, margin: 0, display: "inline-flex", alignItems: "center", gap: 12 }}>
+            <IconNetwork size={26} color={RED} glow={RED} />
             MULTIPLAYER
           </h1>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2 }}>
@@ -154,8 +162,9 @@ export default function MultiplayerLobbyPage({
             {state.isHost ? (
               <button onClick={() => { audioManager.unlock(); onStartRace(); }} disabled={state.players.length < 1}
                 style={{ ...btnRed, width: "100%", opacity: state.players.length < 1 ? 0.4 : 1 }}
-                className="hover:brightness-110 active:scale-95">
-                ▶ START RACE
+                className="btn-glow">
+                <IconPlay size={14} color="#fff" glow="#ffd2d2" className="icon-shine" />
+                START RACE
               </button>
             ) : (
               <div style={{ background: PANEL, border: `1px solid ${BORDER_DIM}`, width: "100%",
@@ -164,10 +173,12 @@ export default function MultiplayerLobbyPage({
               </div>
             )}
 
-            <button onClick={onBack} style={{ background: "none", border: "none", color: "#555",
-              fontFamily: "'Courier New',monospace", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer" }}
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "#888",
+              fontFamily: "var(--app-font-display)", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer",
+              display: "inline-flex", alignItems: "center", gap: 8 }}
               className="hover:text-white transition-colors">
-              ← LEAVE ROOM
+              <IconArrowLeft size={12} color="#888" />
+              LEAVE ROOM
             </button>
           </div>
 
@@ -175,18 +186,21 @@ export default function MultiplayerLobbyPage({
           /* ── CHOOSE VIEW ── */
           <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
             <button onClick={() => setView("create")} style={{ ...btnRed, width: "100%" }}
-              className="hover:brightness-110 active:scale-95">
-              ▶ CREATE ROOM
+              className="btn-glow">
+              <IconNetwork size={16} color="#fff" glow="#ffd2d2" className="icon-shine" />
+              CREATE ROOM
             </button>
             <button onClick={() => setView("join")} style={{ ...btnCyan, width: "100%" }}
-              className="hover:brightness-125 active:scale-95">
+              className="btn-glow">
+              <IconNetwork size={16} color={CYAN} glow={CYAN} className="icon-shine" />
               JOIN ROOM
             </button>
-            <button onClick={onBack} style={{ background: "none", border: "none", color: "#555",
-              fontFamily: "'Courier New',monospace", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer",
-              textTransform: "uppercase", marginTop: 4 }}
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "#888",
+              fontFamily: "var(--app-font-display)", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer",
+              textTransform: "uppercase", marginTop: 4, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
               className="hover:text-white transition-colors">
-              ← BACK TO MENU
+              <IconArrowLeft size={12} color="#888" />
+              BACK TO MENU
             </button>
           </div>
 
@@ -225,16 +239,19 @@ export default function MultiplayerLobbyPage({
             <button onClick={view === "create" ? handleCreate : handleJoin}
               disabled={!name.trim() || (view === "join" && code.length < 4)}
               style={{ ...btnRed, width: "100%", opacity: (!name.trim() || (view === "join" && code.length < 4)) ? 0.4 : 1 }}
-              className="hover:brightness-110 active:scale-95">
-              {view === "create" ? "▶ CREATE ROOM" : "JOIN ROOM"}
+              className="btn-glow">
+              <IconNetwork size={16} color="#fff" glow="#ffd2d2" className="icon-shine" />
+              {view === "create" ? "CREATE ROOM" : "JOIN ROOM"}
             </button>
 
             <button onClick={() => setView("choose")}
-              style={{ background: "none", border: "none", color: "#555",
-                fontFamily: "'Courier New',monospace", fontSize: 11, letterSpacing: "0.18em",
-                cursor: "pointer", textTransform: "uppercase" }}
+              style={{ background: "none", border: "none", color: "#888",
+                fontFamily: "var(--app-font-display)", fontSize: 11, letterSpacing: "0.18em",
+                cursor: "pointer", textTransform: "uppercase",
+                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
               className="hover:text-white transition-colors">
-              ← BACK
+              <IconArrowLeft size={12} color="#888" />
+              BACK
             </button>
           </div>
         )}
@@ -247,8 +264,9 @@ export default function MultiplayerLobbyPage({
               maxWidth: 380, width: "100%", padding: "32px 28px",
               background: PANEL, border: `1px solid ${BORDER_DIM}` }}>
 
-              <h2 style={{ color: RED, fontSize: 36, fontWeight: 900, letterSpacing: "0.18em",
-                textShadow: `0 0 24px ${RED}88`, margin: 0 }}>
+              <h2 className="font-display" style={{ color: RED, fontSize: 36, fontWeight: 900, letterSpacing: "0.18em",
+                textShadow: `0 0 24px ${RED}88`, margin: 0, display: "inline-flex", alignItems: "center", gap: 12 }}>
+                <IconMedal size={28} color={RED} glow={RED} />
                 RESULTS
               </h2>
 
@@ -270,8 +288,9 @@ export default function MultiplayerLobbyPage({
               ))}
 
               <button onClick={onBack} style={{ ...btnCyan, width: "100%", marginTop: 8 }}
-                className="hover:brightness-125 active:scale-95">
-                ← BACK TO MENU
+                className="btn-glow">
+                <IconArrowLeft size={14} color={CYAN} glow={CYAN} className="icon-shine" />
+                BACK TO MENU
               </button>
             </div>
           </div>

@@ -200,7 +200,7 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
                   dominantBaseline="middle"
                   fontSize="9"
                   fill="hsl(210 20% 50%)"
-                  fontFamily="monospace"
+                  fontFamily="'Share Tech Mono', monospace"
                 >
                   {t.speedVal}
                 </text>
@@ -234,7 +234,7 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
             textAnchor="middle"
             fontSize="28"
             fontWeight="900"
-            fontFamily="monospace"
+            fontFamily="'Share Tech Mono', monospace"
             fill={isActive ? "hsl(40 100% 60%)" : "hsl(185 90% 60%)"}
             filter="url(#softGlow)"
           >
@@ -244,7 +244,7 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
             x={cx} y={cy + 34}
             textAnchor="middle"
             fontSize="7"
-            fontFamily="monospace"
+            fontFamily="'Share Tech Mono', monospace"
             fill="hsl(185 90% 40%)"
             letterSpacing="2"
           >
@@ -269,7 +269,7 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
               filter={isReady || isActive ? "url(#softGlow)" : "none"}
             />
           )}
-          <text x={cx - 28} y={cy + 56} textAnchor="middle" fontSize="6.5" fontFamily="monospace" fill={energyColor} letterSpacing="1">
+          <text x={cx - 28} y={cy + 56} textAnchor="middle" fontSize="6.5" fontFamily="'Share Tech Mono', monospace" fill={energyColor} letterSpacing="1">
             {isActive ? "BOOST" : isReady ? "READY" : `${energyPercent}%`}
           </text>
         </svg>

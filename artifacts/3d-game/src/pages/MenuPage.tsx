@@ -4,6 +4,7 @@ import { loadEconomy } from "@/lib/economy";
 import { getCarById } from "@/lib/carDefs";
 import { audioManager } from "@/lib/audioManager";
 import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
+import { IconTrophy, IconFlag, IconWrench, IconNetwork, IconMedal, IconArrowLeft } from "@/lib/icons";
 import {
   loadChampionship,
   getChampionshipLevels,
@@ -509,7 +510,7 @@ function KeyCap({ label }: { label: string }) {
         borderRight: `1px solid ${C.border}`,
         boxShadow: `0 3px 8px #00000088, inset 0 1px 0 rgba(255,255,255,0.1)`,
         color: C.textMid,
-        fontFamily: "monospace",
+        fontFamily: "var(--app-font-display)",
         fontWeight: 700,
         fontSize: 13,
         cursor: "default",
@@ -558,7 +559,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
   }, []);
 
   return (
-    <div className="relative w-full h-full overflow-hidden select-none" style={{ background: C.bg, fontFamily: "monospace" }}>
+    <div className="relative w-full h-full overflow-hidden select-none" style={{ background: C.bg, fontFamily: "var(--app-font-sans)" }}>
       <style>{`
         @keyframes spotSweep {
           0%,100%{opacity:.7} 50%{opacity:.9}
@@ -619,18 +620,18 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             <h1 key={i} style={{
               position:"absolute",top:offset,left:0,
               width:"100%",textAlign:"center",
-              fontSize:"clamp(52px,7.5vw,84px)",fontWeight:900,fontFamily:"monospace",letterSpacing:"0.06em",
+              fontSize:"clamp(44px,6.4vw,76px)",fontWeight:900,fontFamily:"var(--app-font-display)",letterSpacing:"0.05em",
               color:i===0?"#06070a":i===1?"#0f1218":"#181e26",
               userSelect:"none",margin:0,lineHeight:1,
             }}>HYPER DRIVE</h1>
           ))}
           <h1 ref={titleRef} style={{
             position:"relative",
-            fontSize:"clamp(52px,7.5vw,84px)",fontWeight:900,fontFamily:"monospace",letterSpacing:"0.06em",
+            fontSize:"clamp(44px,6.4vw,76px)",fontWeight:900,fontFamily:"var(--app-font-display)",letterSpacing:"0.05em",
             userSelect:"none",lineHeight:1,margin:0,
           }}>
-            <span className="menu-hyper" style={{color:C.chromeBrt,display:"inline",textShadow:"0 2px 8px rgba(0,0,0,.9)"}}>HYPER{" "}</span>
-            <span ref={driveRef} className="menu-drive" style={{color:C.redHot,display:"inline"}}>DRIVE</span>
+            <span className="menu-hyper" style={{color:C.chromeBrt,display:"inline",textShadow:`0 2px 8px rgba(0,0,0,.9), 0 0 24px ${C.chromeBrt}33`}}>HYPER{" "}</span>
+            <span ref={driveRef} className="menu-drive" style={{color:C.redHot,display:"inline",textShadow:`0 0 18px ${C.redHot}99, 0 0 36px ${C.red}55`}}>DRIVE</span>
           </h1>
           <div style={{height:3,background:C.red,boxShadow:`0 0 12px ${C.red}`,marginTop:2}}/>
           <div style={{height:1,background:`linear-gradient(90deg,transparent,${C.redHot}88,transparent)`,marginTop:2}}/>
@@ -643,22 +644,21 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:560,marginTop:"clamp(40px, 18vh, 220px)"}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,width:"100%"}}>
                 {([
-                  { label:"CHAMPIONSHIP", icon:"▶", primary:C.red,  hot:C.redHot, deep:"#a01808", target:"championship" as const },
-                  { label:"FREE RACE",    icon:"⚙", primary:C.blue, hot:"#3da2ff", deep:"#0a3a78", target:"freeRace" as const },
-                ]).map(({label,icon,primary,hot,deep,target})=>(
+                  { label:"CHAMPIONSHIP", Icon:IconTrophy, iconGlow:"#ffd24a", primary:C.red,  hot:C.redHot, deep:"#a01808", target:"championship" as const },
+                  { label:"FREE RACE",    Icon:IconFlag,   iconGlow:"#7fd9ff", primary:C.blue, hot:"#3da2ff", deep:"#0a3a78", target:"freeRace" as const },
+                ]).map(({label,Icon,iconGlow,primary,hot,deep,target})=>(
                   <button
                     key={label}
-                    className="start-btn relative w-full"
+                    className="start-btn btn-glow relative w-full font-display"
                     onClick={()=>setView(target)}
                     style={{
                       background:`linear-gradient(180deg,${hot} 0%,${primary} 45%,${deep} 100%)`,
                       border:`1px solid ${primary}`,
                       padding:"16px 18px",
                       color:"#fff",
-                      fontFamily:"monospace",
-                      fontWeight:900,
+                      fontWeight:800,
                       fontSize:16,
-                      letterSpacing:"0.28em",
+                      letterSpacing:"0.22em",
                       cursor:"pointer",
                       clipPath:"polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%)",
                       animation:"ignPulse 2.5s ease-in-out infinite",
@@ -666,28 +666,29 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                       boxShadow:`0 0 18px ${primary}99,0 6px 28px #00000099,inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.5)`,
                       position:"relative",
                       whiteSpace:"nowrap",
+                      display:"flex",alignItems:"center",justifyContent:"center",gap:10,
                     }}
                   >
                     <div style={{position:"absolute",top:0,left:"16px",right:"16px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>
                     <div style={{position:"absolute",bottom:0,left:"16px",right:"16px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>
-                    <span style={{marginRight:8}}>{icon}</span>{label}
+                    <Icon size={20} color="#fff" glow={iconGlow} className="icon-shine" />
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
 
               {/* Secondary buttons */}
               <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,width:"100%"}}>
-                {[
-                  {label:"GARAGE",     color:C.orange, icon:"⬡", fn:onGarage},
-                  {label:"MULTIPLAYER",color:C.blue,   icon:"⊕", fn:onMultiplayer},
-                  {label:"RECORDS",    color:C.silver, icon:"◈", fn:onLeaderboard},
-                ].map(({label,color,icon,fn})=>(
-                  <button key={label} className="dash-btn" onClick={fn} style={{
+                {([
+                  {label:"GARAGE",     color:C.orange, Icon:IconWrench,  glow:"#ffae5a", fn:onGarage},
+                  {label:"MULTIPLAYER",color:C.blue,   Icon:IconNetwork, glow:"#7fd9ff", fn:onMultiplayer},
+                  {label:"RECORDS",    color:C.silver, Icon:IconMedal,   glow:"#dce8f4", fn:onLeaderboard},
+                ] as const).map(({label,color,Icon,glow,fn})=>(
+                  <button key={label} className="dash-btn btn-glow font-display" onClick={fn} style={{
                     background:BRUSHED(),
                     border:`1px solid ${C.borderLit}`,
                     padding:"10px 8px",
                     color,
-                    fontFamily:"monospace",
                     fontWeight:700,
                     fontSize:10,
                     letterSpacing:"0.22em",
@@ -697,8 +698,8 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                     position:"relative",
                   }}>
                     <div style={{position:"absolute",top:0,left:"8px",right:"8px",height:1,background:"rgba(255,255,255,.12)"}}/>
-                    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
-                      <span style={{fontSize:13,opacity:.8}}>{icon}</span>
+                    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:5}}>
+                      <Icon size={18} color={color} glow={glow} className="icon-shine" />
                       <span>{label}</span>
                     </div>
                   </button>
@@ -713,21 +714,21 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             {/* ← BACK + header */}
             <div style={{display:"flex",alignItems:"center",gap:16}}>
               <button
-                className="dash-btn"
+                className="dash-btn btn-glow font-display"
                 onClick={()=>setView("main")}
                 style={{
                   background:BRUSHED(),
                   border:`1px solid ${C.borderLit}`,
-                  padding:"7px 18px",
+                  padding:"7px 16px",
                   color:C.silver,
-                  fontFamily:"monospace",
                   fontWeight:700,
                   fontSize:10,
                   letterSpacing:"0.22em",
                   cursor:"pointer",
                   clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                  display:"flex",alignItems:"center",gap:8,
                 }}
-              >← BACK</button>
+              ><IconArrowLeft size={12} color={C.silver} glow="#dce8f433" className="icon-shine"/>BACK</button>
               <div style={{display:"flex",alignItems:"center",gap:10,flex:1}}>
                 <div style={{width:3,height:14,background:C.red}}/>
                 <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>CHAMPIONSHIP · 20 LEVELS</span>
@@ -766,7 +767,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                       boxShadow: unlocked ? `0 0 14px ${glow},0 4px 14px #00000088,inset 0 1px 0 rgba(255,255,255,.06)` : "0 2px 6px #00000088",
                       cursor: unlocked ? "pointer" : "not-allowed",
                       padding:"6px 4px",
-                      fontFamily:"monospace",
+                      fontFamily:"var(--app-font-display)",
                       display:"flex",
                       flexDirection:"column",
                       alignItems:"center",
@@ -782,7 +783,12 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%"}}>
                       <span style={{color:C.textDim,fontSize:7,letterSpacing:"0.2em"}}>LV</span>
                       {completed && <span style={{color:"#22cc44",fontSize:11,lineHeight:1,textShadow:"0 0 6px #22cc4488"}}>✓</span>}
-                      {!unlocked && <span style={{color:"#5a6070",fontSize:10,lineHeight:1}}>🔒</span>}
+                      {!unlocked && (
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5a6070" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="5" y="11" width="14" height="9" rx="1" />
+                          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                        </svg>
+                      )}
                     </div>
                     <span style={{
                       color: !unlocked ? "#3e4452" : completed ? "#22cc44" : next ? C.redHot : C.chrome,
@@ -813,28 +819,29 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             </div>
 
             <button
-              className="start-btn"
+              className="start-btn btn-glow font-display"
               onClick={()=>setView("freeRace")}
               style={{
                 background:`linear-gradient(180deg,#1a2436 0%,#0d1422 45%,#070b14 100%)`,
                 border:`1px solid ${C.blue}`,
                 padding:"14px 28px",
                 color:C.blue,
-                fontFamily:"monospace",
-                fontWeight:900,
+                fontWeight:800,
                 fontSize:14,
-                letterSpacing:"0.36em",
+                letterSpacing:"0.30em",
                 cursor:"pointer",
                 clipPath:"polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%)",
                 boxShadow:`0 0 16px ${C.blue}55,0 4px 16px #000000aa,inset 0 1px 0 rgba(255,255,255,.08)`,
                 textShadow:`0 0 10px ${C.blue}77`,
                 position:"relative",
                 width:"100%",
+                display:"flex",alignItems:"center",justifyContent:"center",gap:12,
               }}
             >
               <div style={{position:"absolute",top:0,left:"14px",right:"14px",height:2,background:"rgba(255,255,255,.18)",pointerEvents:"none"}}/>
               <div style={{position:"absolute",bottom:0,left:"14px",right:"14px",height:3,background:"rgba(0,0,0,.4)",pointerEvents:"none"}}/>
-              ⚙ FREE RACE — CUSTOM
+              <IconFlag size={18} color={C.blue} glow="#7fd9ff" className="icon-shine" />
+              <span>FREE RACE — CUSTOM</span>
             </button>
           </div>
         ) : (
@@ -844,21 +851,21 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             {/* ← BACK */}
             <div style={{display:"flex",alignItems:"center",gap:16,marginTop:4}}>
               <button
-                className="dash-btn"
+                className="dash-btn btn-glow font-display"
                 onClick={()=>{setView("main");setSelectedDifficulty(null);}}
                 style={{
                   background:BRUSHED(),
                   border:`1px solid ${C.borderLit}`,
-                  padding:"7px 18px",
+                  padding:"7px 16px",
                   color:C.silver,
-                  fontFamily:"monospace",
                   fontWeight:700,
                   fontSize:10,
                   letterSpacing:"0.22em",
                   cursor:"pointer",
                   clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                  display:"flex",alignItems:"center",gap:8,
                 }}
-              >← BACK</button>
+              ><IconArrowLeft size={12} color={C.silver} glow="#dce8f433" className="icon-shine"/>BACK</button>
               <div style={{display:"flex",alignItems:"center",gap:10}}>
                 <div style={{height:1,flex:1,width:60,background:`linear-gradient(90deg,${C.borderLit},transparent)`}}/>
                 <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>SELECT YOUR RACE</span>
@@ -902,7 +909,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                             }}/>
                           ))}
                           <div style={{position:"absolute",bottom:5,left:0,right:0,display:"flex",justifyContent:"center"}}>
-                            <span style={{color:theme.accent,fontSize:8,letterSpacing:"0.22em",background:"rgba(0,0,0,.75)",padding:"1px 7px",fontFamily:"monospace"}}>{theme.label}</span>
+                            <span style={{color:theme.accent,fontSize:8,letterSpacing:"0.22em",background:"rgba(0,0,0,.75)",padding:"1px 7px",fontFamily:"var(--app-font-display)"}}>{theme.label}</span>
                           </div>
                         </div>
                         <div style={{padding:"8px 10px",background:"linear-gradient(180deg,#0f1214 0%,#0a0c0f 100%)"}}>
@@ -953,7 +960,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                         boxShadow: active ? `0 0 18px ${glow},0 4px 16px #00000088,inset 0 1px 0 rgba(255,255,255,.1)` : `0 2px 8px #00000066`,
                         padding:"14px 10px",
                         cursor:"pointer",
-                        fontFamily:"monospace",
+                        fontFamily:"var(--app-font-display)",
                         display:"flex",
                         flexDirection:"column",
                         alignItems:"center",
@@ -980,7 +987,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
               const ready = !!selectedDifficulty;
               return (
                 <button
-                  className={ready?"start-btn":""}
+                  className={`font-display ${ready?"start-btn btn-glow":""}`}
                   disabled={!ready}
                   onClick={()=>{ if(ready) { audioManager.unlock(); onStart(selectedMap, undefined, selectedDifficulty as "EASY" | "MEDIUM" | "HARD"); } }}
                   style={{
@@ -990,22 +997,21 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                     border:`1px solid ${ready ? C.red : "#2a1818"}`,
                     padding:"14px 28px",
                     color: ready ? "#fff" : C.textDim,
-                    fontFamily:"monospace",
-                    fontWeight:900,
+                    fontWeight:800,
                     fontSize:16,
-                    letterSpacing:"0.28em",
+                    letterSpacing:"0.24em",
                     cursor: ready ? "pointer" : "not-allowed",
                     clipPath:"polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%)",
                     animation: ready ? "ignPulse 2.5s ease-in-out infinite" : "none",
                     textShadow: ready ? "0 1px 4px rgba(0,0,0,.6)" : "none",
                     position:"relative",
                     width:"100%",
-                    transition:"background .2s,border-color .2s,color .2s",
+                    display:"flex",alignItems:"center",justifyContent:"center",gap:12,
                   }}
                 >
                   {ready && <div style={{position:"absolute",top:0,left:"14px",right:"14px",height:2,background:"rgba(255,255,255,.3)",pointerEvents:"none"}}/>}
                   {ready && <div style={{position:"absolute",bottom:0,left:"14px",right:"14px",height:3,background:"rgba(0,0,0,.45)",pointerEvents:"none"}}/>}
-                  {ready ? <><span style={{marginRight:10,fontSize:16,verticalAlign:"middle"}}>🏁</span>START RACE</> : "SELECT CIRCUIT + DIFFICULTY"}
+                  {ready ? <><IconFlag size={18} color="#fff" glow="#ffd24a" className="icon-shine"/><span>START RACE</span></> : <span>SELECT CIRCUIT + DIFFICULTY</span>}
                 </button>
               );
             })()}
