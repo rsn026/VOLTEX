@@ -1,7 +1,7 @@
 export type AdKind = "adsense" | "interstitial" | "rewarded";
 
 export const AD_TUNING = {
-  showChance: 0.7,
+  showChance: 1.0,
   skipDelaySeconds: 5,
   rewardedBonusCredits: 50,
   weights: {

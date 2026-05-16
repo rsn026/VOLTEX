@@ -538,8 +538,8 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
           {/* Animated background — radial sweep + drifting particles */}
           <style>{`
             @keyframes finishGlow {
-              0%, 100% { text-shadow: 0 0 20px hsl(45 100% 55% / 0.7), 0 0 40px hsl(45 100% 55% / 0.5), 0 0 70px hsl(45 100% 55% / 0.3); transform: scale(1); }
-              50% { text-shadow: 0 0 30px hsl(45 100% 55% / 1), 0 0 60px hsl(45 100% 55% / 0.7), 0 0 100px hsl(45 100% 55% / 0.5); transform: scale(1.02); }
+              0%, 100% { text-shadow: 0 0 20px hsl(45 100% 55% / 0.7), 0 0 40px hsl(45 100% 55% / 0.5), 0 0 70px hsl(45 100% 55% / 0.3); }
+              50%      { text-shadow: 0 0 30px hsl(45 100% 55% / 1),   0 0 60px hsl(45 100% 55% / 0.7), 0 0 100px hsl(45 100% 55% / 0.5); }
             }
             @keyframes finishSweep {
               0% { transform: translate(-50%, -50%) rotate(0deg); }
@@ -550,8 +550,8 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
               50% { text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent), 0 0 60px var(--accent); }
             }
             @keyframes trophySpin {
-              0%, 100% { transform: rotate(-6deg) scale(1); }
-              50% { transform: rotate(6deg) scale(1.1); }
+              0%, 100% { filter: drop-shadow(0 0 6px hsl(45 100% 55% / 0.6)); }
+              50%      { filter: drop-shadow(0 0 12px hsl(45 100% 55% / 0.95)); }
             }
             @keyframes particleFloat {
               0% { transform: translateY(0) translateX(0); opacity: 0; }
