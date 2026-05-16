@@ -1,8 +1,9 @@
-import { useRef, Suspense } from "react";
+import { useRef, Suspense, useEffect, useState } from "react";
 import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { KeyboardControls } from "@react-three/drei";
 import { Controls } from "./Car";
+import { loadSettings, subscribeSettings, type KeyBindings } from "@/lib/settings";
 import Car from "./Car";
 import Track from "./Track";
 import BoostPads from "./BoostPads";
@@ -14,13 +15,18 @@ import type { HudState, CarStats } from "./Car";
 import type { MultiplayerPlayer } from "@/lib/useMultiplayer";
 import { getActiveMap, BOOST_ENERGY_MAX } from "@/lib/trackData";
 
-const KEY_MAP = [
-  { name: Controls.forward, keys: ["ArrowUp", "KeyW"] },
-  { name: Controls.back, keys: ["ArrowDown", "KeyS"] },
-  { name: Controls.left, keys: ["ArrowLeft", "KeyA"] },
-  { name: Controls.right, keys: ["ArrowRight", "KeyD"] },
-  { name: Controls.boost, keys: ["ShiftLeft", "ShiftRight", "Space"] },
-];
+// Bindings are exclusive: each action uses ONLY the user's configured key.
+// This keeps the settings page's duplicate detection truthful — there are no
+// hidden fallback keys that could silently override a custom binding.
+function buildKeyMap(k: KeyBindings) {
+  return [
+    { name: Controls.forward, keys: [k.forward] },
+    { name: Controls.back, keys: [k.back] },
+    { name: Controls.left, keys: [k.left] },
+    { name: Controls.right, keys: [k.right] },
+    { name: Controls.boost, keys: [k.boost] },
+  ];
+}
 
 interface GameSceneProps {
   isRacing: boolean;
@@ -54,13 +60,20 @@ export default function GameScene({
   const map = getActiveMap();
   const startPos = map.startPosition;
 
+  const [keyBindings, setKeyBindings] = useState<KeyBindings>(() => loadSettings().keys);
+  useEffect(() => subscribeSettings((s) => setKeyBindings(s.keys)), []);
+  const keyMap = buildKeyMap(keyBindings);
+  // Force KeyboardControls to remount when bindings change so drei rebuilds
+  // its internal key→action lookup table.
+  const keyMapKey = `${keyBindings.left}|${keyBindings.right}|${keyBindings.forward}|${keyBindings.back}|${keyBindings.boost}`;
+
   const carPositionRef = useRef(new THREE.Vector3(startPos.x, startPos.y, startPos.z));
   const boostActiveRef = useRef(false);
   const boostEnergyRef = useRef(BOOST_ENERGY_MAX);
   const carRotationYRef = useRef(0);
 
   return (
-    <KeyboardControls map={KEY_MAP}>
+    <KeyboardControls key={keyMapKey} map={keyMap}>
       <Canvas
         className="game-canvas"
         camera={{

@@ -5,12 +5,15 @@ import LeaderboardPage from "@/pages/LeaderboardPage";
 import MultiplayerLobbyPage from "@/pages/MultiplayerLobbyPage";
 import GaragePage from "@/pages/GaragePage";
 import ShopPage from "@/pages/ShopPage";
+import SettingsPage from "@/pages/SettingsPage";
 import { MAPS, getMapById, type MapConfig } from "@/lib/maps";
 import { setActiveMap } from "@/lib/trackData";
 import { useMultiplayer } from "@/lib/useMultiplayer";
 import { addCredits, isSessionFulfilled, loadEconomy, markSessionFulfilled } from "@/lib/economy";
+import { loadSettings } from "@/lib/settings";
+import { audioManager } from "@/lib/audioManager";
 
-type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage" | "shop";
+type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage" | "shop" | "settings";
 
 interface Toast {
   kind: "success" | "error";
@@ -26,6 +29,11 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const multiplayer = useMultiplayer();
   const { state: mpState } = multiplayer;
+
+  // Apply persisted mute setting on app boot
+  useEffect(() => {
+    audioManager.setMuted(loadSettings().muted);
+  }, []);
 
   // Handle Stripe Checkout return URL params (?shop_status=success&session_id=... | ?shop_status=cancel)
   useEffect(() => {
@@ -179,6 +187,15 @@ export default function App() {
     );
   }
 
+  if (screen === "settings") {
+    return (
+      <div className="w-screen h-screen overflow-hidden">
+        {toastEl}
+        <SettingsPage onBack={() => setScreen("menu")} />
+      </div>
+    );
+  }
+
   return (
     <div className="w-screen h-screen overflow-hidden">
       {toastEl}
@@ -190,6 +207,7 @@ export default function App() {
         onMultiplayer={() => setScreen("multiplayer")}
         onGarage={() => setScreen("garage")}
         onShop={() => setScreen("shop")}
+        onSettings={() => setScreen("settings")}
         balance={balance}
       />
     </div>

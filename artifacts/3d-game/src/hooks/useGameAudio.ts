@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { audioManager } from "@/lib/audioManager";
+import { loadSettings, subscribeSettings, updateSettings } from "@/lib/settings";
 
 interface AudioGameState {
   isRacing: boolean;
@@ -24,20 +25,27 @@ export function useGameAudio({
   isCountingDown,
   isFinished,
 }: AudioGameState) {
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => loadSettings().muted);
   const prevBoost = useRef(false);
   const prevCountdown = useRef(-1);
   const prevFinished = useRef(false);
   const engineStarted = useRef(false);
   const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Toggle mute
-  const toggleMute = useCallback(() => {
-    setMuted((m) => {
-      const next = !m;
-      audioManager.setMuted(next);
-      return next;
+  // Apply persisted mute on mount and stay in sync with settings changes
+  // (e.g. toggled from the settings page).
+  useEffect(() => {
+    audioManager.setMuted(loadSettings().muted);
+    return subscribeSettings((s) => {
+      audioManager.setMuted(s.muted);
+      setMuted(s.muted);
     });
+  }, []);
+
+  // Toggle mute (persists to settings; subscriber above mirrors local state)
+  const toggleMute = useCallback(() => {
+    const next = !loadSettings().muted;
+    updateSettings({ muted: next });
   }, []);
 
   // Start / stop engine based on racing state

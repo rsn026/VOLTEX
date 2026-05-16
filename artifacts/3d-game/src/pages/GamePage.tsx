@@ -13,7 +13,8 @@ import { getCarById, getEffectiveStats } from "@/lib/carDefs";
 import { IconTrophy, IconHome, IconRestart, IconPause, IconPlay, IconMedal } from "@/lib/icons";
 import { useGameAudio } from "@/hooks/useGameAudio";
 import { TouchControls } from "@/components/game/TouchControls";
-import { isTouchDevice, resetTouchInput } from "@/lib/touchInput";
+import { resetTouchInput } from "@/lib/touchInput";
+import { loadSettings, subscribeSettings } from "@/lib/settings";
 import { completeLevel as completeChampionshipLevel } from "@/lib/championship";
 
 interface GamePageProps {
@@ -57,21 +58,11 @@ const PLACE_REWARDS: Record<number, number> = {
 
 export default function GamePage({ map, onMenu, multiplayer, championshipLevel, aiDifficulty = "MEDIUM" }: GamePageProps) {
   const [status, setStatus] = useState<GameStatus>("countdown");
-  const [touchControlsVisible, setTouchControlsVisible] = useState(false);
-  const isTouch = useRef<boolean>(false);
-  if (typeof window !== "undefined" && !isTouch.current) {
-    isTouch.current = isTouchDevice();
-  }
-  useEffect(() => {
-    if (!isTouch.current) return;
-    const reveal = () => setTouchControlsVisible(true);
-    window.addEventListener("pointerdown", reveal, { once: true });
-    window.addEventListener("touchstart", reveal, { once: true });
-    return () => {
-      window.removeEventListener("pointerdown", reveal);
-      window.removeEventListener("touchstart", reveal);
-    };
-  }, []);
+  // Touch controls visibility is driven by the user's PLATFORM setting
+  // (DESKTOP = hidden, MOBILE = shown during racing).
+  const [platform, setPlatform] = useState(() => loadSettings().platform);
+  useEffect(() => subscribeSettings((s) => setPlatform(s.platform)), []);
+  const touchControlsVisible = platform === "mobile";
   useEffect(() => () => resetTouchInput(), []);
   useEffect(() => {
     if (status !== "racing") resetTouchInput();
