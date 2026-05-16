@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "x5ZdkkLFOg5FBrnE6a6s_"
+uri = "file://attached_assets/generated_audio/racing_engine_v6_pulls.mp3"
+type = "audio"
+title = "Racing Engine V6 — Idle, Pulls & Gear Shifts (12s)"
