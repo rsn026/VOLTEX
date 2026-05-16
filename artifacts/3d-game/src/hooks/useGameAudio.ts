@@ -29,6 +29,7 @@ export function useGameAudio({
   const prevCountdown = useRef(-1);
   const prevFinished = useRef(false);
   const engineStarted = useRef(false);
+  const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Toggle mute
   const toggleMute = useCallback(() => {
@@ -91,7 +92,7 @@ export function useGameAudio({
     }
   }, [countdown, isCountingDown]);
 
-  // Finish fanfare
+  // Finish fanfare — also resets when isFinished returns to false (race restart)
   useEffect(() => {
     if (isFinished && !prevFinished.current) {
       prevFinished.current = true;
@@ -99,9 +100,34 @@ export function useGameAudio({
       audioManager.setBoost(false);
       audioManager.stopEngine();
       engineStarted.current = false;
-      setTimeout(() => audioManager.playFinish(), 300);
+      if (finishTimeoutRef.current) clearTimeout(finishTimeoutRef.current);
+      finishTimeoutRef.current = setTimeout(() => {
+        audioManager.playFinish();
+        finishTimeoutRef.current = null;
+      }, 300);
+    } else if (!isFinished && prevFinished.current) {
+      // Reset so fanfare plays again after restart, and cancel any pending fanfare
+      prevFinished.current = false;
+      if (finishTimeoutRef.current) {
+        clearTimeout(finishTimeoutRef.current);
+        finishTimeoutRef.current = null;
+      }
     }
+    return () => {
+      if (finishTimeoutRef.current) {
+        clearTimeout(finishTimeoutRef.current);
+        finishTimeoutRef.current = null;
+      }
+    };
   }, [isFinished]);
+
+  // Reset countdown tracker when leaving the countdown phase, so the next
+  // race's countdown beeps fire properly even if numbers repeat.
+  useEffect(() => {
+    if (!isCountingDown) {
+      prevCountdown.current = -1;
+    }
+  }, [isCountingDown]);
 
   return { muted, toggleMute };
 }

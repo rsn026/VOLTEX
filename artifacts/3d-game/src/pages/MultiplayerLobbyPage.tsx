@@ -3,6 +3,7 @@ import type { MultiplayerState } from "@/lib/useMultiplayer";
 import { MAPS } from "@/lib/maps";
 import { formatTime } from "@/lib/trackData";
 import AnimeBackground from "@/components/AnimeBackground";
+import { audioManager } from "@/lib/audioManager";
 
 interface MultiplayerLobbyPageProps {
   state: MultiplayerState;
@@ -76,8 +77,8 @@ export default function MultiplayerLobbyPage({
 
   const map = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
 
-  const handleCreate = () => { if (!name.trim()) return; onConnect(name.trim(), "create", selectedMapId); };
-  const handleJoin   = () => { if (!name.trim() || code.length < 4) return; onConnect(name.trim(), "join", selectedMapId, code); };
+  const handleCreate = () => { if (!name.trim()) return; audioManager.unlock(); onConnect(name.trim(), "create", selectedMapId); };
+  const handleJoin   = () => { if (!name.trim() || code.length < 4) return; audioManager.unlock(); onConnect(name.trim(), "join", selectedMapId, code); };
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
@@ -151,7 +152,7 @@ export default function MultiplayerLobbyPage({
 
             {/* Start or waiting */}
             {state.isHost ? (
-              <button onClick={onStartRace} disabled={state.players.length < 1}
+              <button onClick={() => { audioManager.unlock(); onStartRace(); }} disabled={state.players.length < 1}
                 style={{ ...btnRed, width: "100%", opacity: state.players.length < 1 ? 0.4 : 1 }}
                 className="hover:brightness-110 active:scale-95">
                 ▶ START RACE

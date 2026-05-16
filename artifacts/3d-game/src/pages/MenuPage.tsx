@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MAPS, type MapConfig } from "@/lib/maps";
 import { loadEconomy } from "@/lib/economy";
 import { getCarById } from "@/lib/carDefs";
+import { audioManager } from "@/lib/audioManager";
 
 interface MenuPageProps {
   selectedMapId: string;
@@ -1213,7 +1214,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                 <button
                   className={ready?"start-btn":""}
                   disabled={!ready}
-                  onClick={()=>{ if(ready) onStart(selectedMap); }}
+                  onClick={()=>{ if(ready) { audioManager.unlock(); onStart(selectedMap); } }}
                   style={{
                     background: ready
                       ? `linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`

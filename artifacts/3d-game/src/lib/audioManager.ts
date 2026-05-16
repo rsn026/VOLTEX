@@ -46,10 +46,29 @@ class AudioManager {
     if (this.ctx?.state === "suspended") this.ctx.resume();
   }
 
+  /**
+   * Unlock the AudioContext synchronously inside a user gesture (click/touch/keydown).
+   * Must be called from a real DOM event handler — otherwise Safari/iOS keep the
+   * context suspended forever and no sounds will play.
+   */
+  unlock() {
+    this.init();
+    this.ensureCtxRunning();
+    // Schedule a 1-sample silent buffer to confirm the context is live
+    if (this.ctx && this.masterGain) {
+      const buf = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.masterGain);
+      src.start(0);
+    }
+  }
+
   // ─── Engine ────────────────────────────────────────────────────────────────
 
   startEngine() {
     this.init();
+    this.ensureCtxRunning();
     if (this.engineRunning || !this.ctx || !this.masterGain) return;
     this.engineRunning = true;
 
@@ -112,12 +131,26 @@ class AudioManager {
   stopEngine() {
     if (!this.ctx || !this.engineOsc1 || !this.engineOsc2 || !this.engineGain) return;
     const t = this.ctx.currentTime;
-    this.engineGain.gain.setTargetAtTime(0, t, 0.4);
-    this.engineOsc1.stop(t + 1.5);
-    this.engineOsc2.stop(t + 1.5);
+    const gain = this.engineGain;
+    const filter = this.engineFilter;
+    const osc1 = this.engineOsc1;
+    const osc2 = this.engineOsc2;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setTargetAtTime(0, t, 0.4);
+    osc1.stop(t + 1.5);
+    osc2.stop(t + 1.5);
+    // Disconnect after fade so resources can be GC'd
+    setTimeout(() => {
+      try { osc1.disconnect(); } catch { /* noop */ }
+      try { osc2.disconnect(); } catch { /* noop */ }
+      try { filter?.disconnect(); } catch { /* noop */ }
+      try { gain.disconnect(); } catch { /* noop */ }
+    }, 1700);
     this.engineRunning = false;
     this.engineOsc1 = null;
     this.engineOsc2 = null;
+    this.engineFilter = null;
+    this.engineGain = null;
   }
 
   // ─── Boost whine ───────────────────────────────────────────────────────────
