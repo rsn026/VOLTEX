@@ -648,12 +648,12 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
   const eco       = loadEconomy();
   const activeCar = getCarById(eco.selectedCarId);
 
-  /* title scramble — only scrambles the DRIVE span, preserving the chrome HYPER span */
+  /* title scramble — only scrambles the TEX span, preserving the chrome VOL span */
   useEffect(() => {
     const el = driveRef.current;
     if (!el) return;
     const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    const WORD  = "DRIVE";
+    const WORD  = "TEX";
     let it = 0;
     const iv = setInterval(() => {
       el.textContent = WORD.split("").map((ch, i) => {
@@ -731,15 +731,15 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
               fontSize:"clamp(44px,6.4vw,76px)",fontWeight:900,fontFamily:"var(--app-font-display)",letterSpacing:"0.05em",
               color:i===0?"#06070a":i===1?"#0f1218":"#181e26",
               userSelect:"none",margin:0,lineHeight:1,
-            }}>HYPER DRIVE</h1>
+            }}>VOLTEX</h1>
           ))}
           <h1 ref={titleRef} style={{
             position:"relative",
             fontSize:"clamp(44px,6.4vw,76px)",fontWeight:900,fontFamily:"var(--app-font-display)",letterSpacing:"0.05em",
             userSelect:"none",lineHeight:1,margin:0,
           }}>
-            <span className="menu-hyper" style={{color:C.chromeBrt,display:"inline",textShadow:`0 2px 8px rgba(0,0,0,.9), 0 0 24px ${C.chromeBrt}33`}}>HYPER{" "}</span>
-            <span ref={driveRef} className="menu-drive" style={{color:C.redHot,display:"inline",textShadow:`0 0 18px ${C.redHot}99, 0 0 36px ${C.red}55`}}>DRIVE</span>
+            <span className="menu-hyper" style={{color:C.chromeBrt,display:"inline",textShadow:`0 2px 8px rgba(0,0,0,.9), 0 0 24px ${C.chromeBrt}33`}}>VOL</span>
+            <span ref={driveRef} className="menu-drive" style={{color:C.redHot,display:"inline",textShadow:`0 0 18px ${C.redHot}99, 0 0 36px ${C.red}55`}}>TEX</span>
           </h1>
           <div style={{height:3,background:C.red,boxShadow:`0 0 12px ${C.red}`,marginTop:2}}/>
           <div style={{height:1,background:`linear-gradient(90deg,transparent,${C.redHot}88,transparent)`,marginTop:2}}/>
