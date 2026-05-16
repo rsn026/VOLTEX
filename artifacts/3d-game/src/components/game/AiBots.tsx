@@ -75,33 +75,48 @@ export const BOT_CONFIGS: BotConfig[] = [
   },
 ];
 
-const DIFFICULTY: Record<AiDifficulty, { mistake: number; brake: number; aggression: number; cornerGrip: number; }> = {
-  EASY:   { mistake: 1.9,  brake: 0.80, aggression: 0.65, cornerGrip: 0.85 },
-  MEDIUM: { mistake: 1.0,  brake: 1.00, aggression: 1.00, cornerGrip: 1.00 },
-  HARD:   { mistake: 0.45, brake: 1.20, aggression: 1.30, cornerGrip: 1.10 },
-};
+interface BotBehavior {
+  speedMul: number;
+  mistakeMul: number;
+  brakeMul: number;
+  aggressionMul: number;
+  cornerGripMul: number;
+}
 
-export const BOT_SPEED_TUNING = {
+export const BOT_TUNING = {
   difficulty: {
-    EASY:   { speedMul: 0.78 },
-    MEDIUM: { speedMul: 1.00 },
-    HARD:   { speedMul: 1.20 },
-  } as Record<AiDifficulty, { speedMul: number }>,
+    EASY:   { speedMul: 0.95, mistakeMul: 1.10, brakeMul: 0.95, aggressionMul: 0.90, cornerGripMul: 0.95 },
+    MEDIUM: { speedMul: 1.15, mistakeMul: 0.55, brakeMul: 1.15, aggressionMul: 1.25, cornerGripMul: 1.10 },
+    HARD:   { speedMul: 1.40, mistakeMul: 0.10, brakeMul: 1.40, aggressionMul: 1.65, cornerGripMul: 1.25 },
+  } as Record<AiDifficulty, BotBehavior>,
   level: {
     min: 1,
     max: 20,
-    minMul: 0.92,
-    maxMul: 1.20,
+    speedMul:       { atMin: 1.00, atMax: 1.45 },
+    mistakeMul:     { atMin: 1.10, atMax: 0.10 },
+    brakeMul:       { atMin: 0.95, atMax: 1.20 },
+    aggressionMul:  { atMin: 0.90, atMax: 1.30 },
+    cornerGripMul:  { atMin: 0.95, atMax: 1.20 },
   },
 };
 
-export function getBotSpeedMultiplier(difficulty: AiDifficulty, level?: number): number {
-  const dm = BOT_SPEED_TUNING.difficulty[difficulty].speedMul;
-  if (level === undefined || !Number.isFinite(level)) return dm;
-  const { min, max, minMul, maxMul } = BOT_SPEED_TUNING.level;
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export function getBotBehavior(difficulty: AiDifficulty, level?: number): BotBehavior {
+  const base = BOT_TUNING.difficulty[difficulty];
+  if (level === undefined || !Number.isFinite(level)) return { ...base };
+  const { min, max } = BOT_TUNING.level;
   const t = Math.max(0, Math.min(1, (level - min) / (max - min)));
-  const lm = minMul + t * (maxMul - minMul);
-  return dm * lm;
+  const L = BOT_TUNING.level;
+  return {
+    speedMul:      base.speedMul      * lerp(L.speedMul.atMin,      L.speedMul.atMax,      t),
+    mistakeMul:    base.mistakeMul    * lerp(L.mistakeMul.atMin,    L.mistakeMul.atMax,    t),
+    brakeMul:      base.brakeMul      * lerp(L.brakeMul.atMin,      L.brakeMul.atMax,      t),
+    aggressionMul: base.aggressionMul * lerp(L.aggressionMul.atMin, L.aggressionMul.atMax, t),
+    cornerGripMul: base.cornerGripMul * lerp(L.cornerGripMul.atMin, L.cornerGripMul.atMax, t),
+  };
 }
 
 interface RacingLine {
@@ -185,8 +200,8 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
   const pts = useMemo(() => getSampledTrackPoints(), []);
   const line = useMemo(() => buildRacingLine(pts), [pts]);
   const boostPads = useMemo(() => getBoostPadPositions(), []);
-  const diff = DIFFICULTY[difficulty];
-  const speedMul = getBotSpeedMultiplier(difficulty, level);
+  const diff = getBotBehavior(difficulty, level);
+  const speedMul = diff.speedMul;
   const pers = config.personality;
 
   const segRef = useRef(config.startSegment);
@@ -235,7 +250,7 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
 
     // ─── Mistake scheduling ────────────────────────────
     if (elapsedRef.current >= mistakeNextRef.current) {
-      const willMistake = Math.random() < Math.min(1, pers.mistakeRate * diff.mistake * 0.5);
+      const willMistake = Math.random() < Math.min(1, pers.mistakeRate * diff.mistakeMul * 0.5);
       if (willMistake) {
         mistakeUntilRef.current = elapsedRef.current + 0.6 + Math.random() * 0.9;
         // Wide on corner: outward push (sign of curvature = direction away from apex)
@@ -258,7 +273,7 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
       if (boostTimerRef.current <= 0) {
         boostTimerRef.current = 0;
         boostActiveRef.current = false;
-        const aggro = Math.max(0.6, pers.aggression * diff.aggression);
+        const aggro = Math.max(0.6, pers.aggression * diff.aggressionMul);
         boostCooldownRef.current = (config.boostInterval * (0.7 + Math.random() * 0.6)) / aggro;
       }
     } else {
@@ -329,7 +344,7 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
       if (fwd < 0 || fwd > AVOID_FORWARD_DIST) return;
       const side = oLat >= 0 ? -1 : 1;
       const weight = 1 - fwd / AVOID_FORWARD_DIST;
-      avoidOffset += side * MAX_LATERAL * 0.9 * weight * pers.aggression * diff.aggression;
+      avoidOffset += side * MAX_LATERAL * 0.9 * weight * pers.aggression * diff.aggressionMul;
       const dist = Math.hypot(ax, az);
       if (fwd < 4.5 && dist < COLLISION_RADIUS * 1.7) frontBlocked = true;
     };
@@ -369,7 +384,7 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
     }
 
     // ─── Target speed (slow in, fast out) ─────────────
-    const cornerScale = 0.55 / Math.max(0.5, pers.cornerGrip * diff.cornerGrip);
+    const cornerScale = 0.55 / Math.max(0.5, pers.cornerGrip * diff.cornerGripMul);
     let safeMin = Infinity;
     for (let k = 0; k <= 14; k++) {
       const idx = (seg + k) % N;
@@ -382,7 +397,7 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
     if (bumpedUntilRef.current > elapsedRef.current) targetSpeed *= 0.6;
 
     const accel = 8 * dt;
-    const brake = 18 * dt * pers.brakeReact * diff.brake * mistakeBrakeRef.current;
+    const brake = 18 * dt * pers.brakeReact * diff.brakeMul * mistakeBrakeRef.current;
     if (speedRef.current < targetSpeed) {
       speedRef.current = Math.min(targetSpeed, speedRef.current + accel);
     } else {
