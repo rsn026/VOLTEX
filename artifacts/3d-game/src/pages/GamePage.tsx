@@ -11,11 +11,13 @@ import { getCarById, getEffectiveStats } from "@/lib/carDefs";
 import { useGameAudio } from "@/hooks/useGameAudio";
 import { TouchControls } from "@/components/game/TouchControls";
 import { isTouchDevice, resetTouchInput } from "@/lib/touchInput";
+import { completeLevel as completeChampionshipLevel } from "@/lib/championship";
 
 interface GamePageProps {
   map: MapConfig;
   onMenu: () => void;
   multiplayer?: UseMultiplayerReturn;
+  championshipLevel?: number;
 }
 
 type GameStatus = "countdown" | "racing" | "paused" | "finished";
@@ -48,7 +50,7 @@ const PLACE_REWARDS: Record<number, number> = {
   4: 100,
 };
 
-export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
+export default function GamePage({ map, onMenu, multiplayer, championshipLevel }: GamePageProps) {
   const [status, setStatus] = useState<GameStatus>("countdown");
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
   const isTouch = useRef<boolean>(false);
@@ -193,8 +195,11 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
         earnCredits(reward);
         setEarnedCredits(reward);
       }
+      if (championshipLevel !== undefined) {
+        completeChampionshipLevel(championshipLevel);
+      }
     },
-    [isMultiplayer, multiplayer]
+    [isMultiplayer, multiplayer, championshipLevel]
   );
 
   const handlePositionUpdate = useCallback(

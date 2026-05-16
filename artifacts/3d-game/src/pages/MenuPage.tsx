@@ -4,11 +4,18 @@ import { loadEconomy } from "@/lib/economy";
 import { getCarById } from "@/lib/carDefs";
 import { audioManager } from "@/lib/audioManager";
 import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
+import {
+  loadChampionship,
+  getChampionshipLevels,
+  isLevelUnlocked,
+  isLevelCompleted,
+  CHAMPIONSHIP_TOTAL,
+} from "@/lib/championship";
 
 interface MenuPageProps {
   selectedMapId: string;
   onSelectMap: (map: MapConfig) => void;
-  onStart: (map: MapConfig) => void;
+  onStart: (map: MapConfig, championshipLevel?: number) => void;
   onLeaderboard: () => void;
   onMultiplayer: () => void;
   onGarage: () => void;
@@ -519,8 +526,12 @@ function KeyCap({ label }: { label: string }) {
 export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer, onGarage, balance }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const driveRef = useRef<HTMLSpanElement>(null);
-  const [view, setView] = useState<"main" | "selection">("main");
+  const [view, setView] = useState<"main" | "championship" | "freeRace">("main");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
+  const [champState, setChampState] = useState(() => loadChampionship());
+  useEffect(() => {
+    if (view === "championship") setChampState(loadChampionship());
+  }, [view]);
   const selectedMap  = MAPS.find(m => m.id === selectedMapId) ?? MAPS[0];
   const selectedIdx  = MAPS.findIndex(m => m.id === selectedMapId);
   const selectedTheme = CARD_THEMES[selectedIdx] ?? CARD_THEMES[0];
@@ -632,7 +643,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420,marginTop:"clamp(40px, 18vh, 220px)"}}>
               <button
                 className="start-btn relative w-full"
-                onClick={()=>setView("selection")}
+                onClick={()=>setView("championship")}
                 style={{
                   background:`linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`,
                   border:`1px solid ${C.red}`,
@@ -686,15 +697,145 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
             </div>
 
           </>
+        ) : view === "championship" ? (
+          /* ══════════════════ CHAMPIONSHIP VIEW ══════════════════ */
+          <div style={{width:"100%",maxWidth:760,display:"flex",flexDirection:"column",gap:16,paddingBottom:24,marginTop:14}}>
+            {/* ← BACK + header */}
+            <div style={{display:"flex",alignItems:"center",gap:16}}>
+              <button
+                className="dash-btn"
+                onClick={()=>setView("main")}
+                style={{
+                  background:BRUSHED(),
+                  border:`1px solid ${C.borderLit}`,
+                  padding:"7px 18px",
+                  color:C.silver,
+                  fontFamily:"monospace",
+                  fontWeight:700,
+                  fontSize:10,
+                  letterSpacing:"0.22em",
+                  cursor:"pointer",
+                  clipPath:"polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
+                }}
+              >← BACK</button>
+              <div style={{display:"flex",alignItems:"center",gap:10,flex:1}}>
+                <div style={{width:3,height:14,background:C.red}}/>
+                <span style={{color:C.textMid,fontSize:8,letterSpacing:"0.38em"}}>CHAMPIONSHIP · 20 LEVELS</span>
+                <div style={{height:1,flex:1,background:`linear-gradient(90deg,${C.borderLit},transparent)`}}/>
+                <span style={{color:C.textDim,fontSize:9,letterSpacing:"0.2em"}}>
+                  {champState.completed.length}/{CHAMPIONSHIP_TOTAL}
+                </span>
+              </div>
+            </div>
+
+            {/* Level grid 5×4 */}
+            <div style={{display:"grid",gridTemplateColumns:"repeat(5, minmax(0,1fr))",gap:10}}>
+              {getChampionshipLevels().map((lvl)=>{
+                const unlocked  = isLevelUnlocked(lvl.level, champState);
+                const completed = isLevelCompleted(lvl.level, champState);
+                const next      = unlocked && !completed && lvl.level === champState.unlockedThrough;
+                const diff      = DIFF_COLORS[lvl.difficulty] ?? DIFF_COLORS.Easy;
+                const accent    = !unlocked ? "#2a2f38" : completed ? "#22cc44" : next ? C.red : diff.track;
+                const glow      = !unlocked ? "transparent" : completed ? "#22cc4455" : next ? `${C.red}66` : `${diff.track}55`;
+                return (
+                  <button
+                    key={lvl.level}
+                    disabled={!unlocked}
+                    onClick={()=>{
+                      if (!unlocked) return;
+                      const map = MAPS.find(m=>m.id===lvl.mapId) ?? MAPS[0];
+                      onSelectMap(map);
+                      audioManager.unlock();
+                      onStart(map, lvl.level);
+                    }}
+                    style={{
+                      position:"relative",
+                      aspectRatio:"1 / 1",
+                      background: unlocked ? "linear-gradient(180deg,#0f1218 0%,#070a10 100%)" : "linear-gradient(180deg,#0a0c11 0%,#06070a 100%)",
+                      border:`1px solid ${accent}`,
+                      boxShadow: unlocked ? `0 0 14px ${glow},0 4px 14px #00000088,inset 0 1px 0 rgba(255,255,255,.06)` : "0 2px 6px #00000088",
+                      cursor: unlocked ? "pointer" : "not-allowed",
+                      padding:"6px 4px",
+                      fontFamily:"monospace",
+                      display:"flex",
+                      flexDirection:"column",
+                      alignItems:"center",
+                      justifyContent:"space-between",
+                      transition:"transform .12s, filter .12s",
+                      opacity: unlocked ? 1 : 0.55,
+                      overflow:"hidden",
+                    }}
+                    onMouseEnter={(e)=>{ if(unlocked){ (e.currentTarget as HTMLButtonElement).style.transform="translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.filter="brightness(1.15)"; }}}
+                    onMouseLeave={(e)=>{ (e.currentTarget as HTMLButtonElement).style.transform="translateY(0)"; (e.currentTarget as HTMLButtonElement).style.filter="brightness(1)"; }}
+                  >
+                    {next && <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:C.red,boxShadow:`0 0 8px ${C.red}`}}/>}
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%"}}>
+                      <span style={{color:C.textDim,fontSize:7,letterSpacing:"0.2em"}}>LV</span>
+                      {completed && <span style={{color:"#22cc44",fontSize:11,lineHeight:1,textShadow:"0 0 6px #22cc4488"}}>✓</span>}
+                      {!unlocked && <span style={{color:"#5a6070",fontSize:10,lineHeight:1}}>🔒</span>}
+                    </div>
+                    <span style={{
+                      color: !unlocked ? "#3e4452" : completed ? "#22cc44" : next ? C.redHot : C.chrome,
+                      fontSize:22,fontWeight:900,lineHeight:1,
+                      textShadow: unlocked ? `0 0 10px ${glow}` : "none",
+                    }}>{String(lvl.level).padStart(2,"0")}</span>
+                    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,width:"100%"}}>
+                      <span style={{
+                        color: !unlocked ? "#3a3f4a" : diff.fg,
+                        fontSize:7,letterSpacing:"0.2em",fontWeight:700,
+                      }}>{lvl.difficulty.toUpperCase()}</span>
+                      <span style={{
+                        color: !unlocked ? "#2e333d" : C.textDim,
+                        fontSize:6,letterSpacing:"0.12em",textAlign:"center",
+                        whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%",
+                      }}>{lvl.mapName}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Divider + FREE RACE */}
+            <div style={{display:"flex",alignItems:"center",gap:10,marginTop:6}}>
+              <div style={{height:1,flex:1,background:`linear-gradient(90deg,transparent,${C.borderLit},transparent)`}}/>
+              <span style={{color:C.textDim,fontSize:8,letterSpacing:"0.4em"}}>OR</span>
+              <div style={{height:1,flex:1,background:`linear-gradient(90deg,transparent,${C.borderLit},transparent)`}}/>
+            </div>
+
+            <button
+              className="start-btn"
+              onClick={()=>setView("freeRace")}
+              style={{
+                background:`linear-gradient(180deg,#1a2436 0%,#0d1422 45%,#070b14 100%)`,
+                border:`1px solid ${C.blue}`,
+                padding:"14px 28px",
+                color:C.blue,
+                fontFamily:"monospace",
+                fontWeight:900,
+                fontSize:14,
+                letterSpacing:"0.36em",
+                cursor:"pointer",
+                clipPath:"polygon(14px 0%,100% 0%,calc(100% - 14px) 100%,0% 100%)",
+                boxShadow:`0 0 16px ${C.blue}55,0 4px 16px #000000aa,inset 0 1px 0 rgba(255,255,255,.08)`,
+                textShadow:`0 0 10px ${C.blue}77`,
+                position:"relative",
+                width:"100%",
+              }}
+            >
+              <div style={{position:"absolute",top:0,left:"14px",right:"14px",height:2,background:"rgba(255,255,255,.18)",pointerEvents:"none"}}/>
+              <div style={{position:"absolute",bottom:0,left:"14px",right:"14px",height:3,background:"rgba(0,0,0,.4)",pointerEvents:"none"}}/>
+              ⚙ FREE RACE — CUSTOM
+            </button>
+          </div>
         ) : (
-          /* ══════════════════ SELECTION VIEW ══════════════════ */
+          /* ══════════════════ FREE RACE VIEW ══════════════════ */
           <div style={{width:"100%",maxWidth:760,display:"flex",flexDirection:"column",gap:18,paddingBottom:24}}>
 
             {/* ← BACK */}
             <div style={{display:"flex",alignItems:"center",gap:16,marginTop:4}}>
               <button
                 className="dash-btn"
-                onClick={()=>{setView("main");setSelectedDifficulty(null);}}
+                onClick={()=>{setView("championship");setSelectedDifficulty(null);}}
                 style={{
                   background:BRUSHED(),
                   border:`1px solid ${C.borderLit}`,

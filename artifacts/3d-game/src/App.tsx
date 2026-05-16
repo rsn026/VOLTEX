@@ -14,6 +14,7 @@ type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage";
 export default function App() {
   const [screen, setScreen] = useState<Screen>("menu");
   const [selectedMap, setSelectedMap] = useState<MapConfig>(MAPS[0]);
+  const [championshipLevel, setChampionshipLevel] = useState<number | undefined>(undefined);
   const [balance, setBalance] = useState(() => loadEconomy().balance);
   const multiplayer = useMultiplayer();
   const { state: mpState } = multiplayer;
@@ -23,13 +24,15 @@ export default function App() {
       const map = getMapById(mpState.mapId ?? selectedMap.id);
       setSelectedMap(map);
       setActiveMap(map);
+      setChampionshipLevel(undefined);
       setScreen("game");
     }
   }, [mpState.raceStarted, screen, mpState.mapId, selectedMap.id]);
 
-  const handleSoloStart = (map: MapConfig) => {
+  const handleSoloStart = (map: MapConfig, level?: number) => {
     setSelectedMap(map);
     setActiveMap(map);
+    setChampionshipLevel(level);
     setScreen("game");
   };
 
@@ -52,6 +55,7 @@ export default function App() {
           map={selectedMap}
           onMenu={handleMenuBack}
           multiplayer={mpState.roomCode ? multiplayer : undefined}
+          championshipLevel={championshipLevel}
         />
       </div>
     );
