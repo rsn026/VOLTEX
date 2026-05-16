@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { formatTime, TOTAL_LAPS, BOOST_ENERGY_MAX } from "@/lib/trackData";
+import { formatTime, TOTAL_LAPS, BOOST_ENERGY_MAX, BOOST_RECHARGE_TIME } from "@/lib/trackData";
 import type { HudState } from "./Car";
 
 interface HUDProps {
@@ -27,9 +27,13 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
   const speedKmh = Math.round(state.speed);
   const boostEnergy = state.boostEnergy ?? BOOST_ENERGY_MAX;
   const energyPercent = Math.round((boostEnergy / BOOST_ENERGY_MAX) * 100);
-  const isReady = energyPercent >= 100;
+  const isReady = (state.boostReady ?? energyPercent >= 100) && !state.boostActive;
   const isActive = state.boostActive;
   const isEmpty = energyPercent === 0;
+  const cooldownRemaining = isActive
+    ? 0
+    : Math.max(0, (1 - boostEnergy / BOOST_ENERGY_MAX) * BOOST_RECHARGE_TIME);
+  const cooldownLabel = cooldownRemaining > 0 ? `${cooldownRemaining.toFixed(1)}s` : null;
 
   const energyColor = isActive
     ? "hsl(40 100% 55%)"
@@ -264,14 +268,37 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
               d={arcPath(cx, cy, 84, BOOST_START, BOOST_START + boostPct * BOOST_SWEEP)}
               fill="none"
               stroke={energyColor}
-              strokeWidth="4"
+              strokeWidth={isReady ? 5 : 4}
               strokeLinecap="round"
               filter={isReady || isActive ? "url(#softGlow)" : "none"}
+              style={isReady ? { animation: "boostReadyPulse 0.9s ease-in-out infinite" } : undefined}
             />
           )}
-          <text x={cx - 28} y={cy + 56} textAnchor="middle" fontSize="6.5" fontFamily="'Share Tech Mono', monospace" fill={energyColor} letterSpacing="1">
-            {isActive ? "BOOST" : isReady ? "READY" : `${energyPercent}%`}
+          {isReady && (
+            <circle
+              cx={cx} cy={cy} r="92"
+              fill="none"
+              stroke="hsl(130 80% 55%)"
+              strokeWidth="1.5"
+              opacity="0.55"
+              style={{ animation: "boostReadyRing 1.1s ease-out infinite" }}
+            />
+          )}
+          <text x={cx - 28} y={cy + 56} textAnchor="middle" fontSize="6.5" fontFamily="'Share Tech Mono', monospace" fill={energyColor} letterSpacing="1"
+            style={isReady ? { animation: "boostReadyPulse 0.9s ease-in-out infinite" } : undefined}
+          >
+            {isActive ? "BOOST" : isReady ? "READY" : cooldownLabel ?? `${energyPercent}%`}
           </text>
+          <style>{`
+            @keyframes boostReadyPulse {
+              0%, 100% { opacity: 0.7; }
+              50% { opacity: 1; }
+            }
+            @keyframes boostReadyRing {
+              0% { r: 88; opacity: 0.6; }
+              100% { r: 100; opacity: 0; }
+            }
+          `}</style>
         </svg>
       </div>
 

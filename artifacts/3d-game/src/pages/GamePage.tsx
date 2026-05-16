@@ -3,7 +3,7 @@ import GameScene from "@/components/game/GameScene";
 import HUD from "@/components/game/HUD";
 import type { HudState } from "@/components/game/Car";
 import { BOT_CONFIGS, type AiDifficulty } from "@/components/game/AiBots";
-import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX, TOTAL_LAPS } from "@/lib/trackData";
+import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX, BOOST_RECHARGE_TIME, TOTAL_LAPS } from "@/lib/trackData";
 import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
 import { loadEconomy, earnCredits } from "@/lib/economy";
@@ -41,6 +41,7 @@ const DEFAULT_HUD: HudState = {
   boostActive: false,
   boostTimer: 0,
   boostEnergy: BOOST_ENERGY_MAX,
+  boostReady: true,
   finished: false,
   finalTime: 0,
   isTurning: false,
@@ -279,7 +280,15 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
         <HUD state={hudState} muted={muted} onToggleMute={toggleMute} />
       )}
 
-      <TouchControls visible={touchControlsVisible && status === "racing"} />
+      <TouchControls
+        visible={touchControlsVisible && status === "racing"}
+        boostReady={hudState.boostReady && !hudState.boostActive}
+        boostCooldown={
+          hudState.boostActive
+            ? 0
+            : Math.max(0, (1 - (hudState.boostEnergy ?? BOOST_ENERGY_MAX) / BOOST_ENERGY_MAX) * BOOST_RECHARGE_TIME)
+        }
+      />
 
       {/* ── PAUSE button — top centre ─────────────────────────── */}
       {canPause && (

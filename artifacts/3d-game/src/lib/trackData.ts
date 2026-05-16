@@ -11,7 +11,7 @@ export const BOOST_COOLDOWN = 6;
 export const BOOST_PICKUP_RADIUS = 5;
 
 export const BOOST_ENERGY_MAX = 100;
-export const BOOST_RECHARGE_TIME = 8; // seconds to fully recharge from 0
+export const BOOST_RECHARGE_TIME = 10; // seconds to fully recharge from 0 (also the cooldown after use)
 
 export const CAR_MAX_SPEED = 32;
 export const CAR_BOOST_MAX_SPEED = CAR_MAX_SPEED * BOOST_SPEED_MULTIPLIER;

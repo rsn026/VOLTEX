@@ -85,17 +85,17 @@ interface BotBehavior {
 
 export const BOT_TUNING = {
   difficulty: {
-    EASY:   { speedMul: 0.95, mistakeMul: 1.10, brakeMul: 0.95, aggressionMul: 0.90, cornerGripMul: 0.95 },
-    MEDIUM: { speedMul: 1.15, mistakeMul: 0.55, brakeMul: 1.15, aggressionMul: 1.25, cornerGripMul: 1.10 },
-    HARD:   { speedMul: 1.40, mistakeMul: 0.10, brakeMul: 1.40, aggressionMul: 1.65, cornerGripMul: 1.25 },
+    EASY:   { speedMul: 1.00, mistakeMul: 1.10, brakeMul: 0.95, aggressionMul: 0.95, cornerGripMul: 0.95 },
+    MEDIUM: { speedMul: 1.20, mistakeMul: 0.55, brakeMul: 1.15, aggressionMul: 1.30, cornerGripMul: 1.10 },
+    HARD:   { speedMul: 1.45, mistakeMul: 0.10, brakeMul: 1.40, aggressionMul: 1.80, cornerGripMul: 1.25 },
   } as Record<AiDifficulty, BotBehavior>,
   level: {
     min: 1,
     max: 20,
-    speedMul:       { atMin: 1.00, atMax: 1.45 },
+    speedMul:       { atMin: 1.05, atMax: 1.50 },
     mistakeMul:     { atMin: 1.10, atMax: 0.10 },
     brakeMul:       { atMin: 0.95, atMax: 1.20 },
-    aggressionMul:  { atMin: 0.90, atMax: 1.30 },
+    aggressionMul:  { atMin: 0.95, atMax: 1.45 },
     cornerGripMul:  { atMin: 0.95, atMax: 1.20 },
   },
 };
@@ -215,9 +215,10 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
   const speedRef = useRef(0);
   const lateralRef = useRef(0);
 
+  const aggroForBoost = Math.max(0.6, pers.aggression * diff.aggressionMul);
   const boostActiveRef = useRef(false);
   const boostTimerRef = useRef(0);
-  const boostCooldownRef = useRef(config.boostInterval * (0.4 + Math.random() * 0.8));
+  const boostCooldownRef = useRef((config.boostInterval * (0.4 + Math.random() * 0.6)) / aggroForBoost);
 
   const mistakeUntilRef = useRef(0);
   const mistakeNextRef = useRef(8 + Math.random() * 14);
@@ -267,20 +268,31 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
       mistakeBrakeRef.current = 1;
     }
 
-    // ─── Boost timing (only on relative straights) ────
+    // ─── Boost timing (smart: prefer straights, behind player, after corner exit) ────
     if (boostTimerRef.current > 0) {
       boostTimerRef.current -= dt;
       if (boostTimerRef.current <= 0) {
         boostTimerRef.current = 0;
         boostActiveRef.current = false;
-        const aggro = Math.max(0.6, pers.aggression * diff.aggressionMul);
-        boostCooldownRef.current = (config.boostInterval * (0.7 + Math.random() * 0.6)) / aggro;
+        boostCooldownRef.current = (config.boostInterval * (0.55 + Math.random() * 0.5)) / aggroForBoost;
       }
     } else {
       boostCooldownRef.current -= dt;
-      if (boostCooldownRef.current <= 0 && line.curvAbs[seg] < 0.35) {
-        boostActiveRef.current = true;
-        boostTimerRef.current = config.boostDuration * (0.8 + Math.random() * 0.4);
+      if (boostCooldownRef.current <= 0) {
+        let upcomingClear = true;
+        for (let k = 1; k <= 10; k++) {
+          if (line.curvAbs[(seg + k) % N] > 0.4) { upcomingClear = false; break; }
+        }
+        const here = line.curvAbs[seg];
+        const cornerThreshold = aggroForBoost > 1.4 ? 0.45 : 0.32;
+        const goodSpot = here < cornerThreshold && upcomingClear;
+        const eagerness = 0.35 + 0.5 * Math.max(0, aggroForBoost - 0.9);
+        const wantBoost = goodSpot && (aggroForBoost >= 1.2 || Math.random() < eagerness);
+        if (wantBoost) {
+          boostActiveRef.current = true;
+          const durMul = 0.8 + Math.random() * 0.4 + Math.max(0, (aggroForBoost - 1) * 0.25);
+          boostTimerRef.current = config.boostDuration * durMul;
+        }
       }
     }
     if (!boostActiveRef.current) {

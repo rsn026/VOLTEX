@@ -44,6 +44,7 @@ export interface HudState {
   boostActive: boolean;
   boostTimer: number;
   boostEnergy: number;
+  boostReady: boolean;
   finished: boolean;
   finalTime: number;
   isTurning: boolean;
@@ -261,6 +262,7 @@ export default function Car({
         boostActive: boostActiveRef.current,
         boostTimer: boostTimer.current,
         boostEnergy: boostEnergyRef.current,
+        boostReady: boostEnergyRef.current >= BOOST_ENERGY_MAX && boostTimer.current <= 0,
         finished: finishedRef.current,
         finalTime: raceTime.current,
         isTurning: isTurningRef.current,
