@@ -81,14 +81,71 @@ class AudioManager {
         const res = await fetch(engineSampleUrl);
         const arr = await res.arrayBuffer();
         const decoded = await ctx.decodeAudioData(arr);
-        this.engineBuffer = decoded;
-        return decoded;
+        const looped = this.buildSeamlessLoop(ctx, decoded, 5.0, 2.0, 0.18);
+        this.engineBuffer = looped;
+        return looped;
       } finally {
         this.engineBufferLoading = null;
       }
     })();
     this.engineBufferLoading = loading;
     return loading;
+  }
+
+  /**
+   * Build a seamlessly loopable buffer of length `loopSec` from a steady
+   * mid-region of `src` starting at `startSec`. We require `fadeSec` extra
+   * samples AFTER the loop region in the source, and overlap-add them into
+   * the head of the loop. Result: when playback wraps from the last sample
+   * of the output to the first sample, the audio continues with the same
+   * source sample-to-next-sample transition the original recording had at
+   * `startSample + loopLen - 1 → startSample + loopLen`. No click, no pitch
+   * reset.
+   */
+  private buildSeamlessLoop(
+    ctx: AudioContext,
+    src: AudioBuffer,
+    startSec: number,
+    loopSec: number,
+    fadeSec: number
+  ): AudioBuffer {
+    const sr = src.sampleRate;
+    const startSample = Math.max(0, Math.floor(startSec * sr));
+    let loopLen = Math.max(1, Math.floor(loopSec * sr));
+    let fadeLen = Math.max(1, Math.floor(fadeSec * sr));
+    // Ensure we have loopLen + fadeLen samples of source available.
+    const available = src.length - startSample;
+    if (loopLen + fadeLen > available) {
+      loopLen = Math.max(1, available - fadeLen);
+      if (loopLen < fadeLen) {
+        fadeLen = Math.max(1, Math.floor(loopLen / 3));
+        loopLen = Math.max(1, available - fadeLen);
+      }
+    }
+    if (fadeLen > Math.floor(loopLen / 2)) fadeLen = Math.floor(loopLen / 2);
+    const channels = src.numberOfChannels;
+    const out = ctx.createBuffer(channels, loopLen, sr);
+    for (let c = 0; c < channels; c++) {
+      const s = src.getChannelData(c);
+      const d = out.getChannelData(c);
+      // Body: copy natural samples [startSample, startSample + loopLen).
+      for (let i = 0; i < loopLen; i++) d[i] = s[startSample + i];
+      // Overlap-add the post-loop continuation into the head of the loop so
+      // the wrap d[loopLen-1] → d[0] matches the original recording's
+      // src[start+loopLen-1] → src[start+loopLen] transition.
+      //   At i=0:           d[0]            ≈ src[start+loopLen]      (continuation)
+      //   At i=fadeLen-1:   d[fadeLen-1]    ≈ src[start+fadeLen-1]    (natural body)
+      // Equal-power (sin²+cos²=1) keeps perceived loudness flat through the blend.
+      for (let i = 0; i < fadeLen; i++) {
+        const t = (i + 1) / (fadeLen + 1);
+        const headGain = Math.sin((t * Math.PI) / 2); // 0 → 1
+        const tailGain = Math.cos((t * Math.PI) / 2); // 1 → 0
+        const headSample = s[startSample + i];
+        const tailSample = s[startSample + loopLen + i];
+        d[i] = headSample * headGain + tailSample * tailGain;
+      }
+    }
+    return out;
   }
 
   startEngine() {
