@@ -7,6 +7,8 @@ import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX, TOTAL_LAPS } from "@/l
 import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
 import { loadEconomy, earnCredits } from "@/lib/economy";
+import AdOverlay from "@/components/AdOverlay";
+import { shouldShowAd, pickAdKind, type AdKind } from "@/lib/adManager";
 import { getCarById, getEffectiveStats } from "@/lib/carDefs";
 import { IconTrophy, IconHome, IconRestart, IconPause, IconPlay, IconMedal } from "@/lib/icons";
 import { useGameAudio } from "@/hooks/useGameAudio";
@@ -83,6 +85,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
     BOT_CONFIGS.map((cfg) => ({ name: cfg.name, color: cfg.color, emissive: cfg.emissive, lap: 1, boosting: false }))
   );
   const [raceKey, setRaceKey] = useState(0);
+  const [pendingAd, setPendingAd] = useState<AdKind | null>(null);
 
   const isRacingRef = useRef(false);
   const finishedSentRef = useRef(false);
@@ -199,6 +202,9 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
       }
       if (championshipLevel !== undefined) {
         completeChampionshipLevel(championshipLevel);
+      }
+      if (shouldShowAd()) {
+        setPendingAd(pickAdKind());
       }
     },
     [isMultiplayer, multiplayer, championshipLevel]
@@ -518,8 +524,13 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
         </div>
       )}
 
+      {/* Inter-race ad overlay (gates the finish screen) */}
+      {status === "finished" && pendingAd && (
+        <AdOverlay kind={pendingAd} onClose={() => setPendingAd(null)} />
+      )}
+
       {/* Finished overlay */}
-      {status === "finished" && (
+      {status === "finished" && !pendingAd && (
         <div
           className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden"
           style={{ background: "hsl(234 30% 4% / 0.92)", backdropFilter: "blur(10px)" }}
