@@ -191,13 +191,21 @@ class AudioManager {
     this.ensureCtxRunning();
 
     const t = this.ctx.currentTime;
-    const rawNorm = Math.max(0, Math.min(1, speedKmh / maxSpeedKmh));
+    const safeMax = maxSpeedKmh > 0 ? maxSpeedKmh : 1;
+    const rawNorm = Math.max(0, Math.min(1, speedKmh / safeMax));
     // Gentle ease so low-speed rev range feels spread out instead of
     // jumping straight to peak pitch.
     const norm = Math.pow(rawNorm, 0.85);
 
     // Pitch (playbackRate) — idle 0.70× → top end 1.65×, +0.10 on boost.
-    const rate = 0.7 + norm * 0.95 + (boostActive ? 0.1 : 0);
+    // Hard-clamped to [MIN_RATE, MAX_RATE] so the sample never restarts or
+    // glitches at top speed; the loop on the source handles seamless playback.
+    const MIN_RATE = 0.5;
+    const MAX_RATE = 2.5;
+    const target = 0.7 + norm * 0.95 + (boostActive ? 0.1 : 0);
+    const rate = Math.min(MAX_RATE, Math.max(MIN_RATE, target));
+    // setTargetAtTime gives a smooth exponential lerp toward the clamped
+    // target — never a jump, never a re-trigger.
     this.engineSource.playbackRate.setTargetAtTime(rate, t, 0.18);
 
     // Volume — quiet at idle, full at top speed, slight boost bump.
