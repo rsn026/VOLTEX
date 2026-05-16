@@ -2,6 +2,7 @@ import { useRef, useCallback } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
+import { touchInput } from "@/lib/touchInput";
 import {
   getStartPosition,
   getStartDirection,
@@ -122,7 +123,14 @@ export default function Car({
       return;
     }
 
-    const controls = getState();
+    const kb = getState();
+    const controls = {
+      forward: kb.forward || touchInput.forward,
+      back:    kb.back    || touchInput.back,
+      left:    kb.left    || touchInput.left,
+      right:   kb.right   || touchInput.right,
+      boost:   kb.boost   || touchInput.boost,
+    };
     const dt = Math.min(delta, 0.05);
 
     raceTime.current += dt * 1000;

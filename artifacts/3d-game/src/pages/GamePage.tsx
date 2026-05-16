@@ -9,6 +9,8 @@ import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplay
 import { loadEconomy, earnCredits } from "@/lib/economy";
 import { getCarById, getEffectiveStats } from "@/lib/carDefs";
 import { useGameAudio } from "@/hooks/useGameAudio";
+import { TouchControls } from "@/components/game/TouchControls";
+import { isTouchDevice, resetTouchInput } from "@/lib/touchInput";
 
 interface GamePageProps {
   map: MapConfig;
@@ -48,6 +50,25 @@ const PLACE_REWARDS: Record<number, number> = {
 
 export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
   const [status, setStatus] = useState<GameStatus>("countdown");
+  const [touchControlsVisible, setTouchControlsVisible] = useState(false);
+  const isTouch = useRef<boolean>(false);
+  if (typeof window !== "undefined" && !isTouch.current) {
+    isTouch.current = isTouchDevice();
+  }
+  useEffect(() => {
+    if (!isTouch.current) return;
+    const reveal = () => setTouchControlsVisible(true);
+    window.addEventListener("pointerdown", reveal, { once: true });
+    window.addEventListener("touchstart", reveal, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", reveal);
+      window.removeEventListener("touchstart", reveal);
+    };
+  }, []);
+  useEffect(() => () => resetTouchInput(), []);
+  useEffect(() => {
+    if (status !== "racing") resetTouchInput();
+  }, [status]);
   const [countdown, setCountdown] = useState(3);
   const [hudState, setHudState] = useState<HudState>(DEFAULT_HUD);
   const [finalTime, setFinalTime] = useState(0);
@@ -242,6 +263,8 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
       {(status === "racing" || status === "paused") && (
         <HUD state={hudState} muted={muted} onToggleMute={toggleMute} />
       )}
+
+      <TouchControls visible={touchControlsVisible && status === "racing"} />
 
       {/* ── PAUSE button — top centre ─────────────────────────── */}
       {canPause && (
