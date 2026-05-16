@@ -313,13 +313,6 @@ export default function Car({
 
   return (
     <group ref={carRef} position={[position.current.x, 0.5, position.current.z]}>
-      {/* ── Underbody neon glow plane ── */}
-      <mesh position={[0, -0.32, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.6, 4.4]} />
-        <meshBasicMaterial color={glowColor} transparent opacity={0.55} />
-      </mesh>
-      <pointLight position={[0, -0.15, 0]} intensity={2.5} distance={6} color={glowColor} />
-
       {/* ── Main body — chassis ── */}
       <mesh ref={bodyRef} position={[0, 0.15, 0]}>
         <boxGeometry args={[1.8, 0.5, 3.4]} />
