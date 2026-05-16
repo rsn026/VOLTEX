@@ -1,20 +1,25 @@
 /**
- * Procedural audio engine — Web Audio API only, no external files.
- * All sounds are synthesized: engine drone, boost whine, tire screech,
- * countdown beeps, finish fanfare, and UI clicks.
+ * Audio engine — Web Audio API.
+ * Player engine sound is a real Audi V8 sample, looped, with
+ * playbackRate (pitch) and gain (volume) driven by car speed.
+ * All other sounds (boost whine, tire screech, countdown beeps,
+ * finish fanfare, UI clicks) are still synthesized.
  */
+
+import engineSampleUrl from "@assets/freesound_community-audi-v8-acceleration-sound-6067_1778927054664.mp3";
 
 class AudioManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private muted = false;
 
-  // Engine
-  private engineOsc1: OscillatorNode | null = null;
-  private engineOsc2: OscillatorNode | null = null;
-  private engineFilter: BiquadFilterNode | null = null;
+  // Engine (sample-based)
+  private engineBuffer: AudioBuffer | null = null;
+  private engineBufferLoading: Promise<AudioBuffer> | null = null;
+  private engineSource: AudioBufferSourceNode | null = null;
   private engineGain: GainNode | null = null;
   private engineRunning = false;
+  private engineStartPending = false;
 
   // Boost whine
   private boostOsc: OscillatorNode | null = null;
@@ -64,96 +69,109 @@ class AudioManager {
     }
   }
 
-  // ─── Engine ────────────────────────────────────────────────────────────────
+  // ─── Engine (sampled Audi V8) ──────────────────────────────────────────────
+
+  private async loadEngineBuffer(): Promise<AudioBuffer> {
+    if (this.engineBuffer) return this.engineBuffer;
+    if (this.engineBufferLoading) return this.engineBufferLoading;
+    if (!this.ctx) throw new Error("AudioContext not initialised");
+    const ctx = this.ctx;
+    const loading = (async () => {
+      try {
+        const res = await fetch(engineSampleUrl);
+        const arr = await res.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arr);
+        this.engineBuffer = decoded;
+        return decoded;
+      } finally {
+        this.engineBufferLoading = null;
+      }
+    })();
+    this.engineBufferLoading = loading;
+    return loading;
+  }
 
   startEngine() {
     this.init();
     this.ensureCtxRunning();
     if (this.engineRunning || !this.ctx || !this.masterGain) return;
     this.engineRunning = true;
+    this.engineStartPending = true;
 
-    this.engineFilter = this.ctx.createBiquadFilter();
-    this.engineFilter.type = "lowpass";
-    this.engineFilter.frequency.value = 220;
-    this.engineFilter.Q.value = 1.8;
+    this.loadEngineBuffer()
+      .then((buffer) => {
+        if (!this.engineStartPending || !this.ctx || !this.masterGain) return;
+        this.engineStartPending = false;
 
-    this.engineGain = this.ctx.createGain();
-    this.engineGain.gain.value = 0;
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        gain.connect(this.masterGain);
 
-    this.engineOsc1 = this.ctx.createOscillator();
-    this.engineOsc1.type = "sawtooth";
-    this.engineOsc1.frequency.value = 68;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        // Seamless looping over the full buffer (sample-accurate via Web Audio).
+        src.loopStart = 0;
+        src.loopEnd = buffer.duration;
+        src.playbackRate.value = 0.7;
+        src.connect(gain);
+        src.start();
 
-    this.engineOsc2 = this.ctx.createOscillator();
-    this.engineOsc2.type = "triangle";
-    this.engineOsc2.frequency.value = 136;
+        this.engineSource = src;
+        this.engineGain = gain;
 
-    // Osc1 → filter → gain → master
-    this.engineOsc1.connect(this.engineFilter);
-    this.engineFilter.connect(this.engineGain);
-    this.engineGain.connect(this.masterGain);
-
-    // Osc2 (quiet harmonic) → gain → master
-    const osc2Gain = this.ctx.createGain();
-    osc2Gain.gain.value = 0.35;
-    this.engineOsc2.connect(osc2Gain);
-    osc2Gain.connect(this.engineGain);
-
-    this.engineOsc1.start();
-    this.engineOsc2.start();
-
-    // Fade in
-    this.engineGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.3);
+        // Smooth fade-in
+        gain.gain.setTargetAtTime(0.06, this.ctx.currentTime, 0.25);
+      })
+      .catch(() => {
+        this.engineRunning = false;
+        this.engineStartPending = false;
+      });
   }
 
   updateEngine(speedKmh: number, maxSpeedKmh: number, boostActive: boolean) {
-    if (!this.ctx || !this.engineOsc1 || !this.engineOsc2 || !this.engineFilter || !this.engineGain) return;
+    if (!this.ctx || !this.engineSource || !this.engineGain) return;
     this.ensureCtxRunning();
 
     const t = this.ctx.currentTime;
     const rawNorm = Math.max(0, Math.min(1, speedKmh / maxSpeedKmh));
-    // Slight ease-in curve: low-speed range is more spread out so the rev
-    // build-up feels gradual instead of jumping straight to a high pitch.
+    // Gentle ease so low-speed rev range feels spread out instead of
+    // jumping straight to peak pitch.
     const norm = Math.pow(rawNorm, 0.85);
 
-    // Frequency: 68 Hz idle → 195 Hz max (engine pitch).
-    // Longer glide (~0.35s) makes pitch sweeps feel smooth rather than steppy.
-    const freq1 = 68 + norm * 127;
-    const freq2 = freq1 * 2 + (boostActive ? 18 : 0);
-    this.engineOsc1.frequency.setTargetAtTime(freq1, t, 0.35);
-    this.engineOsc2.frequency.setTargetAtTime(freq2, t, 0.35);
+    // Pitch (playbackRate) — idle 0.70× → top end 1.65×, +0.10 on boost.
+    const rate = 0.7 + norm * 0.95 + (boostActive ? 0.1 : 0);
+    this.engineSource.playbackRate.setTargetAtTime(rate, t, 0.18);
 
-    // Filter opens as speed rises — slower glide so timbre opens gradually
-    const filterFreq = 200 + norm * 900 + (boostActive ? 400 : 0);
-    this.engineFilter.frequency.setTargetAtTime(filterFreq, t, 0.3);
-
-    // Volume rises with speed — gentler so the engine doesn't punch in
-    const vol = 0.08 + norm * 0.18 + (boostActive ? 0.04 : 0);
-    this.engineGain.gain.setTargetAtTime(vol, t, 0.25);
+    // Volume — quiet at idle, full at top speed, slight boost bump.
+    const vol = 0.06 + norm * 0.32 + (boostActive ? 0.06 : 0);
+    this.engineGain.gain.setTargetAtTime(vol, t, 0.22);
   }
 
   stopEngine() {
-    if (!this.ctx || !this.engineOsc1 || !this.engineOsc2 || !this.engineGain) return;
+    if (!this.ctx) return;
+    this.engineStartPending = false;
+
+    if (!this.engineSource || !this.engineGain) {
+      this.engineRunning = false;
+      return;
+    }
+
     const t = this.ctx.currentTime;
     const gain = this.engineGain;
-    const filter = this.engineFilter;
-    const osc1 = this.engineOsc1;
-    const osc2 = this.engineOsc2;
+    const src = this.engineSource;
+
     gain.gain.cancelScheduledValues(t);
     gain.gain.setTargetAtTime(0, t, 0.4);
-    osc1.stop(t + 1.5);
-    osc2.stop(t + 1.5);
-    // Disconnect after fade so resources can be GC'd
+    try { src.stop(t + 1.5); } catch { /* noop */ }
+
     setTimeout(() => {
-      try { osc1.disconnect(); } catch { /* noop */ }
-      try { osc2.disconnect(); } catch { /* noop */ }
-      try { filter?.disconnect(); } catch { /* noop */ }
+      try { src.disconnect(); } catch { /* noop */ }
       try { gain.disconnect(); } catch { /* noop */ }
     }, 1700);
+
     this.engineRunning = false;
-    this.engineOsc1 = null;
-    this.engineOsc2 = null;
-    this.engineFilter = null;
+    this.engineSource = null;
     this.engineGain = null;
   }
 
