@@ -346,32 +346,6 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
         <span style={{ fontSize: "0.55rem" }}>BOOST</span>
       </div>
 
-      {/* ── Controls hint — bottom left ────────────────────── */}
-      <div className="absolute bottom-8 left-6 font-mono text-xs space-y-0.5" style={{ color: "hsl(220 15% 28%)" }}>
-        <p>W/↑ ACCELERATE</p>
-        <p>S/↓ BRAKE</p>
-        <p>A/← D/→ STEER</p>
-        <p style={{ color: "hsl(40 80% 32%)" }}>SHIFT/SPACE BOOST</p>
-      </div>
-
-      {/* ── Mute button — bottom left above hints ────────────── */}
-      {onToggleMute && (
-        <button
-          onClick={onToggleMute}
-          className="absolute pointer-events-auto font-mono text-xs px-2 py-1 transition-all hover:scale-105 active:scale-95"
-          style={{
-            bottom: "110px",
-            left: "24px",
-            background: "hsl(234 25% 8% / 0.85)",
-            border: `1px solid ${muted ? "hsl(0 60% 45% / 0.5)" : "hsl(185 90% 55% / 0.3)"}`,
-            color: muted ? "hsl(0 60% 55%)" : "hsl(185 90% 55%)",
-            backdropFilter: "blur(6px)",
-          }}
-        >
-          {muted ? "🔇 MUTED" : "🔊 SOUND"}
-        </button>
-      )}
-
       {/* ── Speed bar — bottom strip ─────────────────────────── */}
       <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: "hsl(234 25% 10%)" }}>
         <div
