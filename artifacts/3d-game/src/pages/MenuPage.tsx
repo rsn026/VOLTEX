@@ -995,7 +995,6 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                   const isSelected = map.id === selectedMapId;
                   const theme = CARD_THEMES[i] ?? CARD_THEMES[0];
                   const Svg   = TRACK_SVGS[i]  ?? TRACK_SVGS[0];
-                  const diff  = DIFF_COLORS[map.difficulty] ?? DIFF_COLORS.Easy;
                   return (
                     <button key={map.id} className="map-card text-left focus:outline-none" onClick={()=>onSelectMap(map)} style={{padding:0,background:"none",border:"none",cursor:"pointer"}}>
                       <div className="card-inner" style={{
@@ -1027,17 +1026,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                             <span style={{color:isSelected?theme.accent:C.text,fontSize:11,fontWeight:700,letterSpacing:"0.14em"}}>{map.name}</span>
                             {isSelected && <div style={{width:5,height:5,background:theme.accent,boxShadow:`0 0 5px ${theme.accent}`,transform:"rotate(45deg)"}}/>}
                           </div>
-                          <p style={{color:C.textMid,fontSize:9,lineHeight:1.45,marginBottom:7}}>{map.description}</p>
-                          <div style={{display:"flex",alignItems:"center",gap:8}}>
-                            <div style={{flex:1,height:3,background:C.panelMid,position:"relative",overflow:"hidden"}}>
-                              <div style={{
-                                position:"absolute",left:0,top:0,bottom:0,
-                                width:map.difficulty==="Easy"?"33%":map.difficulty==="Medium"?"66%":"100%",
-                                background:diff.track,boxShadow:`0 0 5px ${diff.track}88`,
-                              }}/>
-                            </div>
-                            <span style={{color:diff.fg,fontSize:9,fontWeight:700,letterSpacing:"0.18em"}}>{map.difficulty.toUpperCase()}</span>
-                          </div>
+                          <p style={{color:C.textMid,fontSize:9,lineHeight:1.45}}>{map.description}</p>
                         </div>
                       </div>
                     </button>
