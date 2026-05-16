@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import {
   getSampledTrackPoints,
   getBoostPadPositions,
+  getActiveMap,
   TRACK_SEGMENTS,
   TOTAL_LAPS,
   TRACK_WIDTH,
@@ -396,7 +397,10 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
     }
 
     // ─── Target speed (slow in, fast out) ─────────────
-    const cornerScale = 0.55 / Math.max(0.5, pers.cornerGrip * diff.cornerGripMul);
+    const surfaceGrip = getActiveMap().gripMultiplier ?? 1;
+    // Slippery surfaces force bots to slow down more for corners.
+    const cornerScale =
+      (0.55 / Math.max(0.5, pers.cornerGrip * diff.cornerGripMul)) / surfaceGrip;
     let safeMin = Infinity;
     for (let k = 0; k <= 14; k++) {
       const idx = (seg + k) % N;

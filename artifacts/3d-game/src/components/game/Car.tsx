@@ -8,6 +8,7 @@ import {
   getStartDirection,
   findNearestSegment,
   getDistanceFromTrackCenter,
+  getActiveMap,
   CAR_MAX_SPEED,
   CAR_BRAKE,
   CAR_FRICTION,
@@ -178,7 +179,9 @@ export default function Car({
     } else if (controls.back) {
       speed.current = Math.max(speed.current - CAR_BRAKE * dt, -effectiveMaxSpeed * 0.4);
     } else {
-      const friction = isOffTrack ? CAR_FRICTION * 2 : CAR_FRICTION;
+      const surfaceGrip = getActiveMap().gripMultiplier ?? 1;
+      const baseFriction = CAR_FRICTION * surfaceGrip; // ice → less friction → coasts longer
+      const friction = isOffTrack ? baseFriction * 2 : baseFriction;
       if (Math.abs(speed.current) < friction * dt) {
         speed.current = 0;
       } else {
@@ -191,7 +194,10 @@ export default function Car({
 
     if (Math.abs(speed.current) > 0.5) {
       const turnFactor = Math.min(1, Math.abs(speed.current) / 10);
-      const actualTurnSpeed = effectiveTurnSpeed * turnFactor;
+      const surfaceGripTurn = getActiveMap().gripMultiplier ?? 1;
+      // Reduced grip → reduced steering authority (car wants to slide straight)
+      const turnGrip = 0.55 + 0.45 * surfaceGripTurn;
+      const actualTurnSpeed = effectiveTurnSpeed * turnFactor * turnGrip;
       if (controls.left) direction.current.applyAxisAngle(_yAxis, actualTurnSpeed * dt * Math.sign(speed.current));
       if (controls.right) direction.current.applyAxisAngle(_yAxis, -actualTurnSpeed * dt * Math.sign(speed.current));
     }

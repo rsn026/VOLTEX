@@ -17,6 +17,8 @@ export interface MapConfig {
   trackColor: string;
   fogColor: string;
   accentColor: string;
+  /** Surface grip multiplier. 1 = normal (asphalt). <1 = slippery (ice). */
+  gripMultiplier?: number;
 }
 
 export const MAPS: MapConfig[] = [
@@ -130,6 +132,52 @@ export const MAPS: MapConfig[] = [
     trackColor: "#2a3a18",
     fogColor: "#a8d8a8",
     accentColor: "#44dd44",
+  },
+  {
+    id: "glacier-run",
+    name: "GLACIER RUN",
+    description: "Aurora-lit ice circuit · Slippery surface — drive smooth",
+    difficulty: "Hard",
+    controlPoints: [
+      // Start / pit straight (long packed-snow start)
+      new THREE.Vector3(75, 0, 0),
+      new THREE.Vector3(75, 0, -40),
+      new THREE.Vector3(75, 0, -80),
+      new THREE.Vector3(72, 0, -115),
+      // Sweeping right around top of the frozen lake
+      new THREE.Vector3(55, 0, -140),
+      new THREE.Vector3(20, 0, -150),
+      new THREE.Vector3(-20, 0, -145),
+      new THREE.Vector3(-55, 0, -130),
+      // Approach to ice-cave hairpin
+      new THREE.Vector3(-80, 0, -105),
+      new THREE.Vector3(-95, 0, -75),
+      // Tight hairpin inside the ice tunnel
+      new THREE.Vector3(-100, 0, -45),
+      new THREE.Vector3(-90, 0, -20),
+      // Winding section through snowy cliffs
+      new THREE.Vector3(-65, 0, -5),
+      new THREE.Vector3(-40, 0, 20),
+      new THREE.Vector3(-55, 0, 50),
+      new THREE.Vector3(-30, 0, 80),
+      new THREE.Vector3(5, 0, 95),
+      new THREE.Vector3(40, 0, 88),
+      // Fast downhill back to the finish
+      new THREE.Vector3(65, 0, 65),
+      new THREE.Vector3(75, 0, 35),
+    ],
+    startPosition: new THREE.Vector3(75, 0.5, 0),
+    boostPadTValues: [0.08, 0.3, 0.55, 0.92],
+    edgeColorLeft: "#b8eaff",
+    edgeColorRight: "#ffffff",
+    barrierEmissiveLeft: "#88ccff",
+    barrierEmissiveRight: "#e8f4ff",
+    barrierBaseLeft: "#dff0ff",
+    barrierBaseRight: "#ffffff",
+    trackColor: "#cfe8ff",
+    fogColor: "#0a1430",
+    accentColor: "#88ccff",
+    gripMultiplier: 0.7,
   },
 ];
 

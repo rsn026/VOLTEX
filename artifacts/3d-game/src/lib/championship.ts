@@ -28,8 +28,14 @@ function difficultyForLevel(level: number): LevelDifficulty {
   return "Hard";
 }
 
+// Deterministic per-level map rotation. With 4 maps over 20 levels this gives
+// each map roughly 5 appearances spread across easy/medium/hard tiers, so the
+// new GLACIER RUN (index 3) shows up alongside the others without a flat cycle.
+const LEVEL_MAP_ORDER = [0, 1, 3, 2, 1, 0, 2, 3, 0, 1, 3, 2, 1, 3, 0, 2, 3, 1, 2, 3];
+
 function mapForLevel(level: number): MapConfig {
-  return MAPS[(level - 1) % MAPS.length];
+  const idx = LEVEL_MAP_ORDER[(level - 1) % LEVEL_MAP_ORDER.length] % MAPS.length;
+  return MAPS[idx];
 }
 
 export function getChampionshipLevels(): ChampionshipLevel[] {

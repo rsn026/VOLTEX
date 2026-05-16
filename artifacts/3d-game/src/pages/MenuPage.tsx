@@ -57,6 +57,7 @@ const CARD_THEMES = [
   { label: "CITY CIRCUIT",   accent: C.blue,   glow: "#1556e044" },
   { label: "DESERT HIGHWAY", accent: C.orange,  glow: "#e0601844" },
   { label: "MOUNTAIN RALLY", accent: "#22bb44", glow: "#22bb4444" },
+  { label: "GLACIER RUN",    accent: "#88ccff", glow: "#88ccff44" },
 ];
 
 /* ─── CSS helpers ───────────────────────────────────────────────────────── */
@@ -497,7 +498,112 @@ function MountainRallySVG() {
   );
 }
 
-const TRACK_SVGS = [CityCircuitSVG, DesertHighwaySVG, MountainRallySVG];
+function GlacierRunSVG() {
+  // Closed loop hugging a frozen lake, with a hairpin on the left (ice tunnel)
+  const tp = "M 110,90 L 178,90 C 198,90 210,80 210,62 C 210,44 196,32 174,32 L 78,32 C 56,32 30,40 22,54 C 14,68 22,80 36,80 C 50,80 60,72 60,60 C 60,48 70,40 84,40 L 110,40 L 110,90 Z";
+  return (
+    <svg viewBox="0 0 220 100" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="g1g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="g1xs" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>
+        <radialGradient id="g1amb" cx="50%" cy="40%" r="70%"><stop offset="0%" stopColor="#0c1a3a" stopOpacity="0.95"/><stop offset="100%" stopColor="#04081a" stopOpacity="1"/></radialGradient>
+        <linearGradient id="g1aur" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#22ff99" stopOpacity="0"/>
+          <stop offset="35%" stopColor="#22ff99" stopOpacity="0.55"/>
+          <stop offset="65%" stopColor="#aa44ff" stopOpacity="0.55"/>
+          <stop offset="100%" stopColor="#aa44ff" stopOpacity="0"/>
+        </linearGradient>
+        <linearGradient id="g1lake" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#9fd0f0"/>
+          <stop offset="100%" stopColor="#5a8ec4"/>
+        </linearGradient>
+      </defs>
+
+      {/* Sky background */}
+      <rect width="220" height="100" fill="#04081a"/>
+      <rect width="220" height="100" fill="url(#g1amb)"/>
+
+      {/* Aurora bands */}
+      <path d="M 0,18 Q 60,8 110,18 T 220,18 L 220,30 Q 160,22 110,30 T 0,30 Z" fill="url(#g1aur)" opacity="0.7" filter="url(#g1xs)"/>
+      <path d="M 0,8  Q 70,2 130,10 T 220,8  L 220,16 Q 150,12 110,18 T 0,16 Z" fill="url(#g1aur)" opacity="0.45" filter="url(#g1xs)"/>
+
+      {/* Stars */}
+      {([[10,4],[28,3],[55,5],[80,2],[120,4],[150,3],[180,5],[200,2],[40,9],[100,7],[170,9]] as number[][]).map(([x,y],i)=>(
+        <circle key={i} cx={x} cy={y} r={0.7} fill="#ffffff" opacity={0.85}/>
+      ))}
+
+      {/* Distant mountain peaks */}
+      <polygon points="0,52 22,30 38,46 50,28 70,52" fill="#0e1a36"/>
+      <polygon points="22,30 30,38 38,30" fill="#1a2a4a" opacity="0.7"/>
+      <polygon points="50,28 58,38 66,30" fill="#1a2a4a" opacity="0.7"/>
+      <polygon points="60,52 84,26 100,44 116,30 132,48 150,28 168,52" fill="#0a1430"/>
+      <polygon points="84,26 92,36 100,26" fill="#cfe0f5" opacity="0.85"/>
+      <polygon points="116,30 124,40 132,30" fill="#cfe0f5" opacity="0.8"/>
+      <polygon points="150,28 158,40 166,28" fill="#cfe0f5" opacity="0.85"/>
+      <polygon points="148,52 168,32 184,46 200,30 220,52" fill="#0e1a36"/>
+      <polygon points="168,32 176,40 184,32" fill="#1a2a4a" opacity="0.7"/>
+
+      {/* Snow ground */}
+      <rect x="0" y="50" width="220" height="50" fill="#dfeaf6"/>
+      <rect x="0" y="50" width="220" height="2" fill="#a8c0dc" opacity="0.6"/>
+
+      {/* Snow drifts */}
+      <ellipse cx="20" cy="92" rx="22" ry="5" fill="#ffffff"/>
+      <ellipse cx="200" cy="94" rx="26" ry="5" fill="#ffffff"/>
+      <ellipse cx="110" cy="98" rx="40" ry="4" fill="#ffffff" opacity="0.85"/>
+
+      {/* Frozen lake (inside the loop, near the top) */}
+      <ellipse cx="135" cy="60" rx="40" ry="11" fill="url(#g1lake)" opacity="0.92"/>
+      <ellipse cx="135" cy="58" rx="36" ry="6" fill="#cfeaff" opacity="0.55"/>
+      {/* Cracks */}
+      <path d="M 110,60 L 130,58 L 150,62 M 135,52 L 138,58 L 132,66" stroke="#7fa8c8" strokeWidth="0.4" fill="none" opacity="0.7"/>
+
+      {/* Ice tunnel arch over the left hairpin */}
+      <path d="M 22,54 Q 22,38 38,38 Q 54,38 54,54" stroke="#bfe6ff" strokeWidth="2.6" fill="none" opacity="0.85" filter="url(#g1g)"/>
+      <path d="M 26,54 Q 26,42 38,42 Q 50,42 50,54" stroke="#aa44ff" strokeWidth="0.9" fill="none" opacity="0.8" filter="url(#g1g)"/>
+
+      {/* Track surface */}
+      {/* Outer cyan glow */}
+      <path d={tp} stroke="#88ccff" strokeWidth="19" fill="none" strokeLinecap="round" strokeLinejoin="round" opacity="0.10" filter="url(#g1xs)"/>
+      {/* Ice road */}
+      <path d={tp} stroke="#cfe8ff" strokeWidth="13" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+      {/* Glare ice sheen */}
+      <path d={tp} stroke="#ffffff" strokeWidth="7"  fill="none" strokeLinecap="round" strokeLinejoin="round" opacity="0.45"/>
+      {/* Center dashes */}
+      <path d={tp} stroke="#ffffff" strokeWidth="0.7" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5,9" opacity="0.55"/>
+      {/* Edge glow */}
+      <path d={tp} stroke="#88ccff" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" filter="url(#g1g)"/>
+
+      {/* Orange hazard beacons along the track */}
+      {([[30,72],[42,82],[58,76],[88,36],[120,36],[156,36],[184,40],[202,52],[200,72]] as number[][]).map(([x,y],i)=>(
+        <g key={i}>
+          <circle cx={x} cy={y} r="1.4" fill="#ff8800" filter="url(#g1g)"/>
+          <circle cx={x} cy={y} r="0.7" fill="#ffe0b0"/>
+        </g>
+      ))}
+
+      {/* Start/finish */}
+      <rect x="100" y="86" width="14" height="6" fill="#1c2a3a"/>
+      {[100,102,104,106,108,110,112].map((x,i)=>(
+        <rect key={i} x={x} y={i%2===0?86:89} width="2" height="3" fill={i%2===0?"#ffffff":"#1c2a3a"}/>
+      ))}
+      <rect x="98"  y="85" width="2" height="8" fill="#cfe8ff"/>
+      <rect x="114" y="85" width="2" height="8" fill="#cfe8ff"/>
+
+      {/* Mini car on the start straight */}
+      <rect x="108" y="78" width="6" height="9" rx="1.2" fill="#3a8edc"/>
+      <rect x="109" y="79" width="4" height="2" fill="#cfeaff" opacity="0.9"/>
+      <rect x="110" y="84" width="2" height="1.5" fill="#ff5500"/>
+
+      {/* Snow flurries */}
+      {([[10,20],[40,14],[70,24],[100,16],[140,22],[170,18],[195,26],[60,40],[150,48]] as number[][]).map(([x,y],i)=>(
+        <circle key={i} cx={x} cy={y} r="0.6" fill="#ffffff" opacity="0.85"/>
+      ))}
+    </svg>
+  );
+}
+
+const TRACK_SVGS = [CityCircuitSVG, DesertHighwaySVG, MountainRallySVG, GlacierRunSVG];
 
 /* ─── Key cap component ─────────────────────────────────────────────────── */
 function KeyCap({ label }: { label: string }) {

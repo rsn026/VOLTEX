@@ -8,6 +8,7 @@ export default function Environment() {
   const map = getActiveMap();
   if (map.id === "desert-storm") return <DesertStormEnvironment />;
   if (map.id === "night-city") return <NightCityEnvironment />;
+  if (map.id === "glacier-run") return <GlacierRunEnvironment />;
   return <NeonOvalEnvironment />;
 }
 
@@ -477,6 +478,330 @@ function NatureBushes() {
         </group>
       ))}
     </>
+  );
+}
+
+// ─── GLACIER RUN — Ice & Aurora Borealis ─────────────────────────────────────
+
+const ICE_PEAKS = [
+  { x: 170,  z: -60,  r: 30, h: 60 },
+  { x: 195,  z: 30,   r: 26, h: 78 },
+  { x: 175,  z: 110,  r: 32, h: 52 },
+  { x: -180, z: -50,  r: 28, h: 70 },
+  { x: -210, z: 35,   r: 24, h: 92 },
+  { x: -175, z: 125,  r: 30, h: 58 },
+  { x: 60,   z: 195,  r: 34, h: 48 },
+  { x: -55,  z: -200, r: 28, h: 80 },
+  { x: 145,  z: -160, r: 22, h: 62 },
+  { x: -150, z: 165,  r: 24, h: 55 },
+  { x: 0,    z: -210, r: 36, h: 70 },
+  { x: 0,    z: 215,  r: 32, h: 60 },
+];
+
+// Hazard beacons placed near the technical winding/hairpin sections.
+const HAZARD_BEACONS: [number, number][] = [
+  [-105, -55], [-108, -30], [-78, -10], [-50, 8], [-58, 55], [-32, 75],
+  [70, -145], [25, -158], [-25, -153], [-60, -138],
+];
+
+// Snow banks (low rounded mounds outside the track).
+const SNOW_BANKS = [
+  { x: 130,  z: -150, sx: 60, sz: 28, h: 5 },
+  { x: -130, z: 150,  sx: 55, sz: 26, h: 5 },
+  { x: 150,  z: 145,  sx: 50, sz: 24, h: 4 },
+  { x: -150, z: -148, sx: 62, sz: 30, h: 6 },
+  { x: 0,    z: 178,  sx: 70, sz: 22, h: 4 },
+  { x: 0,    z: -180, sx: 60, sz: 20, h: 5 },
+  { x: 165,  z: -10,  sx: 42, sz: 20, h: 4 },
+  { x: -165, z: 10,   sx: 44, sz: 22, h: 4 },
+];
+
+function GlacierRunEnvironment() {
+  return (
+    <>
+      {/* Deep night sky */}
+      <mesh>
+        <sphereGeometry args={[480, 24, 16]} />
+        <meshBasicMaterial color="#040818" side={THREE.BackSide} />
+      </mesh>
+
+      {/* Aurora horizon haze */}
+      <mesh position={[0, 35, 0]}>
+        <cylinderGeometry args={[420, 420, 80, 24, 1, true]} />
+        <meshBasicMaterial color="#22ff99" transparent opacity={0.07} side={THREE.BackSide} />
+      </mesh>
+      <mesh position={[0, 70, 0]}>
+        <cylinderGeometry args={[420, 420, 60, 24, 1, true]} />
+        <meshBasicMaterial color="#aa44ff" transparent opacity={0.06} side={THREE.BackSide} />
+      </mesh>
+
+      <fog attach="fog" args={["#0a1430", 140, 440]} />
+
+      {/* Cool moonlight + aurora bounce */}
+      <ambientLight intensity={0.45} color="#88aaff" />
+      <hemisphereLight args={["#a8d8ff", "#e8f4ff", 0.55]} />
+      <directionalLight position={[80, 140, -120]} intensity={1.1} color="#cce4ff" />
+      <directionalLight position={[-100, 90, 80]} intensity={0.5} color="#aaff88" />
+
+      {/* Snow ground */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
+        <planeGeometry args={[1200, 1200]} />
+        <meshLambertMaterial color="#e6efff" />
+      </mesh>
+      {/* Faint blue-tint patches around the track */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
+        <ringGeometry args={[80, 230, 48]} />
+        <meshLambertMaterial color="#cfe0f5" />
+      </mesh>
+
+      <Stars radius={300} depth={70} count={1800} factor={3} saturation={0} fade speed={0.2} />
+
+      <AuroraBorealis />
+      <FrozenLake />
+      <IcePeaks />
+      <SnowBanks />
+      <IceCaveTunnel />
+      <HazardBeacons />
+      <SnowParticles />
+    </>
+  );
+}
+
+/* Animated curtains of green/purple light arching over the sky */
+function AuroraBorealis() {
+  const ref = useRef<THREE.Group>(null);
+
+  const ribbons = useMemo(() => {
+    const arr: { color: string; y: number; tilt: number; yaw: number; phase: number; w: number; h: number }[] = [];
+    const palette = ["#4dffaa", "#22ee99", "#7a55ff", "#bb66ff", "#33eecc"];
+    for (let i = 0; i < 5; i++) {
+      arr.push({
+        color: palette[i % palette.length],
+        y: 90 + i * 18,
+        tilt: -Math.PI / 2 + (Math.random() - 0.5) * 0.4,
+        yaw: (i / 5) * Math.PI + Math.random() * 0.8,
+        phase: Math.random() * Math.PI * 2,
+        w: 360 + Math.random() * 100,
+        h: 70 + Math.random() * 50,
+      });
+    }
+    return arr;
+  }, []);
+
+  useFrame((state: RootState) => {
+    if (!ref.current) return;
+    const t = state.clock.elapsedTime;
+    ref.current.children.forEach((child, i) => {
+      const r = ribbons[i];
+      if (!r) return;
+      const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.opacity = 0.18 + Math.sin(t * 0.4 + r.phase) * 0.08;
+      child.rotation.y = r.yaw + Math.sin(t * 0.15 + r.phase) * 0.1;
+    });
+  });
+
+  return (
+    <group ref={ref}>
+      {ribbons.map((r, i) => (
+        <mesh key={i} position={[0, r.y, 0]} rotation={[r.tilt, r.yaw, 0]}>
+          <planeGeometry args={[r.w, r.h, 1, 1]} />
+          <meshBasicMaterial
+            color={r.color}
+            transparent
+            opacity={0.22}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* Big translucent ice plane in the middle of the loop */
+function FrozenLake() {
+  return (
+    <group>
+      {/* Lake surface */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -50]}>
+        <circleGeometry args={[55, 32]} />
+        <meshStandardMaterial
+          color="#7fb8e8"
+          emissive="#1a3a55"
+          emissiveIntensity={0.4}
+          roughness={0.15}
+          metalness={0.3}
+          transparent
+          opacity={0.85}
+        />
+      </mesh>
+      {/* Sheen on top */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -50]}>
+        <circleGeometry args={[55, 32]} />
+        <meshBasicMaterial color="#cfeaff" transparent opacity={0.18} />
+      </mesh>
+      {/* Crack pattern (rough wireframe overlay) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -50]}>
+        <ringGeometry args={[5, 50, 14, 1]} />
+        <meshBasicMaterial color="#88bbe0" wireframe transparent opacity={0.18} />
+      </mesh>
+    </group>
+  );
+}
+
+/* Tall snowy mountain-ish peaks around the track perimeter */
+function IcePeaks() {
+  return (
+    <>
+      {ICE_PEAKS.map((m, i) => (
+        <group key={i} position={[m.x, 0, m.z]}>
+          <mesh position={[0, m.h * 0.4, 0]}>
+            <coneGeometry args={[m.r, m.h * 0.8, 6]} />
+            <meshLambertMaterial color="#9ab4d8" />
+          </mesh>
+          {/* Snow cap */}
+          <mesh position={[0, m.h * 0.78, 0]}>
+            <coneGeometry args={[m.r * 0.55, m.h * 0.45, 6]} />
+            <meshLambertMaterial color="#ffffff" />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+function SnowBanks() {
+  return (
+    <>
+      {SNOW_BANKS.map((d, i) => (
+        <mesh key={i} position={[d.x, 0, d.z]} scale={[d.sx, d.h, d.sz]}>
+          <sphereGeometry args={[1, 8, 4]} />
+          <meshLambertMaterial color="#f4f9ff" />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+/* Translucent ice arches over the hairpin section, lit from inside in purple */
+function IceCaveTunnel() {
+  // Anchored along the hairpin segment (around control point ~10–11)
+  const anchors: { pos: [number, number, number]; rotY: number }[] = [
+    { pos: [-95,  0, -80], rotY: Math.PI * 0.35 },
+    { pos: [-100, 0, -60], rotY: Math.PI * 0.15 },
+    { pos: [-103, 0, -40], rotY: -Math.PI * 0.05 },
+    { pos: [-97,  0, -20], rotY: -Math.PI * 0.25 },
+  ];
+
+  return (
+    <group>
+      {anchors.map((a, i) => (
+        <group key={i} position={a.pos} rotation={[0, a.rotY, 0]}>
+          {/* Ice arch */}
+          <mesh position={[0, 8, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <torusGeometry args={[10, 0.9, 6, 18, Math.PI]} />
+            <meshStandardMaterial
+              color="#bfe6ff"
+              emissive="#5a3aff"
+              emissiveIntensity={0.45}
+              roughness={0.2}
+              metalness={0.1}
+              transparent
+              opacity={0.85}
+            />
+          </mesh>
+          {/* Bioluminescent purple light inside */}
+          <pointLight color="#aa44ff" intensity={3.2} distance={32} decay={2} position={[0, 6, 0]} />
+          {/* Inner glow halo */}
+          <mesh position={[0, 6, 0]}>
+            <sphereGeometry args={[1.2, 8, 8]} />
+            <meshBasicMaterial color="#cc88ff" transparent opacity={0.7} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* Orange hazard beacon poles with flickering point lights */
+function HazardBeacons() {
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame((state: RootState) => {
+    if (!groupRef.current) return;
+    const t = state.clock.elapsedTime;
+    groupRef.current.children.forEach((child, i) => {
+      const flicker = 0.7 + Math.sin(t * 4 + i * 1.3) * 0.3;
+      child.children.forEach((sub) => {
+        if ((sub as THREE.PointLight).isLight) {
+          (sub as THREE.PointLight).intensity = 2.2 * flicker;
+        }
+      });
+    });
+  });
+
+  return (
+    <group ref={groupRef}>
+      {HAZARD_BEACONS.map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          {/* Pole */}
+          <mesh position={[0, 1.2, 0]}>
+            <cylinderGeometry args={[0.08, 0.1, 2.4, 5]} />
+            <meshStandardMaterial color="#444" />
+          </mesh>
+          {/* Beacon ball */}
+          <mesh position={[0, 2.6, 0]}>
+            <sphereGeometry args={[0.35, 8, 8]} />
+            <meshStandardMaterial
+              color="#ff8800"
+              emissive="#ff6600"
+              emissiveIntensity={2.5}
+            />
+          </mesh>
+          <pointLight color="#ff7722" intensity={2.2} distance={18} decay={2} position={[0, 2.6, 0]} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* Wind-blown snow particles drifting across the scene */
+function SnowParticles() {
+  const ref = useRef<THREE.Points>(null);
+  const count = 600;
+
+  const positions = useMemo(() => {
+    const arr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      arr[i * 3]     = (Math.random() - 0.5) * 480;
+      arr[i * 3 + 1] = Math.random() * 35 + 1;
+      arr[i * 3 + 2] = (Math.random() - 0.5) * 480;
+    }
+    return arr;
+  }, []);
+
+  useFrame((_: RootState, delta: number) => {
+    if (!ref.current) return;
+    const pos = ref.current.geometry.attributes.position.array as Float32Array;
+    for (let i = 0; i < count; i++) {
+      pos[i * 3]     += delta * 8;          // wind X
+      pos[i * 3 + 1] -= delta * 1.5;        // gentle fall
+      pos[i * 3 + 2] += delta * 2;          // slight Z drift
+      if (pos[i * 3] > 240)     pos[i * 3]     -= 480;
+      if (pos[i * 3 + 1] < 0.5) pos[i * 3 + 1] += 35;
+      if (pos[i * 3 + 2] > 240) pos[i * 3 + 2] -= 480;
+    }
+    ref.current.geometry.attributes.position.needsUpdate = true;
+  });
+
+  return (
+    <points ref={ref}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial color="#ffffff" size={0.45} transparent opacity={0.85} sizeAttenuation />
+    </points>
   );
 }
 
