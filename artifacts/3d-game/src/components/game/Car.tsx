@@ -120,7 +120,8 @@ export default function Car({
 
   useFrame((state, delta) => {
     if (!isRacing || finishedRef.current) {
-      updateCamera(state, delta, false);
+      // Freeze the camera and skip all per-frame updates once the race ends
+      // so there is zero movement behind the finish/results screen.
       return;
     }
 

@@ -529,75 +529,25 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
         <AdOverlay kind={pendingAd} onClose={() => setPendingAd(null)} />
       )}
 
-      {/* Finished overlay */}
+      {/* Finished overlay — completely static. No animations, no transitions,
+          no transforms, no moving backgrounds. Fully opaque so anything still
+          rendering behind it cannot cause any perceived movement. */}
       {status === "finished" && !pendingAd && (
         <div
           className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden"
-          style={{ background: "hsl(234 30% 4% / 0.92)", backdropFilter: "blur(10px)" }}
+          style={{ background: "hsl(234 30% 4%)" }}
         >
-          {/* Animated background — radial sweep + drifting particles */}
-          <style>{`
-            @keyframes finishGlow {
-              0%, 100% { text-shadow: 0 0 20px hsl(45 100% 55% / 0.7), 0 0 40px hsl(45 100% 55% / 0.5), 0 0 70px hsl(45 100% 55% / 0.3); }
-              50%      { text-shadow: 0 0 30px hsl(45 100% 55% / 1),   0 0 60px hsl(45 100% 55% / 0.7), 0 0 100px hsl(45 100% 55% / 0.5); }
-            }
-            @keyframes finishSweep {
-              0% { transform: translate(-50%, -50%) rotate(0deg); }
-              100% { transform: translate(-50%, -50%) rotate(360deg); }
-            }
-            @keyframes timerPulse {
-              0%, 100% { text-shadow: 0 0 12px var(--accent), 0 0 24px var(--accent); }
-              50% { text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent), 0 0 60px var(--accent); }
-            }
-            @keyframes trophySpin {
-              0%, 100% { filter: drop-shadow(0 0 6px hsl(45 100% 55% / 0.6)); }
-              50%      { filter: drop-shadow(0 0 12px hsl(45 100% 55% / 0.95)); }
-            }
-            @keyframes particleFloat {
-              0% { transform: translateY(0) translateX(0); opacity: 0; }
-              10% { opacity: 0.6; }
-              90% { opacity: 0.6; }
-              100% { transform: translateY(-120vh) translateX(20px); opacity: 0; }
-            }
-            .finish-particle {
-              position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%;
-              animation: particleFloat linear infinite;
-            }
-            .finish-title { animation: finishGlow 2.4s ease-in-out infinite; }
-            .finish-sweep {
-              position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax;
-              background: conic-gradient(from 0deg, transparent 0%, hsl(45 100% 55% / 0.04) 25%, transparent 50%, hsl(185 100% 55% / 0.04) 75%, transparent 100%);
-              animation: finishSweep 28s linear infinite; pointer-events: none;
-            }
-            .finish-timer { animation: timerPulse 2s ease-in-out infinite; }
-            .finish-trophy { display: inline-block; animation: trophySpin 2.6s ease-in-out infinite; }
-          `}</style>
-          <div className="finish-sweep" />
-          {Array.from({ length: 24 }).map((_, i) => {
-            const colors = ["hsl(45 100% 55%)", "hsl(185 100% 55%)", "hsl(280 80% 65%)", "hsl(0 80% 60%)"];
-            const c = colors[i % colors.length];
-            return (
-              <span
-                key={i}
-                className="finish-particle"
-                style={{
-                  left: `${(i * 4.17) % 100}%`,
-                  background: c,
-                  boxShadow: `0 0 8px ${c}`,
-                  animationDuration: `${8 + (i % 5) * 2}s`,
-                  animationDelay: `${(i * 0.4) % 6}s`,
-                }}
-              />
-            );
-          })}
-
           <div className="relative flex flex-col items-center gap-6 max-w-md w-full px-7 py-8 z-10">
             <p className="font-mono text-xs tracking-[0.45em] uppercase" style={{ color: `${map.accentColor}cc` }}>
               {isMultiplayer ? "Race Complete · Waiting for others..." : `Race Complete — ${map.name}`}
             </p>
             <h2
-              className="finish-title font-black font-display text-7xl tracking-widest leading-none"
-              style={{ color: "hsl(45 100% 60%)" }}
+              className="font-black font-display text-7xl tracking-widest leading-none"
+              style={{
+                color: "hsl(45 100% 60%)",
+                textShadow:
+                  "0 0 24px hsl(45 100% 55% / 0.85), 0 0 50px hsl(45 100% 55% / 0.55), 0 0 80px hsl(45 100% 55% / 0.35)",
+              }}
             >
               FINISH!
             </h2>
@@ -619,7 +569,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
               >
                 <div className="flex items-center gap-3">
                   {playerPlace === 1 && (
-                    <span className="finish-trophy" style={{ display: "inline-flex" }}>
+                    <span style={{ display: "inline-flex", filter: "drop-shadow(0 0 9px hsl(45 100% 55% / 0.85))" }}>
                       <IconTrophy size={32} color="hsl(45 100% 65%)" glow="hsl(45 100% 55%)" />
                     </span>
                   )}
@@ -668,7 +618,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
                   return (
                     <div
                       key={entry.name}
-                      className="relative flex items-center gap-3 px-4 py-2.5 font-mono text-sm transition-all"
+                      className="relative flex items-center gap-3 px-4 py-2.5 font-mono text-sm"
                       style={{
                         background: entry.isPlayer
                           ? "linear-gradient(90deg, hsl(185 60% 9%) 0%, hsl(185 50% 7%) 100%)"
@@ -721,8 +671,11 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
             >
               <span className="font-mono text-[10px] tracking-[0.45em]" style={{ color: "hsl(220 15% 50%)" }}>YOUR TIME</span>
               <span
-                className="finish-timer font-mono font-black text-5xl tabular-nums leading-none mt-1"
-                style={{ color: map.accentColor }}
+                className="font-mono font-black text-5xl tabular-nums leading-none mt-1"
+                style={{
+                  color: map.accentColor,
+                  textShadow: `0 0 16px ${map.accentColor}, 0 0 32px ${map.accentColor}80`,
+                }}
               >
                 {formatTime(finalTime)}
               </span>
