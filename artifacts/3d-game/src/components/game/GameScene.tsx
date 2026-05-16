@@ -8,7 +8,7 @@ import Track from "./Track";
 import BoostPads from "./BoostPads";
 import BoostFX from "./BoostFX";
 import Environment from "./Environment";
-import AiBots from "./AiBots";
+import AiBots, { type AiDifficulty } from "./AiBots";
 import RemotePlayer from "./RemotePlayer";
 import type { HudState, CarStats } from "./Car";
 import type { MultiplayerPlayer } from "@/lib/useMultiplayer";
@@ -30,6 +30,7 @@ interface GameSceneProps {
   onPositionUpdate?: (x: number, y: number, z: number, rotY: number, lap: number) => void;
   multiplayerMode?: boolean;
   onBotUpdate?: (index: number, lap: number, boostActive: boolean) => void;
+  aiDifficulty?: AiDifficulty;
   carStats?: CarStats;
   bodyColor?: string;
   glowColor?: string;
@@ -43,6 +44,7 @@ export default function GameScene({
   onPositionUpdate,
   multiplayerMode = false,
   onBotUpdate,
+  aiDifficulty = "MEDIUM",
   carStats,
   bodyColor,
   glowColor,
@@ -76,7 +78,14 @@ export default function GameScene({
           <Environment />
           <Track />
           <BoostPads boostEnergyRef={boostEnergyRef} carPosition={carPositionRef} />
-          {!multiplayerMode && <AiBots isRacing={isRacing} onUpdate={onBotUpdate} />}
+          {!multiplayerMode && (
+            <AiBots
+              isRacing={isRacing}
+              onUpdate={onBotUpdate}
+              difficulty={aiDifficulty}
+              playerPositionRef={carPositionRef}
+            />
+          )}
           <Car
             isRacing={isRacing}
             onHudUpdate={onHudUpdate}

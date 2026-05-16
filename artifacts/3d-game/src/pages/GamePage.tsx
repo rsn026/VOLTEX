@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import GameScene from "@/components/game/GameScene";
 import HUD from "@/components/game/HUD";
 import type { HudState } from "@/components/game/Car";
-import { BOT_CONFIGS } from "@/components/game/AiBots";
+import { BOT_CONFIGS, type AiDifficulty } from "@/components/game/AiBots";
 import { formatTime, saveToLeaderboard, BOOST_ENERGY_MAX, TOTAL_LAPS } from "@/lib/trackData";
 import type { MapConfig } from "@/lib/maps";
 import type { MultiplayerPlayer, UseMultiplayerReturn } from "@/lib/useMultiplayer";
@@ -18,6 +18,7 @@ interface GamePageProps {
   onMenu: () => void;
   multiplayer?: UseMultiplayerReturn;
   championshipLevel?: number;
+  aiDifficulty?: AiDifficulty;
 }
 
 type GameStatus = "countdown" | "racing" | "paused" | "finished";
@@ -50,7 +51,7 @@ const PLACE_REWARDS: Record<number, number> = {
   4: 100,
 };
 
-export default function GamePage({ map, onMenu, multiplayer, championshipLevel }: GamePageProps) {
+export default function GamePage({ map, onMenu, multiplayer, championshipLevel, aiDifficulty = "MEDIUM" }: GamePageProps) {
   const [status, setStatus] = useState<GameStatus>("countdown");
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
   const isTouch = useRef<boolean>(false);
@@ -260,6 +261,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel }
         onPositionUpdate={handlePositionUpdate}
         multiplayerMode={isMultiplayer}
         onBotUpdate={!isMultiplayer ? handleBotUpdate : undefined}
+        aiDifficulty={aiDifficulty}
         carStats={carStats}
         bodyColor={selectedCar.bodyColor}
         glowColor={selectedCar.glowColor}

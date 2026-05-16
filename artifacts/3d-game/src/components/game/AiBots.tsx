@@ -1,4 +1,4 @@
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -6,14 +6,26 @@ import {
   getBoostPadPositions,
   TRACK_SEGMENTS,
   TOTAL_LAPS,
+  TRACK_WIDTH,
 } from "@/lib/trackData";
 
 const BOT_BOOST_MULT = 1.75;
 const BOOST_PAD_RADIUS = 7;
-const WAYPOINT_THRESHOLD = 3.5;
 const UPDATE_INTERVAL = 0.4;
+const COLLISION_RADIUS = 2.6;
+const AVOID_FORWARD_DIST = 11;
+const MAX_LATERAL = TRACK_WIDTH / 2 - 2.4;
 
-const _toTarget = new THREE.Vector3();
+export type AiDifficulty = "EASY" | "MEDIUM" | "HARD";
+
+interface Personality {
+  cornerGrip: number;     // higher → loses less speed in corners
+  apexBias: number;       // racing-line aggressiveness toward inside
+  aggression: number;     // eagerness to overtake & boost
+  mistakeRate: number;    // baseline chance of a mistake per scheduled tick
+  straightBoost: number;  // top-speed multiplier on straights
+  brakeReact: number;     // how aggressively it scrubs speed before corners
+}
 
 interface BotConfig {
   name: string;
@@ -24,6 +36,7 @@ interface BotConfig {
   lookahead: number;
   boostInterval: number;
   boostDuration: number;
+  personality: Personality;
 }
 
 export const BOT_CONFIGS: BotConfig[] = [
@@ -36,6 +49,7 @@ export const BOT_CONFIGS: BotConfig[] = [
     lookahead: 6,
     boostInterval: 6,
     boostDuration: 3.0,
+    personality: { cornerGrip: 1.18, apexBias: 1.05, aggression: 1.15, mistakeRate: 0.35, straightBoost: 1.02, brakeReact: 1.15 },
   },
   {
     name: "BLAZE",
@@ -43,30 +57,100 @@ export const BOT_CONFIGS: BotConfig[] = [
     emissive: "#00ff44",
     startSegment: 245,
     speed: 27,
-    lookahead: 4,
+    lookahead: 5,
     boostInterval: 9,
     boostDuration: 2.5,
+    personality: { cornerGrip: 1.0, apexBias: 0.85, aggression: 0.7, mistakeRate: 0.55, straightBoost: 1.0, brakeReact: 1.0 },
   },
   {
     name: "GHOST",
     color: "#cc7700",
     emissive: "#ffaa00",
     startSegment: 242,
-    speed: 24,
-    lookahead: 3,
-    boostInterval: 13,
-    boostDuration: 2.0,
+    speed: 28,
+    lookahead: 4,
+    boostInterval: 11,
+    boostDuration: 2.4,
+    personality: { cornerGrip: 0.82, apexBias: 0.6, aggression: 0.85, mistakeRate: 0.7, straightBoost: 1.18, brakeReact: 0.85 },
   },
 ];
+
+const DIFFICULTY: Record<AiDifficulty, { speed: number; mistake: number; brake: number; aggression: number; cornerGrip: number; }> = {
+  EASY:   { speed: 0.84, mistake: 1.9, brake: 0.80, aggression: 0.65, cornerGrip: 0.85 },
+  MEDIUM: { speed: 1.00, mistake: 1.0, brake: 1.00, aggression: 1.00, cornerGrip: 1.00 },
+  HARD:   { speed: 1.12, mistake: 0.45, brake: 1.20, aggression: 1.30, cornerGrip: 1.10 },
+};
+
+interface RacingLine {
+  right: THREE.Vector3[];     // unit perpendicular to tangent, "right" of travel
+  curvature: number[];        // smoothed signed turn angle per segment
+  curvAbs: number[];          // |smoothed| normalized 0..1 (1 = tightest corner)
+  apexOffset: number[];       // lateral offset along racing line per segment
+}
+
+function buildRacingLine(pts: THREE.Vector3[]): RacingLine {
+  const N = pts.length;
+  const tangent: THREE.Vector3[] = new Array(N);
+  const right: THREE.Vector3[] = new Array(N);
+  for (let i = 0; i < N; i++) {
+    const t = new THREE.Vector3().subVectors(pts[(i + 1) % N], pts[i]);
+    t.y = 0; t.normalize();
+    tangent[i] = t;
+    right[i] = new THREE.Vector3(t.z, 0, -t.x);
+  }
+  const signed: number[] = new Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = tangent[i];
+    const b = tangent[(i + 1) % N];
+    const cross = a.z * b.x - a.x * b.z;
+    const dot = a.x * b.x + a.z * b.z;
+    signed[i] = Math.atan2(cross, dot);
+  }
+  // Smooth, slightly forward-weighted (we brake for upcoming turns)
+  const smooth: number[] = new Array(N);
+  for (let i = 0; i < N; i++) {
+    let sum = 0, w = 0;
+    for (let k = -2; k <= 6; k++) {
+      const idx = (i + k + N) % N;
+      const weight = 1 / (1 + Math.abs(k) * 0.7);
+      sum += signed[idx] * weight; w += weight;
+    }
+    smooth[i] = sum / w;
+  }
+  let maxAbs = 0;
+  for (let i = 0; i < N; i++) maxAbs = Math.max(maxAbs, Math.abs(smooth[i]));
+  if (maxAbs < 1e-6) maxAbs = 1;
+  const curvAbs = smooth.map((c) => Math.min(1, Math.abs(c) / maxAbs));
+  const apexOffset = smooth.map((c, i) =>
+    -Math.sign(c) * Math.min(1, Math.abs(c) * 5) * (MAX_LATERAL * 0.85) * curvAbs[i]
+  );
+  return { right, curvature: smooth, curvAbs, apexOffset };
+}
+
+interface BotRuntime {
+  pos: THREE.Vector3;
+  seg: number;
+  lateral: number;
+}
+const BOT_RUNTIME: (BotRuntime | null)[] = [null, null, null];
+
+function modDelta(a: number, b: number, N: number): number {
+  let d = (a - b) % N;
+  if (d < -N / 2) d += N;
+  if (d > N / 2) d -= N;
+  return d;
+}
 
 interface AiBotProps {
   config: BotConfig;
   index: number;
   isRacing: boolean;
+  difficulty: AiDifficulty;
+  playerPositionRef?: React.MutableRefObject<THREE.Vector3>;
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
+function AiBot({ config, index, isRacing, difficulty, playerPositionRef, onUpdate }: AiBotProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const bodyRef = useRef<THREE.Mesh>(null!);
   const exhaustLeftRef = useRef<THREE.Mesh>(null!);
@@ -75,7 +159,10 @@ function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
   const glowLightRef = useRef<THREE.PointLight>(null!);
 
   const pts = useMemo(() => getSampledTrackPoints(), []);
+  const line = useMemo(() => buildRacingLine(pts), [pts]);
   const boostPads = useMemo(() => getBoostPadPositions(), []);
+  const diff = DIFFICULTY[difficulty];
+  const pers = config.personality;
 
   const segRef = useRef(config.startSegment);
   const posRef = useRef(pts[config.startSegment].clone().setY(0.5));
@@ -85,44 +172,81 @@ function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
       .normalize()
       .setY(0)
   );
+  const speedRef = useRef(0);
+  const lateralRef = useRef(0);
 
   const boostActiveRef = useRef(false);
   const boostTimerRef = useRef(0);
   const boostCooldownRef = useRef(config.boostInterval * (0.4 + Math.random() * 0.8));
+
+  const mistakeUntilRef = useRef(0);
+  const mistakeNextRef = useRef(8 + Math.random() * 14);
+  const mistakeOffsetRef = useRef(0);
+  const mistakeBrakeRef = useRef(1);
+
+  const bumpedUntilRef = useRef(0);
 
   const lapRef = useRef(1);
   const prevSegRef = useRef(config.startSegment);
   const midpointReached = useRef(false);
   const finishedRef = useRef(false);
   const updateTimerRef = useRef(0);
+  const elapsedRef = useRef(0);
+
+  useEffect(() => {
+    BOT_RUNTIME[index] = { pos: posRef.current, seg: segRef.current, lateral: 0 };
+    return () => { BOT_RUNTIME[index] = null; };
+  }, [index]);
 
   useFrame((_, delta) => {
     if (finishedRef.current) return;
     if (!isRacing) return;
     const dt = Math.min(delta, 0.05);
+    elapsedRef.current += dt;
+    const N = TRACK_SEGMENTS;
+    const seg = segRef.current;
+    const myPos = posRef.current;
+    const dir = dirRef.current;
 
-    // Boost countdown
+    // ─── Mistake scheduling ────────────────────────────
+    if (elapsedRef.current >= mistakeNextRef.current) {
+      const willMistake = Math.random() < Math.min(1, pers.mistakeRate * diff.mistake * 0.5);
+      if (willMistake) {
+        mistakeUntilRef.current = elapsedRef.current + 0.6 + Math.random() * 0.9;
+        // Wide on corner: outward push (sign of curvature = direction away from apex)
+        const c = line.curvature[seg];
+        const outward = c === 0 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(c);
+        mistakeOffsetRef.current = outward * (1.4 + Math.random() * 1.8);
+        // Sometimes brake late (drop brake reaction briefly)
+        mistakeBrakeRef.current = Math.random() < 0.45 ? 0.5 : 1;
+      }
+      mistakeNextRef.current = elapsedRef.current + 9 + Math.random() * 16;
+    }
+    if (mistakeUntilRef.current <= elapsedRef.current) {
+      mistakeOffsetRef.current = 0;
+      mistakeBrakeRef.current = 1;
+    }
+
+    // ─── Boost timing (only on relative straights) ────
     if (boostTimerRef.current > 0) {
       boostTimerRef.current -= dt;
       if (boostTimerRef.current <= 0) {
         boostTimerRef.current = 0;
         boostActiveRef.current = false;
-        boostCooldownRef.current = config.boostInterval * (0.7 + Math.random() * 0.6);
+        const aggro = Math.max(0.6, pers.aggression * diff.aggression);
+        boostCooldownRef.current = (config.boostInterval * (0.7 + Math.random() * 0.6)) / aggro;
       }
     } else {
       boostCooldownRef.current -= dt;
-      if (boostCooldownRef.current <= 0) {
+      if (boostCooldownRef.current <= 0 && line.curvAbs[seg] < 0.35) {
         boostActiveRef.current = true;
         boostTimerRef.current = config.boostDuration * (0.8 + Math.random() * 0.4);
       }
     }
-
-    // Boost near pads
     if (!boostActiveRef.current) {
-      const pos = posRef.current;
       for (const pad of boostPads) {
-        const dx = pos.x - pad.x;
-        const dz = pos.z - pad.z;
+        const dx = myPos.x - pad.x;
+        const dz = myPos.z - pad.z;
         if (dx * dx + dz * dz < BOOST_PAD_RADIUS * BOOST_PAD_RADIUS) {
           boostActiveRef.current = true;
           boostTimerRef.current = 3.2;
@@ -131,42 +255,163 @@ function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
         }
       }
     }
-
     const isBoost = boostActiveRef.current;
-    const currentSpeed = isBoost ? config.speed * BOT_BOOST_MULT : config.speed;
 
-    // Steering
-    const pos = posRef.current;
-    const dir = dirRef.current;
-    const targetSeg = (segRef.current + config.lookahead) % TRACK_SEGMENTS;
-    const target = pts[targetSeg];
-
-    _toTarget.set(target.x - pos.x, 0, target.z - pos.z);
-    if (_toTarget.lengthSq() > 0.0001) {
-      _toTarget.normalize();
-      dir.lerp(_toTarget, Math.min(1, 5 * dt));
-      dir.normalize();
+    // ─── Locate player (segment + lateral) once ───────
+    let playerSeg = -1;
+    let playerLat = 0;
+    let playerDistAhead = Infinity;
+    if (playerPositionRef) {
+      const ppos = playerPositionRef.current;
+      let best = Infinity;
+      for (let k = -12; k <= 30; k++) {
+        const idx = (seg + k + N) % N;
+        const dx = ppos.x - pts[idx].x;
+        const dz = ppos.z - pts[idx].z;
+        const d = dx * dx + dz * dz;
+        if (d < best) { best = d; playerSeg = idx; }
+      }
+      const r0 = line.right[playerSeg];
+      const rx = ppos.x - pts[playerSeg].x;
+      const rz = ppos.z - pts[playerSeg].z;
+      playerLat = rx * r0.x + rz * r0.z;
+      // Forward distance along bot heading
+      const ax = ppos.x - myPos.x;
+      const az = ppos.z - myPos.z;
+      playerDistAhead = ax * dir.x + az * dir.z;
     }
 
-    pos.x += dir.x * currentSpeed * dt;
-    pos.z += dir.z * currentSpeed * dt;
-    pos.y = 0.5;
-
-    const cur = pts[segRef.current];
-    const dx = pos.x - cur.x;
-    const dz = pos.z - cur.z;
-    if (dx * dx + dz * dz < WAYPOINT_THRESHOLD * WAYPOINT_THRESHOLD) {
-      segRef.current = (segRef.current + 1) % TRACK_SEGMENTS;
+    // ─── Rubber-banding vs player ─────────────────────
+    let rubber = 1;
+    if (playerSeg >= 0) {
+      const d = modDelta(playerSeg, seg, N);
+      if (d > 6) rubber = 1.06;
+      else if (d < -6) rubber = 0.94;
     }
+
+    // ─── Steering target (racing-line + overtake) ────
+    const targetSeg = (seg + config.lookahead) % N;
+    const baseOffset = line.apexOffset[targetSeg] * pers.apexBias;
+
+    let avoidOffset = 0;
+    let frontBlocked = false;
+    const considerOther = (op: THREE.Vector3, oseg: number, oLat: number) => {
+      const segDelta = modDelta(oseg, seg, N);
+      if (segDelta < 0 || segDelta > 14) return;
+      const ax = op.x - myPos.x;
+      const az = op.z - myPos.z;
+      const fwd = ax * dir.x + az * dir.z;
+      if (fwd < 0 || fwd > AVOID_FORWARD_DIST) return;
+      const side = oLat >= 0 ? -1 : 1;
+      const weight = 1 - fwd / AVOID_FORWARD_DIST;
+      avoidOffset += side * MAX_LATERAL * 0.9 * weight * pers.aggression * diff.aggression;
+      const dist = Math.hypot(ax, az);
+      if (fwd < 4.5 && dist < COLLISION_RADIUS * 1.7) frontBlocked = true;
+    };
+    for (let i = 0; i < BOT_RUNTIME.length; i++) {
+      if (i === index) continue;
+      const ob = BOT_RUNTIME[i];
+      if (!ob) continue;
+      considerOther(ob.pos, ob.seg, ob.lateral);
+    }
+    if (playerPositionRef && playerSeg >= 0) {
+      considerOther(playerPositionRef.current, playerSeg, playerLat);
+    }
+    avoidOffset = THREE.MathUtils.clamp(avoidOffset, -MAX_LATERAL, MAX_LATERAL);
+
+    const wantLateral = THREE.MathUtils.clamp(
+      baseOffset + avoidOffset + mistakeOffsetRef.current,
+      -MAX_LATERAL,
+      MAX_LATERAL
+    );
+    lateralRef.current += (wantLateral - lateralRef.current) * Math.min(1, 4 * dt);
+
+    // World steering target
+    const targetPt = pts[targetSeg];
+    const r = line.right[targetSeg];
+    const tx = targetPt.x + r.x * lateralRef.current;
+    const tz = targetPt.z + r.z * lateralRef.current;
+    const toTx = tx - myPos.x;
+    const toTz = tz - myPos.z;
+    const tLen = Math.hypot(toTx, toTz);
+    if (tLen > 1e-3) {
+      const nx = toTx / tLen, nz = toTz / tLen;
+      const steerLerp = Math.min(1, 5 * dt);
+      dir.x += (nx - dir.x) * steerLerp;
+      dir.z += (nz - dir.z) * steerLerp;
+      const dl = Math.hypot(dir.x, dir.z) || 1;
+      dir.x /= dl; dir.z /= dl;
+    }
+
+    // ─── Target speed (slow in, fast out) ─────────────
+    const cornerScale = 0.55 / Math.max(0.5, pers.cornerGrip * diff.cornerGrip);
+    let safeMin = Infinity;
+    for (let k = 0; k <= 14; k++) {
+      const idx = (seg + k) % N;
+      const v = config.speed * (1 - line.curvAbs[idx] * cornerScale) * pers.straightBoost;
+      if (v < safeMin) safeMin = v;
+    }
+    let targetSpeed = safeMin * diff.speed * rubber;
+    if (isBoost) targetSpeed *= BOT_BOOST_MULT;
+    if (frontBlocked) targetSpeed *= 0.7;
+    if (bumpedUntilRef.current > elapsedRef.current) targetSpeed *= 0.6;
+
+    const accel = 8 * dt;
+    const brake = 18 * dt * pers.brakeReact * diff.brake * mistakeBrakeRef.current;
+    if (speedRef.current < targetSpeed) {
+      speedRef.current = Math.min(targetSpeed, speedRef.current + accel);
+    } else {
+      speedRef.current = Math.max(targetSpeed, speedRef.current - brake);
+    }
+    if (speedRef.current < 6) speedRef.current = 6;
+    const currentSpeed = speedRef.current;
+
+    // Move
+    myPos.x += dir.x * currentSpeed * dt;
+    myPos.z += dir.z * currentSpeed * dt;
+    myPos.y = 0.5;
+
+    // ─── Soft collision push (bots + player) ─────────
+    const softPush = (ox: number, oz: number) => {
+      const dx = myPos.x - ox;
+      const dz = myPos.z - oz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < COLLISION_RADIUS * COLLISION_RADIUS && d2 > 1e-4) {
+        const d = Math.sqrt(d2);
+        const push = (COLLISION_RADIUS - d) * 0.5;
+        myPos.x += (dx / d) * push;
+        myPos.z += (dz / d) * push;
+        bumpedUntilRef.current = elapsedRef.current + 0.5;
+      }
+    };
+    for (let i = 0; i < BOT_RUNTIME.length; i++) {
+      if (i === index) continue;
+      const ob = BOT_RUNTIME[i];
+      if (!ob) continue;
+      softPush(ob.pos.x, ob.pos.z);
+    }
+    if (playerPositionRef && Math.abs(playerDistAhead) < 4) {
+      const pp = playerPositionRef.current;
+      softPush(pp.x, pp.z);
+    }
+
+    // ─── Advance segment via projection along tangent ─
+    const cur = pts[seg];
+    const next = pts[(seg + 1) % N];
+    const tx2 = next.x - cur.x;
+    const tz2 = next.z - cur.z;
+    const segLenSq = tx2 * tx2 + tz2 * tz2;
+    const px = myPos.x - cur.x;
+    const pz = myPos.z - cur.z;
+    const proj = (px * tx2 + pz * tz2) / Math.max(0.001, segLenSq);
+    if (proj > 0.85) segRef.current = (seg + 1) % N;
 
     // Lap detection
-    const seg = segRef.current;
+    const sNow = segRef.current;
     const prevSeg = prevSegRef.current;
-    const mid = Math.floor(TRACK_SEGMENTS / 2);
-
-    if (seg > mid - 10 && seg < mid + 10) midpointReached.current = true;
-
-    if (midpointReached.current && prevSeg > TRACK_SEGMENTS * 0.9 && seg < TRACK_SEGMENTS * 0.1) {
+    const mid = Math.floor(N / 2);
+    if (sNow > mid - 10 && sNow < mid + 10) midpointReached.current = true;
+    if (midpointReached.current && prevSeg > N * 0.9 && sNow < N * 0.1) {
       midpointReached.current = false;
       lapRef.current += 1;
       if (lapRef.current > TOTAL_LAPS) {
@@ -175,10 +420,15 @@ function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
         boostActiveRef.current = false;
       }
     }
-    prevSegRef.current = seg;
+    prevSegRef.current = sNow;
 
+    // Update runtime slot for sibling awareness
+    const slot = BOT_RUNTIME[index];
+    if (slot) { slot.pos = myPos; slot.seg = sNow; slot.lateral = lateralRef.current; }
+
+    // Apply transform
     if (groupRef.current) {
-      groupRef.current.position.copy(pos);
+      groupRef.current.position.copy(myPos);
       groupRef.current.rotation.y = Math.atan2(dir.x, dir.z);
     }
 
@@ -188,30 +438,24 @@ function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
         ? 0.75 + Math.sin(Date.now() * 0.012) * 0.3
         : 0.3;
     }
-
     const exIntensity = isBoost ? 3.5 + Math.sin(Date.now() * 0.025) * 1.5 : 0.5;
     const exColor = isBoost ? "#ff6600" : "#ff4400";
     const exScaleZ = isBoost ? 1 + Math.sin(Date.now() * 0.04) * 0.5 : 1;
-
     if (exhaustLeftRef.current) {
       const mat = exhaustLeftRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissive.set(exColor);
-      mat.emissiveIntensity = exIntensity;
+      mat.emissive.set(exColor); mat.emissiveIntensity = exIntensity;
       exhaustLeftRef.current.scale.z = exScaleZ;
     }
     if (exhaustRightRef.current) {
       const mat = exhaustRightRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissive.set(exColor);
-      mat.emissiveIntensity = exIntensity;
+      mat.emissive.set(exColor); mat.emissiveIntensity = exIntensity;
       exhaustRightRef.current.scale.z = exScaleZ;
     }
     if (exhaustLightRef.current) {
       exhaustLightRef.current.color.set(isBoost ? "#ff6600" : "#ff4400");
       exhaustLightRef.current.intensity = isBoost ? 4 + Math.sin(Date.now() * 0.025) * 2 : 0.8;
     }
-    if (glowLightRef.current) {
-      glowLightRef.current.intensity = isBoost ? 1.2 : 0.6;
-    }
+    if (glowLightRef.current) glowLightRef.current.intensity = isBoost ? 1.2 : 0.6;
 
     if (onUpdate) {
       updateTimerRef.current += dt;
@@ -288,14 +532,24 @@ function AiBot({ config, index, isRacing, onUpdate }: AiBotProps) {
 
 interface AiBotsProps {
   isRacing: boolean;
+  difficulty?: AiDifficulty;
+  playerPositionRef?: React.MutableRefObject<THREE.Vector3>;
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-export default function AiBots({ isRacing, onUpdate }: AiBotsProps) {
+export default function AiBots({ isRacing, difficulty = "MEDIUM", playerPositionRef, onUpdate }: AiBotsProps) {
   return (
     <>
       {BOT_CONFIGS.map((cfg, i) => (
-        <AiBot key={i} config={cfg} index={i} isRacing={isRacing} onUpdate={onUpdate} />
+        <AiBot
+          key={i}
+          config={cfg}
+          index={i}
+          isRacing={isRacing}
+          difficulty={difficulty}
+          playerPositionRef={playerPositionRef}
+          onUpdate={onUpdate}
+        />
       ))}
     </>
   );

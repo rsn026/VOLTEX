@@ -15,6 +15,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("menu");
   const [selectedMap, setSelectedMap] = useState<MapConfig>(MAPS[0]);
   const [championshipLevel, setChampionshipLevel] = useState<number | undefined>(undefined);
+  const [aiDifficulty, setAiDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("MEDIUM");
   const [balance, setBalance] = useState(() => loadEconomy().balance);
   const multiplayer = useMultiplayer();
   const { state: mpState } = multiplayer;
@@ -29,10 +30,11 @@ export default function App() {
     }
   }, [mpState.raceStarted, screen, mpState.mapId, selectedMap.id]);
 
-  const handleSoloStart = (map: MapConfig, level?: number) => {
+  const handleSoloStart = (map: MapConfig, level?: number, difficulty?: "EASY" | "MEDIUM" | "HARD") => {
     setSelectedMap(map);
     setActiveMap(map);
     setChampionshipLevel(level);
+    if (difficulty) setAiDifficulty(difficulty);
     setScreen("game");
   };
 
@@ -56,6 +58,7 @@ export default function App() {
           onMenu={handleMenuBack}
           multiplayer={mpState.roomCode ? multiplayer : undefined}
           championshipLevel={championshipLevel}
+          aiDifficulty={aiDifficulty}
         />
       </div>
     );

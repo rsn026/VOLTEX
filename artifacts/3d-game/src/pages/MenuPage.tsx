@@ -15,7 +15,7 @@ import {
 interface MenuPageProps {
   selectedMapId: string;
   onSelectMap: (map: MapConfig) => void;
-  onStart: (map: MapConfig, championshipLevel?: number) => void;
+  onStart: (map: MapConfig, championshipLevel?: number, difficulty?: "EASY" | "MEDIUM" | "HARD") => void;
   onLeaderboard: () => void;
   onMultiplayer: () => void;
   onGarage: () => void;
@@ -756,7 +756,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                       const map = MAPS.find(m=>m.id===lvl.mapId) ?? MAPS[0];
                       onSelectMap(map);
                       audioManager.unlock();
-                      onStart(map, lvl.level);
+                      onStart(map, lvl.level, lvl.difficulty.toUpperCase() as "EASY" | "MEDIUM" | "HARD");
                     }}
                     style={{
                       position:"relative",
@@ -982,7 +982,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
                 <button
                   className={ready?"start-btn":""}
                   disabled={!ready}
-                  onClick={()=>{ if(ready) { audioManager.unlock(); onStart(selectedMap); } }}
+                  onClick={()=>{ if(ready) { audioManager.unlock(); onStart(selectedMap, undefined, selectedDifficulty as "EASY" | "MEDIUM" | "HARD"); } }}
                   style={{
                     background: ready
                       ? `linear-gradient(180deg,${C.redHot} 0%,${C.red} 45%,#a01808 100%)`
