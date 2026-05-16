@@ -103,19 +103,8 @@ export default function GaragePage({ onBack }: GaragePageProps) {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden">
-      {/* Animated neon background (cars, buildings, road, particles) */}
+      {/* Animated neon background (cars, buildings, road, particles) — same as main menu */}
       <AnimatedNeonBackground />
-      {/* Dark overlay to preserve UI readability over the busy animation */}
-      <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(135deg, rgba(5,3,20,0.62) 0%, rgba(10,4,28,0.45) 50%, rgba(5,3,20,0.62) 100%)", zIndex: 6 }} />
-      {/* Subtle scanline / grid overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.06] pointer-events-none"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(185,100,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(185,100,255,0.5) 1px, transparent 1px)",
-          backgroundSize: "50px 50px",
-        }}
-      />
 
       <div className="relative z-10 flex flex-col h-full">
         {/* Header */}
