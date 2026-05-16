@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
 import { CARS, getCarById, getEffectiveStats } from "@/lib/carDefs";
 import {
   loadEconomy,
@@ -101,18 +102,10 @@ export default function GaragePage({ onBack }: GaragePageProps) {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden">
-      {/* Background image */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: "url('/garage-bg.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
-      {/* Dark overlay to preserve readability */}
-      <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, rgba(5,3,20,0.82) 0%, rgba(10,4,28,0.72) 50%, rgba(5,3,20,0.80) 100%)" }} />
+      {/* Animated neon background (cars, buildings, road, particles) */}
+      <AnimatedNeonBackground />
+      {/* Dark overlay to preserve UI readability over the busy animation */}
+      <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(135deg, rgba(5,3,20,0.62) 0%, rgba(10,4,28,0.45) 50%, rgba(5,3,20,0.62) 100%)", zIndex: 6 }} />
       {/* Subtle scanline / grid overlay */}
       <div
         className="absolute inset-0 opacity-[0.06] pointer-events-none"
