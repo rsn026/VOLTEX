@@ -488,58 +488,121 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
       {/* Finished overlay */}
       {status === "finished" && (
         <div
-          className="absolute inset-0 z-30 flex items-center justify-center"
-          style={{ background: "hsl(234 25% 5% / 0.85)", backdropFilter: "blur(6px)" }}
+          className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden"
+          style={{ background: "hsl(234 30% 4% / 0.92)", backdropFilter: "blur(10px)" }}
         >
-          <div className="flex flex-col items-center gap-5 max-w-sm w-full px-6">
-            <p className="font-mono text-sm tracking-[0.4em] uppercase" style={{ color: `${map.accentColor}bb` }}>
+          {/* Animated background — radial sweep + drifting particles */}
+          <style>{`
+            @keyframes finishGlow {
+              0%, 100% { text-shadow: 0 0 20px hsl(45 100% 55% / 0.7), 0 0 40px hsl(45 100% 55% / 0.5), 0 0 70px hsl(45 100% 55% / 0.3); transform: scale(1); }
+              50% { text-shadow: 0 0 30px hsl(45 100% 55% / 1), 0 0 60px hsl(45 100% 55% / 0.7), 0 0 100px hsl(45 100% 55% / 0.5); transform: scale(1.02); }
+            }
+            @keyframes finishSweep {
+              0% { transform: translate(-50%, -50%) rotate(0deg); }
+              100% { transform: translate(-50%, -50%) rotate(360deg); }
+            }
+            @keyframes timerPulse {
+              0%, 100% { text-shadow: 0 0 12px var(--accent), 0 0 24px var(--accent); }
+              50% { text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent), 0 0 60px var(--accent); }
+            }
+            @keyframes trophySpin {
+              0%, 100% { transform: rotate(-6deg) scale(1); }
+              50% { transform: rotate(6deg) scale(1.1); }
+            }
+            @keyframes particleFloat {
+              0% { transform: translateY(0) translateX(0); opacity: 0; }
+              10% { opacity: 0.6; }
+              90% { opacity: 0.6; }
+              100% { transform: translateY(-120vh) translateX(20px); opacity: 0; }
+            }
+            .finish-particle {
+              position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%;
+              animation: particleFloat linear infinite;
+            }
+            .finish-title { animation: finishGlow 2.4s ease-in-out infinite; }
+            .finish-sweep {
+              position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax;
+              background: conic-gradient(from 0deg, transparent 0%, hsl(45 100% 55% / 0.04) 25%, transparent 50%, hsl(185 100% 55% / 0.04) 75%, transparent 100%);
+              animation: finishSweep 28s linear infinite; pointer-events: none;
+            }
+            .finish-timer { animation: timerPulse 2s ease-in-out infinite; }
+            .finish-trophy { display: inline-block; animation: trophySpin 2.6s ease-in-out infinite; }
+          `}</style>
+          <div className="finish-sweep" />
+          {Array.from({ length: 24 }).map((_, i) => {
+            const colors = ["hsl(45 100% 55%)", "hsl(185 100% 55%)", "hsl(280 80% 65%)", "hsl(0 80% 60%)"];
+            const c = colors[i % colors.length];
+            return (
+              <span
+                key={i}
+                className="finish-particle"
+                style={{
+                  left: `${(i * 4.17) % 100}%`,
+                  background: c,
+                  boxShadow: `0 0 8px ${c}`,
+                  animationDuration: `${8 + (i % 5) * 2}s`,
+                  animationDelay: `${(i * 0.4) % 6}s`,
+                }}
+              />
+            );
+          })}
+
+          <div className="relative flex flex-col items-center gap-6 max-w-md w-full px-7 py-8 z-10">
+            <p className="font-mono text-xs tracking-[0.45em] uppercase" style={{ color: `${map.accentColor}cc` }}>
               {isMultiplayer ? "Race Complete · Waiting for others..." : `Race Complete — ${map.name}`}
             </p>
             <h2
-              className="font-black font-mono text-5xl tracking-wider"
-              style={{ color: "hsl(45 100% 55%)", textShadow: "0 0 30px hsl(45 100% 55%)" }}
+              className="finish-title font-black font-mono text-7xl tracking-widest leading-none"
+              style={{ color: "hsl(45 100% 60%)" }}
             >
               FINISH!
             </h2>
 
-            {/* Credits earned */}
+            {/* Place + Credits — winner gets gold glow + trophy */}
             {!isMultiplayer && (
               <div
-                className="flex items-center justify-between w-full px-5 py-3"
+                className="relative flex items-center justify-between w-full px-6 py-4"
                 style={{
-                  background: "hsl(45 60% 8%)",
-                  border: "1px solid hsl(45 100% 55% / 0.4)",
+                  background: playerPlace === 1
+                    ? "linear-gradient(135deg, hsl(45 70% 12%) 0%, hsl(45 50% 8%) 100%)"
+                    : "hsl(234 25% 9%)",
+                  border: `1px solid ${playerPlace === 1 ? "hsl(45 100% 55% / 0.7)" : `${map.accentColor}55`}`,
+                  boxShadow: playerPlace === 1
+                    ? "0 0 30px hsl(45 100% 55% / 0.35), inset 0 0 20px hsl(45 100% 55% / 0.08)"
+                    : "none",
+                  clipPath: "polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)",
                 }}
               >
-                <div className="flex flex-col">
-                  <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
-                    PLACE
-                  </span>
-                  <span
-                    className="font-mono font-black text-2xl"
-                    style={{
-                      color:
-                        playerPlace === 1
-                          ? "hsl(45 100% 55%)"
-                          : playerPlace === 2
-                          ? "hsl(220 20% 75%)"
-                          : playerPlace === 3
-                          ? "hsl(25 80% 55%)"
-                          : "hsl(220 15% 50%)",
-                    }}
-                  >
-                    #{playerPlace}
-                  </span>
+                <div className="flex items-center gap-3">
+                  {playerPlace === 1 && <span className="finish-trophy text-3xl">🏆</span>}
+                  <div className="flex flex-col">
+                    <span className="font-mono text-[10px] tracking-[0.3em]" style={{ color: "hsl(220 15% 50%)" }}>
+                      PLACE
+                    </span>
+                    <span
+                      className="font-mono font-black text-3xl leading-none mt-0.5"
+                      style={{
+                        color:
+                          playerPlace === 1 ? "hsl(45 100% 60%)"
+                            : playerPlace === 2 ? "hsl(220 20% 80%)"
+                              : playerPlace === 3 ? "hsl(25 80% 60%)"
+                                : "hsl(220 15% 55%)",
+                        textShadow: playerPlace === 1 ? "0 0 12px hsl(45 100% 55%)" : "none",
+                      }}
+                    >
+                      #{playerPlace}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex flex-col items-end">
-                  <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
-                    CREDITS EARNED
+                  <span className="font-mono text-[10px] tracking-[0.3em]" style={{ color: "hsl(220 15% 50%)" }}>
+                    CREDITS
                   </span>
                   <span
-                    className="font-mono font-black text-2xl tabular-nums"
-                    style={{ color: "hsl(45 100% 55%)", textShadow: "0 0 10px hsl(45 100% 55% / 0.5)" }}
+                    className="font-mono font-black text-3xl tabular-nums leading-none mt-0.5"
+                    style={{ color: "hsl(45 100% 60%)", textShadow: "0 0 14px hsl(45 100% 55% / 0.6)" }}
                   >
-                    +{earnedCredits.toLocaleString()} CR
+                    +{earnedCredits.toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -547,43 +610,72 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
 
             {/* Final standings */}
             {!isMultiplayer && (
-              <div className="flex flex-col gap-1.5 w-full">
-                <span className="font-mono text-xs tracking-[0.25em] uppercase text-center mb-1" style={{ color: "hsl(220 15% 40%)" }}>
+              <div className="flex flex-col gap-2 w-full">
+                <span className="font-mono text-[10px] tracking-[0.35em] uppercase text-center" style={{ color: "hsl(220 15% 45%)" }}>
                   FINAL STANDINGS
                 </span>
-                {standings.map((entry, i) => (
-                  <div
-                    key={entry.name}
-                    className="flex items-center gap-3 px-3 py-2 font-mono text-sm"
-                    style={{
-                      background: entry.isPlayer ? "hsl(185 60% 8%)" : "hsl(234 25% 10%)",
-                      border: `1px solid ${entry.color}${entry.isPlayer ? "55" : "33"}`,
-                    }}
-                  >
-                    <span
-                      className="font-black w-5"
+                {standings.map((entry, i) => {
+                  const isWinner = i === 0;
+                  const medalColor = i === 0 ? "hsl(45 100% 60%)" : i === 1 ? "hsl(220 20% 78%)" : i === 2 ? "hsl(25 80% 58%)" : "hsl(220 15% 45%)";
+                  return (
+                    <div
+                      key={entry.name}
+                      className="relative flex items-center gap-3 px-4 py-2.5 font-mono text-sm transition-all"
                       style={{
-                        color: i === 0 ? "hsl(45 100% 55%)" : i === 1 ? "hsl(220 20% 70%)" : i === 2 ? "hsl(25 80% 50%)" : "hsl(220 15% 40%)",
+                        background: entry.isPlayer
+                          ? "linear-gradient(90deg, hsl(185 60% 9%) 0%, hsl(185 50% 7%) 100%)"
+                          : isWinner
+                            ? "linear-gradient(90deg, hsl(45 50% 10%) 0%, hsl(45 40% 7%) 100%)"
+                            : "hsl(234 25% 10%)",
+                        border: `1px solid ${entry.isPlayer ? `${entry.color}88` : isWinner ? "hsl(45 100% 55% / 0.5)" : `${entry.color}33`}`,
+                        boxShadow: entry.isPlayer
+                          ? `0 0 18px ${entry.color}33, inset 0 0 10px ${entry.color}15`
+                          : isWinner
+                            ? "0 0 14px hsl(45 100% 55% / 0.25)"
+                            : "none",
+                        clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)",
                       }}
                     >
-                      {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
-                    </span>
-                    <div className="w-2 h-2 rounded-full" style={{ background: entry.color }} />
-                    <span className="flex-1" style={{ color: entry.isPlayer ? entry.color : "hsl(210 15% 75%)", fontWeight: entry.isPlayer ? "700" : "400" }}>
-                      {entry.name}
-                    </span>
-                    <span style={{ color: "hsl(220 15% 45%)" }}>L{entry.lap}/{TOTAL_LAPS}</span>
-                  </div>
-                ))}
+                      <span
+                        className="font-black text-base w-7 text-center"
+                        style={{ color: medalColor, textShadow: i < 3 ? `0 0 8px ${medalColor}` : "none" }}
+                      >
+                        {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
+                      </span>
+                      <div className="w-2 h-2 rounded-full" style={{ background: entry.color, boxShadow: `0 0 6px ${entry.color}` }} />
+                      <span
+                        className="flex-1 tracking-wider"
+                        style={{
+                          color: entry.isPlayer ? entry.color : "hsl(210 15% 80%)",
+                          fontWeight: entry.isPlayer ? 700 : 500,
+                          textShadow: entry.isPlayer ? `0 0 8px ${entry.color}66` : "none",
+                        }}
+                      >
+                        {entry.name}{entry.isPlayer ? " ◂" : ""}
+                      </span>
+                      <span className="text-xs tracking-wider" style={{ color: "hsl(220 15% 50%)" }}>L{entry.lap}/{TOTAL_LAPS}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
+            {/* Timer with neon pulse */}
             <div
-              className="flex flex-col items-center gap-1 px-8 py-3 w-full"
-              style={{ background: "hsl(234 25% 10%)", border: `1px solid ${map.accentColor}55` }}
+              className="flex flex-col items-center gap-1 px-8 py-4 w-full relative"
+              style={{
+                background: "linear-gradient(180deg, hsl(234 25% 11%) 0%, hsl(234 30% 7%) 100%)",
+                border: `1px solid ${map.accentColor}77`,
+                boxShadow: `0 0 24px ${map.accentColor}33, inset 0 0 16px ${map.accentColor}10`,
+                clipPath: "polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)",
+                ["--accent" as string]: map.accentColor,
+              } as React.CSSProperties}
             >
-              <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>YOUR TIME</span>
-              <span className="font-mono font-black text-3xl tabular-nums" style={{ color: map.accentColor, textShadow: `0 0 15px ${map.accentColor}` }}>
+              <span className="font-mono text-[10px] tracking-[0.45em]" style={{ color: "hsl(220 15% 50%)" }}>YOUR TIME</span>
+              <span
+                className="finish-timer font-mono font-black text-5xl tabular-nums leading-none mt-1"
+                style={{ color: map.accentColor }}
+              >
                 {formatTime(finalTime)}
               </span>
             </div>
@@ -591,10 +683,29 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
             {isMultiplayer && (mpState?.finishResults ?? []).length > 0 && (
               <div className="flex flex-col gap-2 w-full">
                 {(mpState?.finishResults ?? []).map((r) => (
-                  <div key={r.id} className="flex items-center gap-3 px-3 py-2" style={{ background: "hsl(234 25% 10%)", border: `1px solid ${r.color}33` }}>
-                    <span className="font-mono font-bold text-sm w-6" style={{ color: r.place === 1 ? "hsl(45 100% 55%)" : "hsl(220 15% 50%)" }}>#{r.place}</span>
-                    <div className="w-2 h-2 rounded-full" style={{ background: r.color }} />
-                    <span className="font-mono text-sm flex-1" style={{ color: "hsl(210 20% 80%)" }}>{r.name}{r.id === mpState?.playerId ? " (you)" : ""}</span>
+                  <div
+                    key={r.id}
+                    className="flex items-center gap-3 px-4 py-2.5"
+                    style={{
+                      background: r.place === 1 ? "linear-gradient(90deg, hsl(45 50% 10%) 0%, hsl(45 40% 7%) 100%)" : "hsl(234 25% 10%)",
+                      border: `1px solid ${r.place === 1 ? "hsl(45 100% 55% / 0.5)" : `${r.color}33`}`,
+                      boxShadow: r.place === 1 ? "0 0 14px hsl(45 100% 55% / 0.25)" : "none",
+                      clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)",
+                    }}
+                  >
+                    <span
+                      className="font-mono font-black text-base w-7 text-center"
+                      style={{
+                        color: r.place === 1 ? "hsl(45 100% 60%)" : r.place === 2 ? "hsl(220 20% 78%)" : r.place === 3 ? "hsl(25 80% 58%)" : "hsl(220 15% 50%)",
+                        textShadow: r.place <= 3 ? "0 0 8px currentColor" : "none",
+                      }}
+                    >
+                      {r.place === 1 ? "🥇" : r.place === 2 ? "🥈" : r.place === 3 ? "🥉" : `#${r.place}`}
+                    </span>
+                    <div className="w-2 h-2 rounded-full" style={{ background: r.color, boxShadow: `0 0 6px ${r.color}` }} />
+                    <span className="font-mono text-sm flex-1 tracking-wider" style={{ color: "hsl(210 20% 82%)" }}>
+                      {r.name}{r.id === mpState?.playerId ? " ◂" : ""}
+                    </span>
                     <span className="font-mono text-sm tabular-nums" style={{ color: r.color }}>{formatTime(r.time)}</span>
                   </div>
                 ))}
@@ -610,36 +721,67 @@ export default function GamePage({ map, onMenu, multiplayer }: GamePageProps) {
                   onChange={(e) => setPlayerName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSaveName()}
                   maxLength={20}
-                  className="w-full px-4 py-3 font-mono text-base outline-none"
-                  style={{ background: "hsl(234 25% 12%)", border: `1px solid ${map.accentColor}44`, color: "hsl(210 20% 90%)" }}
+                  className="w-full px-4 py-3 font-mono text-base outline-none focus:ring-1"
+                  style={{
+                    background: "hsl(234 25% 11%)",
+                    border: `1px solid ${map.accentColor}55`,
+                    color: "hsl(210 20% 92%)",
+                    clipPath: "polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)",
+                  }}
                   autoFocus
                 />
                 <button
                   onClick={handleSaveName}
-                  className="w-full py-3 font-mono font-bold tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
-                  style={{ background: map.accentColor, color: "hsl(234 25% 7%)", clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)" }}
+                  className="w-full py-3.5 font-mono font-black tracking-[0.25em] uppercase transition-all hover:brightness-110 active:scale-95"
+                  style={{
+                    background: `linear-gradient(180deg, ${map.accentColor} 0%, ${map.accentColor}dd 100%)`,
+                    color: "hsl(234 30% 6%)",
+                    boxShadow: `0 0 20px ${map.accentColor}66`,
+                    clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
+                  }}
                 >
                   SAVE SCORE
                 </button>
               </div>
             )}
             {!isMultiplayer && nameSaved && (
-              <div className="font-mono text-sm text-center" style={{ color: "hsl(120 60% 55%)" }}>Score saved!</div>
+              <div
+                className="font-mono text-sm text-center tracking-widest py-2 px-4 w-full"
+                style={{
+                  color: "hsl(120 70% 60%)",
+                  background: "hsl(120 50% 8%)",
+                  border: "1px solid hsl(120 70% 50% / 0.4)",
+                  clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)",
+                }}
+              >
+                ✓ SCORE SAVED
+              </div>
             )}
 
-            <div className="flex gap-3 w-full">
+            <div className="flex gap-3 w-full mt-1">
               <button
                 onClick={onMenu}
-                className="flex-1 py-3 font-mono font-bold text-sm tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
-                style={{ background: "transparent", color: map.accentColor, border: `1px solid ${map.accentColor}55`, clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)" }}
+                className="flex-1 py-3.5 font-mono font-black text-sm tracking-[0.3em] uppercase transition-all hover:brightness-125 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, hsl(234 25% 12%) 0%, hsl(234 30% 8%) 100%)",
+                  color: map.accentColor,
+                  border: `1px solid ${map.accentColor}88`,
+                  boxShadow: `inset 0 0 12px ${map.accentColor}22`,
+                  clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
+                }}
               >
                 MENU
               </button>
               {!isMultiplayer && (
                 <button
                   onClick={() => window.location.reload()}
-                  className="flex-1 py-3 font-mono font-bold text-sm tracking-widest uppercase transition-all hover:scale-105 active:scale-95"
-                  style={{ background: "hsl(270 60% 60%)", color: "hsl(210 20% 95%)", clipPath: "polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)" }}
+                  className="flex-1 py-3.5 font-mono font-black text-sm tracking-[0.3em] uppercase transition-all hover:brightness-110 active:scale-95"
+                  style={{
+                    background: "linear-gradient(180deg, hsl(280 70% 65%) 0%, hsl(270 65% 50%) 100%)",
+                    color: "hsl(210 20% 98%)",
+                    boxShadow: "0 0 20px hsl(275 70% 55% / 0.5)",
+                    clipPath: "polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%)",
+                  }}
                 >
                   RACE AGAIN
                 </button>
