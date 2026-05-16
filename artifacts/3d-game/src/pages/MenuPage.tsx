@@ -1012,7 +1012,7 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
           /* ══════════════════ MAIN VIEW ══════════════════ */
           <>
             {/* PLAY button */}
-            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420,marginTop:8}}>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10,width:"100%",maxWidth:420,marginTop:"clamp(40px, 18vh, 220px)"}}>
               <button
                 className="start-btn relative w-full"
                 onClick={()=>setView("selection")}
