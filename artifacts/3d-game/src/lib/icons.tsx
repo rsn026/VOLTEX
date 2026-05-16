@@ -58,6 +58,17 @@ export function IconWrench({ size = 18, color = "currentColor", glow, strokeWidt
   );
 }
 
+export function IconShop({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
+  return (
+    <svg {...base(size, color, glow, strokeWidth, style, className)}>
+      <path d="M3 7h18l-1.5 4H4.5L3 7z" />
+      <path d="M5 11v9h14v-9" />
+      <path d="M9 15h6" />
+      <path d="M3 7l2-3h14l2 3" />
+    </svg>
+  );
+}
+
 export function IconNetwork({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
   return (
     <svg {...base(size, color, glow, strokeWidth, style, className)}>

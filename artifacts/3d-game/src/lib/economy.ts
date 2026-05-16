@@ -55,6 +55,37 @@ export function earnCredits(amount: number): EconomyState {
   return state;
 }
 
+export function addCredits(amount: number): EconomyState {
+  return earnCredits(amount);
+}
+
+const FULFILLED_KEY = "hyper_drive_fulfilled_sessions";
+
+export function isSessionFulfilled(sessionId: string): boolean {
+  try {
+    const raw = localStorage.getItem(FULFILLED_KEY);
+    if (!raw) return false;
+    const list = JSON.parse(raw) as string[];
+    return Array.isArray(list) && list.includes(sessionId);
+  } catch {
+    return false;
+  }
+}
+
+export function markSessionFulfilled(sessionId: string): void {
+  try {
+    const raw = localStorage.getItem(FULFILLED_KEY);
+    const list: string[] = raw ? (JSON.parse(raw) as string[]) : [];
+    if (!list.includes(sessionId)) {
+      list.push(sessionId);
+      const trimmed = list.slice(-50);
+      localStorage.setItem(FULFILLED_KEY, JSON.stringify(trimmed));
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export function purchaseCar(carId: string, price: number): { success: boolean; state: EconomyState } {
   const state = loadEconomy();
   if (state.balance < price) return { success: false, state };

@@ -4,7 +4,7 @@ import { loadEconomy } from "@/lib/economy";
 import { getCarById } from "@/lib/carDefs";
 import { audioManager } from "@/lib/audioManager";
 import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
-import { IconTrophy, IconFlag, IconWrench, IconNetwork, IconMedal, IconArrowLeft } from "@/lib/icons";
+import { IconTrophy, IconFlag, IconWrench, IconNetwork, IconMedal, IconArrowLeft, IconShop } from "@/lib/icons";
 import {
   loadChampionship,
   getChampionshipLevels,
@@ -20,6 +20,7 @@ interface MenuPageProps {
   onLeaderboard: () => void;
   onMultiplayer: () => void;
   onGarage: () => void;
+  onShop: () => void;
   balance: number;
 }
 
@@ -524,7 +525,7 @@ function KeyCap({ label }: { label: string }) {
 }
 
 /* ─── Main component ────────────────────────────────────────────────────── */
-export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer, onGarage, balance }: MenuPageProps) {
+export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeaderboard, onMultiplayer, onGarage, onShop, balance }: MenuPageProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const driveRef = useRef<HTMLSpanElement>(null);
   const [view, setView] = useState<"main" | "championship" | "freeRace">("main");
@@ -678,9 +679,10 @@ export default function MenuPage({ selectedMapId, onSelectMap, onStart, onLeader
               </div>
 
               {/* Secondary buttons */}
-              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,width:"100%"}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,width:"100%"}}>
                 {([
                   {label:"GARAGE",     color:C.orange, Icon:IconWrench,  glow:"#ffae5a", fn:onGarage},
+                  {label:"SHOP",       color:"#00e6ff",Icon:IconShop,    glow:"#00e6ff", fn:onShop},
                   {label:"MULTIPLAYER",color:C.blue,   Icon:IconNetwork, glow:"#7fd9ff", fn:onMultiplayer},
                   {label:"RECORDS",    color:C.silver, Icon:IconMedal,   glow:"#dce8f4", fn:onLeaderboard},
                 ] as const).map(({label,color,Icon,glow,fn})=>(

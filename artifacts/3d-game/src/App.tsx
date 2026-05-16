@@ -4,12 +4,18 @@ import GamePage from "@/pages/GamePage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
 import MultiplayerLobbyPage from "@/pages/MultiplayerLobbyPage";
 import GaragePage from "@/pages/GaragePage";
+import ShopPage from "@/pages/ShopPage";
 import { MAPS, getMapById, type MapConfig } from "@/lib/maps";
 import { setActiveMap } from "@/lib/trackData";
 import { useMultiplayer } from "@/lib/useMultiplayer";
-import { loadEconomy } from "@/lib/economy";
+import { addCredits, isSessionFulfilled, loadEconomy, markSessionFulfilled } from "@/lib/economy";
 
-type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage";
+type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage" | "shop";
+
+interface Toast {
+  kind: "success" | "error";
+  text: string;
+}
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("menu");
@@ -17,8 +23,67 @@ export default function App() {
   const [championshipLevel, setChampionshipLevel] = useState<number | undefined>(undefined);
   const [aiDifficulty, setAiDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("MEDIUM");
   const [balance, setBalance] = useState(() => loadEconomy().balance);
+  const [toast, setToast] = useState<Toast | null>(null);
   const multiplayer = useMultiplayer();
   const { state: mpState } = multiplayer;
+
+  // Handle Stripe Checkout return URL params (?shop_status=success&session_id=... | ?shop_status=cancel)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("shop_status");
+    if (!status) return;
+
+    const cleanUrl = () => {
+      params.delete("shop_status");
+      params.delete("session_id");
+      const qs = params.toString();
+      const newUrl = window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash;
+      window.history.replaceState({}, "", newUrl);
+    };
+
+    if (status === "cancel") {
+      setToast({ kind: "error", text: "Purchase cancelled. No charge was made." });
+      cleanUrl();
+      return;
+    }
+
+    if (status === "success") {
+      const sessionId = params.get("session_id");
+      if (!sessionId) {
+        setToast({ kind: "error", text: "Missing session id. Contact support if charged." });
+        cleanUrl();
+        return;
+      }
+      if (isSessionFulfilled(sessionId)) {
+        cleanUrl();
+        return;
+      }
+      fetch(`/api/shop/verify-session?id=${encodeURIComponent(sessionId)}`)
+        .then((r) => r.json())
+        .then((data: { paid?: boolean; credits?: number; alreadyFulfilled?: boolean; error?: string }) => {
+          if (data.paid && data.credits && data.credits > 0) {
+            const next = addCredits(data.credits);
+            markSessionFulfilled(sessionId);
+            setBalance(next.balance);
+            setToast({ kind: "success", text: `+${data.credits.toLocaleString()} CR added to your balance!` });
+          } else if (data.paid && data.alreadyFulfilled) {
+            markSessionFulfilled(sessionId);
+            setToast({ kind: "success", text: "Payment already credited on another device." });
+          } else {
+            setToast({ kind: "error", text: data.error ?? "Payment not confirmed." });
+          }
+        })
+        .catch(() => setToast({ kind: "error", text: "Could not verify payment. Try refreshing." }))
+        .finally(cleanUrl);
+    }
+  }, []);
+
+  // Auto-dismiss toast
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   useEffect(() => {
     if (mpState.raceStarted && screen === "multiplayer") {
@@ -50,9 +115,17 @@ export default function App() {
     setScreen("menu");
   };
 
+  const handleShopBack = () => {
+    setBalance(loadEconomy().balance);
+    setScreen("menu");
+  };
+
+  const toastEl = toast ? <ToastBanner toast={toast} onClose={() => setToast(null)} /> : null;
+
   if (screen === "game") {
     return (
       <div className="w-screen h-screen overflow-hidden">
+        {toastEl}
         <GamePage
           map={selectedMap}
           onMenu={handleMenuBack}
@@ -67,6 +140,7 @@ export default function App() {
   if (screen === "leaderboard") {
     return (
       <div className="w-screen h-screen overflow-hidden">
+        {toastEl}
         <LeaderboardPage onBack={() => setScreen("menu")} />
       </div>
     );
@@ -75,6 +149,7 @@ export default function App() {
   if (screen === "multiplayer") {
     return (
       <div className="w-screen h-screen overflow-hidden">
+        {toastEl}
         <MultiplayerLobbyPage
           state={mpState}
           selectedMapId={selectedMap.id}
@@ -89,13 +164,24 @@ export default function App() {
   if (screen === "garage") {
     return (
       <div className="w-screen h-screen overflow-hidden">
+        {toastEl}
         <GaragePage onBack={handleGarageBack} />
+      </div>
+    );
+  }
+
+  if (screen === "shop") {
+    return (
+      <div className="w-screen h-screen overflow-hidden">
+        {toastEl}
+        <ShopPage onBack={handleShopBack} balance={balance} />
       </div>
     );
   }
 
   return (
     <div className="w-screen h-screen overflow-hidden">
+      {toastEl}
       <MenuPage
         selectedMapId={selectedMap.id}
         onSelectMap={setSelectedMap}
@@ -103,8 +189,43 @@ export default function App() {
         onLeaderboard={() => setScreen("leaderboard")}
         onMultiplayer={() => setScreen("multiplayer")}
         onGarage={() => setScreen("garage")}
+        onShop={() => setScreen("shop")}
         balance={balance}
       />
+    </div>
+  );
+}
+
+function ToastBanner({ toast, onClose }: { toast: Toast; onClose: () => void }) {
+  const isSuccess = toast.kind === "success";
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: "fixed",
+        top: 18,
+        left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 10000,
+        padding: "12px 20px",
+        background: isSuccess
+          ? "linear-gradient(180deg, rgba(34,204,85,0.95), rgba(20,120,50,0.95))"
+          : "linear-gradient(180deg, rgba(212,34,20,0.95), rgba(120,20,12,0.95))",
+        color: "#fff",
+        fontFamily: "system-ui, sans-serif",
+        fontWeight: 700,
+        fontSize: 13,
+        letterSpacing: "0.06em",
+        border: `1px solid ${isSuccess ? "#3df76b" : "#ff6a55"}`,
+        boxShadow: `0 0 24px ${isSuccess ? "rgba(34,204,85,0.5)" : "rgba(212,34,20,0.5)"}, 0 6px 20px rgba(0,0,0,0.5)`,
+        cursor: "pointer",
+        clipPath: "polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)",
+        maxWidth: "92vw",
+        textAlign: "center",
+      }}
+    >
+      {isSuccess ? "✓ " : "✕ "}
+      {toast.text}
     </div>
   );
 }
