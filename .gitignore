@@ -47,3 +47,12 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Logs and archives
+*.log
+*.zip
