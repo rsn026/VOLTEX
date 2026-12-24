@@ -1,6 +1,30 @@
 import type { CSSProperties } from "react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  Keyboard,
+  Lock,
+  LogIn,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Smartphone,
+  TriangleAlert,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 
-interface IconProps {
+export interface IconProps {
   size?: number;
   color?: string;
   glow?: string;
@@ -20,10 +44,12 @@ function base(size: number, color: string, glow: string | undefined, sw: number,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     style: {
-      filter: glow ? `drop-shadow(0 0 4px ${glow}) drop-shadow(0 0 8px ${glow})` : undefined,
+      filter: glow ? `drop-shadow(0 0 4px ${glow})` : undefined,
+      flexShrink: 0,
       ...style,
     },
     className,
+    "aria-hidden": true,
   };
 }
 
@@ -54,15 +80,6 @@ export function IconWrench({ size = 18, color = "currentColor", glow, strokeWidt
   return (
     <svg {...base(size, color, glow, strokeWidth, style, className)}>
       <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 2 2 6-6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z" />
-    </svg>
-  );
-}
-
-export function IconGear({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
-  return (
-    <svg {...base(size, color, glow, strokeWidth, style, className)}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
     </svg>
   );
 }
@@ -142,3 +159,74 @@ export function IconPause({ size = 18, color = "currentColor", glow, strokeWidth
     </svg>
   );
 }
+
+/* Racing icons drawn for VOLTEX, on the same 24px grid and stroke as Lucide. */
+
+export function IconGarage({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
+  return (
+    <svg {...base(size, color, glow, strokeWidth, style, className)}>
+      <path d="M3 20V9.5L12 4l9 5.5V20" />
+      <path d="M7 20v-4.5l1.6-3.7h6.8l1.6 3.7V20" />
+      <path d="M7 15.5h10" />
+      <path d="M9.5 18h.01M14.5 18h.01" />
+    </svg>
+  );
+}
+
+export function IconPodium({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
+  return (
+    <svg {...base(size, color, glow, strokeWidth, style, className)}>
+      <path d="M9 20V10h6v10" />
+      <path d="M3 20v-6h6M15 20v-4h6v4" />
+      <path d="M2 20h20" />
+      <path d="M10.8 4.4L12 3.5V7" />
+    </svg>
+  );
+}
+
+export function IconCredits({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
+  return (
+    <svg {...base(size, color, glow, strokeWidth, style, className)}>
+      <path d="M12 2.5l8 4.7v9.6l-8 4.7-8-4.7V7.2z" />
+      <path d="M13.2 7.5l-4 5h3l-1.4 4 4-5h-3z" />
+    </svg>
+  );
+}
+
+/* Interface icons come from Lucide, wrapped to share the props above. */
+function fromLucide(Icon: LucideIcon) {
+  return function VoltexIcon({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
+    return (
+      <Icon
+        aria-hidden
+        size={size}
+        color={color}
+        strokeWidth={strokeWidth}
+        className={className}
+        style={{ filter: glow ? `drop-shadow(0 0 4px ${glow})` : undefined, flexShrink: 0, ...style }}
+      />
+    );
+  };
+}
+
+export const IconGear = fromLucide(Settings);
+export const IconCheck = fromLucide(Check);
+export const IconLock = fromLucide(Lock);
+export const IconClose = fromLucide(X);
+export const IconSuccess = fromLucide(CircleCheck);
+export const IconError = fromLucide(CircleAlert);
+export const IconWarning = fromLucide(TriangleAlert);
+export const IconInfo = fromLucide(Info);
+export const IconBoost = fromLucide(Zap);
+export const IconSoundOn = fromLucide(Volume2);
+export const IconSoundOff = fromLucide(VolumeX);
+export const IconKeyboard = fromLucide(Keyboard);
+export const IconPhone = fromLucide(Smartphone);
+export const IconUsers = fromLucide(Users);
+export const IconSignIn = fromLucide(LogIn);
+export const IconSignOut = fromLucide(LogOut);
+export const IconCollapse = fromLucide(PanelLeftClose);
+export const IconExpand = fromLucide(PanelLeftOpen);
+export const IconLeft = fromLucide(ChevronLeft);
+export const IconRight = fromLucide(ChevronRight);
+export const IconUp = fromLucide(ChevronUp);

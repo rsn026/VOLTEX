@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useClerk, useUser } from "@clerk/react";
 import { useLocation } from "wouter";
 import { refreshWallet, useWallet } from "@/lib/wallet";
-import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
-import { IconArrowLeft, IconShop } from "@/lib/icons";
+import { setAuthReturn } from "@/lib/authReturn";
+import { toast } from "@/lib/toast";
+import { Button, EmptyState, Panel, Tag } from "@/components/vx/ui";
+import { IconCredits, IconRestart, IconShop, IconSignIn, IconSignOut, IconWarning } from "@/lib/icons";
 
 interface ShopPackage {
   id: string;
@@ -13,34 +15,11 @@ interface ShopPackage {
   bestValue?: boolean;
 }
 
-interface ShopPageProps {
-  onBack: () => void;
-  balance: number;
-}
-
-const C = {
-  bg: "#08090b",
-  border: "#22252d",
-  borderLit: "#30353f",
-  text: "#e6ecf2",
-  textMid: "#9aa3ad",
-  textDim: "#6a7280",
-  red: "#d42214",
-  cyan: "#00e6ff",
-  pink: "#ff3df0",
-  gold: "#ffd75a",
-  green: "#22cc55",
-};
-
-const ACCENTS: Record<string, { glow: string; ring: string }> = {
-  starter: { glow: "#00e6ff", ring: "rgba(0,230,255,0.35)" },
-  pro: { glow: "#ff3df0", ring: "rgba(255,61,240,0.4)" },
-  elite: { glow: "#ffd75a", ring: "rgba(255,215,90,0.5)" },
-};
-
-export default function ShopPage({ onBack, balance }: ShopPageProps) {
+export default function ShopPage() {
   const [packages, setPackages] = useState<ShopPackage[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const { isLoaded, isSignedIn, user } = useUser();
@@ -56,37 +35,41 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
 
   useEffect(() => {
     let cancelled = false;
+    setUnreachable(false);
     fetch("/api/shop/packages")
       .then((r) => r.json())
       .then((data: { packages?: ShopPackage[]; configured?: boolean }) => {
         if (cancelled) return;
         if (!data.packages || data.packages.length === 0) {
-          setError(
-            "Shop is not configured yet. Run: pnpm --filter @workspace/scripts run seed-shop",
-          );
+          console.warn("Shop is not configured. Run: pnpm --filter @workspace/scripts run seed-shop");
           setPackages([]);
         } else {
           setPackages(data.packages);
           if (!data.configured) {
-            setError("Some packages are missing in Stripe. Re-run the seed script.");
+            console.warn("Some packages are missing in Stripe. Re-run the seed script.");
+            setNotice("Some packs may be unavailable right now.");
           }
         }
       })
       .catch(() => {
-        if (!cancelled) setError("Could not reach the shop server. Try again in a moment.");
+        if (!cancelled) setUnreachable(true);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  const goSignIn = () => {
+    setAuthReturn("shop");
+    setLocation("/sign-in");
+  };
 
   const handleBuy = async (pkg: ShopPackage) => {
     if (!isSignedIn) {
-      setLocation("/sign-in");
+      goSignIn();
       return;
     }
     setBusyId(pkg.id);
-    setError(null);
     try {
       const returnUrl = window.location.origin + window.location.pathname;
       const res = await fetch("/api/shop/checkout", {
@@ -96,313 +79,169 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
-        setError(data.error ?? "Could not start checkout.");
+        toast.error("Could not start checkout", data.error);
         setBusyId(null);
         return;
       }
       window.location.href = data.url;
     } catch {
-      setError("Network error. Please try again.");
+      toast.error("Network error", "Please try again.");
       setBusyId(null);
     }
   };
 
+  const walletFailed = isSignedIn && wallet.status === "error";
+
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: C.bg,
-        color: C.text,
-        overflow: "auto",
-        fontFamily: "system-ui, -apple-system, sans-serif",
-      }}
-    >
-      <AnimatedNeonBackground />
+    <div className="vx-page mx-auto flex max-w-[1080px] flex-col gap-5">
+      <p className="max-w-[60ch] text-[17px] text-ink-2">
+        Credits unlock new cars and upgrades. You pay securely through Stripe with Visa, Mastercard or another major card.
+      </p>
 
-      <div
-        style={{
-          position: "relative",
-          maxWidth: 980,
-          margin: "0 auto",
-          padding: "28px 20px 64px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 22,
-        }}
-      >
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-          <button
-            onClick={onBack}
-            className="font-display"
-            style={{
-              background: "linear-gradient(180deg,#141619,#0c0e12)",
-              border: `1px solid ${C.borderLit}`,
-              padding: "8px 16px",
-              color: C.text,
-              fontWeight: 700,
-              fontSize: 11,
-              letterSpacing: "0.22em",
-              cursor: "pointer",
-              clipPath: "polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <IconArrowLeft size={12} color={C.text} /> BACK
-          </button>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 200 }}>
-            <IconShop size={22} color={C.cyan} glow={C.cyan} />
-            <span
-              className="font-display"
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                letterSpacing: "0.18em",
-                color: C.text,
-                textShadow: `0 0 12px ${C.cyan}66`,
-              }}
-            >
-              CREDIT SHOP
-            </span>
+      {isLoaded && (
+        <Panel className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
+          <div className="min-w-0">
+            {!isSignedIn ? (
+              <p>Sign in to buy credits, or to get back credits you already bought.</p>
+            ) : walletFailed ? (
+              <p className="flex items-center gap-2.5">
+                <IconWarning size={19} color="var(--vx-warn)" />
+                Could not load your purchased credits.
+              </p>
+            ) : (
+              <>
+                <p className="truncate">Signed in as {user.primaryEmailAddress?.emailAddress ?? user.fullName ?? "player"}</p>
+                <p className="text-[15px] text-ink-2">
+                  Purchased credits on this account: {wallet.status === "ready" ? `${wallet.balance.toLocaleString()} CR` : "loading"}
+                </p>
+              </>
+            )}
           </div>
-
-          <div
-            style={{
-              padding: "8px 14px",
-              border: `1px solid ${C.borderLit}`,
-              background: "rgba(0,0,0,0.4)",
-              clipPath: "polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
-              fontSize: 12,
-              letterSpacing: "0.2em",
-            }}
-          >
-            <span style={{ color: C.textMid }}>BAL </span>
-            <span style={{ color: C.gold, fontWeight: 800 }}>{balance.toLocaleString()} CR</span>
+          <div className="flex gap-2">
+            {walletFailed && (
+              <Button size="sm" onClick={() => void refreshWallet()} data-testid="button-retry-wallet">
+                <IconRestart size={15} />
+                Try again
+              </Button>
+            )}
+            {isSignedIn ? (
+              <Button size="sm" variant="ghost" onClick={() => void signOut({ redirectUrl: basePath || "/" })} data-testid="button-shop-sign-out">
+                <IconSignOut size={16} />
+                Sign out
+              </Button>
+            ) : (
+              <Button size="sm" onClick={goSignIn} data-testid="button-shop-sign-in">
+                <IconSignIn size={16} />
+                Sign in
+              </Button>
+            )}
           </div>
-        </div>
+        </Panel>
+      )}
 
-        <p style={{ color: C.textMid, fontSize: 13, lineHeight: 1.5, margin: 0, maxWidth: 620 }}>
-          Top up your CR balance to unlock new cars and upgrades. Secure checkout via Stripe — Visa,
-          Mastercard, and major cards accepted.
+      {notice && (
+        <p className="flex items-center gap-2.5 text-warn">
+          <IconWarning size={19} />
+          {notice}
         </p>
+      )}
 
-        {isLoaded && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 10,
-              padding: "10px 14px",
-              border: `1px solid ${C.borderLit}`,
-              background: "rgba(0,0,0,0.4)",
-              color: C.textMid,
-              fontSize: 12,
-            }}
-          >
-            <span>
-              {!isSignedIn
-                ? "Sign in to buy credits, or to get back credits you already bought."
-                : wallet.status === "error"
-                  ? "Could not load your purchased credits. Reopen the shop to retry."
-                  : `Signed in as ${user.primaryEmailAddress?.emailAddress ?? user.fullName ?? "player"}. Purchased credits: ${wallet.status === "ready" ? wallet.balance.toLocaleString() : "…"} CR`}
-            </span>
-            <button
-              className="font-display"
-              onClick={() =>
-                isSignedIn ? void signOut({ redirectUrl: basePath || "/" }) : setLocation("/sign-in")
-              }
-              style={{
-                background: "none",
-                border: `1px solid ${C.cyan}`,
-                color: C.cyan,
-                padding: "6px 14px",
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: "0.2em",
-                cursor: "pointer",
-              }}
-            >
-              {isSignedIn ? "SIGN OUT" : "SIGN IN"}
-            </button>
-          </div>
-        )}
-
-        {error && (
-          <div
-            style={{
-              padding: "10px 14px",
-              border: `1px solid ${C.red}`,
-              background: "rgba(212,34,20,0.12)",
-              color: "#ffb8b0",
-              fontSize: 12,
-              borderRadius: 4,
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {/* Cards grid */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: 18,
-          }}
-        >
-          {(packages ?? [1, 2, 3]).map((p, i) => {
-            const isPlaceholder = typeof p === "number";
-            const pkg: ShopPackage = isPlaceholder
-              ? { id: `ph-${i}`, name: "Loading…", credits: 0, priceUsdCents: 0 }
-              : (p as ShopPackage);
-            const accent = ACCENTS[pkg.id] ?? ACCENTS.starter;
-            const isBest = pkg.bestValue;
-            const isBusy = busyId === pkg.id;
-
-            return (
-              <div
-                key={pkg.id}
-                style={{
-                  position: "relative",
-                  padding: "22px 18px 18px",
-                  background:
-                    "linear-gradient(180deg, rgba(20,22,26,0.95) 0%, rgba(8,10,14,0.95) 100%)",
-                  border: `1px solid ${isBest ? C.gold : C.borderLit}`,
-                  boxShadow: isBest
-                    ? `0 0 24px ${accent.ring}, 0 0 60px rgba(255,215,90,0.18), inset 0 1px 0 rgba(255,255,255,0.06)`
-                    : `0 0 18px ${accent.ring}, inset 0 1px 0 rgba(255,255,255,0.05)`,
-                  clipPath:
-                    "polygon(12px 0%,100% 0%,100% calc(100% - 12px),calc(100% - 12px) 100%,0% 100%,0% 12px)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                  minHeight: 280,
-                }}
-              >
-                {isBest && (
-                  <div
-                    className="font-display"
-                    style={{
-                      position: "absolute",
-                      top: -1,
-                      right: -1,
-                      padding: "5px 12px",
-                      background: `linear-gradient(135deg, ${C.gold} 0%, #ff9d3d 100%)`,
-                      color: "#1a0e00",
-                      fontSize: 9,
-                      fontWeight: 900,
-                      letterSpacing: "0.22em",
-                      clipPath: "polygon(12px 0%, 100% 0%, 100% 100%, 0% 100%)",
-                    }}
-                  >
-                    BEST VALUE
-                  </div>
-                )}
-
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 28 }}>💳</span>
-                  <span
-                    className="font-display"
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 800,
-                      letterSpacing: "0.2em",
-                      color: C.text,
-                    }}
-                  >
-                    {pkg.name.toUpperCase()}
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    padding: "16px 0",
-                    borderTop: `1px solid ${C.border}`,
-                    borderBottom: `1px solid ${C.border}`,
-                    textAlign: "center",
-                  }}
-                >
-                  <div
-                    className="font-display"
-                    style={{
-                      fontSize: 36,
-                      fontWeight: 900,
-                      color: accent.glow,
-                      textShadow: `0 0 18px ${accent.glow}88`,
-                      letterSpacing: "0.04em",
-                    }}
-                  >
-                    {pkg.credits.toLocaleString()}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 10,
-                      letterSpacing: "0.32em",
-                      color: C.textMid,
-                      marginTop: 2,
-                    }}
-                  >
-                    CREDITS
-                  </div>
-                </div>
-
-                <div style={{ textAlign: "center" }}>
-                  <span
-                    className="font-display"
-                    style={{ fontSize: 22, fontWeight: 800, color: C.text }}
-                  >
-                    ${(pkg.priceUsdCents / 100).toFixed(0)}
-                  </span>
-                  <span style={{ fontSize: 11, color: C.textDim, marginLeft: 4 }}>USD</span>
-                </div>
-
-                <button
-                  disabled={!isLoaded || isPlaceholder || isBusy || !!busyId}
-                  onClick={() => !isPlaceholder && handleBuy(pkg)}
-                  className="font-display"
-                  style={{
-                    marginTop: "auto",
-                    padding: "12px 14px",
-                    background: isBest
-                      ? `linear-gradient(180deg, ${C.gold} 0%, #e89a2a 100%)`
-                      : `linear-gradient(180deg, ${accent.glow} 0%, rgba(0,0,0,0.6) 200%)`,
-                    color: isBest ? "#1a0e00" : "#06070a",
-                    border: "none",
-                    fontWeight: 900,
-                    fontSize: 12,
-                    letterSpacing: "0.24em",
-                    cursor: isPlaceholder || isBusy ? "not-allowed" : "pointer",
-                    opacity: isPlaceholder || (busyId && !isBusy) ? 0.5 : 1,
-                    clipPath:
-                      "polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
-                    boxShadow: `0 0 14px ${accent.ring}`,
-                  }}
-                >
-                  {isPlaceholder ? "—" : isBusy ? "REDIRECTING…" : isSignedIn ? "BUY NOW" : "SIGN IN TO BUY"}
-                </button>
-              </div>
-            );
-          })}
+      {unreachable && !packages ? (
+        <EmptyState
+          icon={<IconWarning size={40} />}
+          title="The shop did not respond"
+          text="Your credits are safe. Check your connection and try again."
+          action={
+            <Button variant="primary" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-shop">
+              <IconRestart size={16} />
+              Try again
+            </Button>
+          }
+        />
+      ) : packages?.length === 0 ? (
+        <EmptyState icon={<IconShop size={40} />} title="No packs on sale" text="The shop is not open yet. You can still earn credits by racing." />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)]">
+          {packages
+            ? packages.map((pkg, i) => (
+                <PackCard
+                  key={pkg.id}
+                  pkg={pkg}
+                  tier={i + 1}
+                  busy={busyId === pkg.id}
+                  disabled={!isLoaded || !!busyId}
+                  signedIn={!!isSignedIn}
+                  onBuy={() => void handleBuy(pkg)}
+                />
+              ))
+            : [0, 1, 2].map((i) => (
+                <Panel key={i} className="flex min-h-[270px] animate-pulse flex-col gap-4 p-5" aria-label="Loading packs">
+                  <span className="h-5 w-32 bg-surface" />
+                  <span className="mt-4 h-10 w-40 bg-surface" />
+                  <span className="mt-auto h-11 w-full bg-surface" />
+                </Panel>
+              ))}
         </div>
+      )}
 
-        <p
-          style={{
-            color: C.textDim,
-            fontSize: 11,
-            textAlign: "center",
-            margin: 0,
-            letterSpacing: "0.08em",
-          }}
-        >
-          Payments processed by Stripe. Purchased credits are saved to your account.
+      <p className="text-[15px] text-ink-2">Purchased credits are saved to your account.</p>
+    </div>
+  );
+}
+
+function PackCard({
+  pkg,
+  tier,
+  busy,
+  disabled,
+  signedIn,
+  onBuy,
+}: {
+  pkg: ShopPackage;
+  tier: number;
+  busy: boolean;
+  disabled: boolean;
+  signedIn: boolean;
+  onBuy: () => void;
+}) {
+  const best = pkg.bestValue;
+  return (
+    <Panel
+      className={`flex min-h-[270px] flex-col p-5 ${best ? "sm:max-lg:col-span-2" : ""}`}
+      style={
+        best
+          ? ({
+              "--cut": "14px",
+              "--edge": "color-mix(in srgb, var(--vx-gold) 75%, transparent)",
+              "--fill": "color-mix(in srgb, var(--vx-gold) 6%, var(--vx-deck))",
+            } as React.CSSProperties)
+          : undefined
+      }
+      data-testid={`card-pack-${pkg.id}`}
+    >
+      <div className="flex min-h-7 items-center justify-between gap-3 pl-1">
+        <h2 className="vx-heading text-[15px]">{pkg.name}</h2>
+        {best && <Tag color="var(--vx-gold)">Best value</Tag>}
+      </div>
+
+      <div className="flex flex-1 flex-col justify-center py-5 pl-1">
+        <div className="mb-3 flex" aria-hidden>
+          {Array.from({ length: tier }, (_, i) => (
+            <IconCredits key={i} size={34} color="var(--vx-gold)" strokeWidth={1.3} style={{ marginLeft: i ? -11 : 0, opacity: 0.5 + (0.5 * (i + 1)) / tier }} />
+          ))}
+        </div>
+        <p>
+          <span className={`vx-num ${best ? "text-[46px]" : "text-[36px]"}`}>{pkg.credits.toLocaleString()}</span>
+          <span className="ml-2.5 text-[17px] text-ink-2">credits</span>
+        </p>
+        <p className="mt-2.5 text-xl font-bold">
+          ${(pkg.priceUsdCents / 100).toFixed(0)} <span className="text-base font-semibold text-ink-2">USD</span>
         </p>
       </div>
-    </div>
+
+      <Button variant={best ? "primary" : "secondary"} disabled={disabled} onClick={onBuy} className="w-full !min-h-12" data-testid={`button-buy-${pkg.id}`}>
+        {busy ? "Opening checkout" : signedIn ? "Buy" : "Sign in to buy"}
+      </Button>
+    </Panel>
   );
 }

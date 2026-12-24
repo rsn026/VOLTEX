@@ -4,6 +4,10 @@ import { publishableKeyFromHost } from "@clerk/react/internal";
 import { dark } from "@clerk/themes";
 import { Switch, Route, useLocation, Router as WouterRouter } from "wouter";
 import Game from "@/Game";
+import { SceneBackdrop } from "@/components/shell/SceneBackdrop";
+import { getAuthReturn } from "@/lib/authReturn";
+import { IconArrowLeft } from "@/lib/icons";
+import { PALETTE } from "@/lib/theme";
 import { setWalletUser } from "@/lib/wallet";
 
 const clerkPubKey = publishableKeyFromHost(
@@ -15,8 +19,10 @@ const clerkPubKey = publishableKeyFromHost(
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-// Signing in starts from the shop, so send players back there.
-const afterAuthUrl = `${basePath}/?screen=shop`;
+/** Send players back to the screen they left to sign in. */
+function getAfterAuthUrl(): string {
+  return getAuthReturn() === "menu" ? `${basePath}/` : `${basePath}/?screen=shop`;
+}
 
 // Clerk passes full paths; wouter's setLocation adds the base itself.
 function stripBase(path: string): string {
@@ -36,34 +42,43 @@ const clerkAppearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: "#00e6ff",
-    colorPrimaryForeground: "#06070a",
-    colorForeground: "#e6ecf2",
-    colorMutedForeground: "#9aa3ad",
-    colorDanger: "#ff6a55",
-    colorBackground: "#101216",
-    colorInput: "#08090b",
-    colorInputForeground: "#e6ecf2",
-    colorNeutral: "#e6ecf2",
-    fontFamily: "'Rajdhani', 'Inter', sans-serif",
-    borderRadius: "4px",
+    colorPrimary: PALETTE.cyan,
+    colorPrimaryForeground: PALETTE.onCyan,
+    colorForeground: PALETTE.ink,
+    colorMutedForeground: PALETTE.inkMuted,
+    colorDanger: PALETTE.danger,
+    colorBackground: PALETTE.deck,
+    colorInput: PALETTE.void,
+    colorInputForeground: PALETTE.ink,
+    colorNeutral: PALETTE.ink,
+    fontFamily: "'Rajdhani', 'Segoe UI', sans-serif",
+    fontSize: "16px",
+    borderRadius: "3px",
   },
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "!bg-[#101216] border border-[#30353f] rounded-md w-[440px] max-w-full overflow-hidden",
+    cardBox: "!bg-deck border border-line rounded-sm w-[440px] max-w-full overflow-hidden",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    headerTitle: "font-display",
   },
 };
 
 function AuthScreen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-[100dvh] w-screen overflow-y-auto bg-background">
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-6">
-        {children}
-        <a href={afterAuthUrl} className="font-display text-xs tracking-widest text-[#9aa3ad]">
-          BACK TO SHOP
-        </a>
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-void">
+      <SceneBackdrop art="neon" mood="calm" className="!left-0" />
+      <div className="vx-scroll relative h-full overflow-y-auto">
+        <div className="flex min-h-full flex-col items-center justify-center gap-5 px-4 py-8">
+          <p className="font-display text-3xl font-extrabold tracking-[0.06em] text-ink">
+            VOL<span className="text-cy">TEX</span>
+          </p>
+          {children}
+          <a href={getAfterAuthUrl()} className="vx-btn" data-variant="ghost" data-size="sm">
+            <IconArrowLeft size={16} />
+            {getAuthReturn() === "menu" ? "Back to menu" : "Back to shop"}
+          </a>
+        </div>
       </div>
     </div>
   );
@@ -76,8 +91,8 @@ function SignInPage() {
         routing="path"
         path={`${basePath}/sign-in`}
         signUpUrl={`${basePath}/sign-up`}
-        fallbackRedirectUrl={afterAuthUrl}
-        signUpFallbackRedirectUrl={afterAuthUrl}
+        fallbackRedirectUrl={getAfterAuthUrl()}
+        signUpFallbackRedirectUrl={getAfterAuthUrl()}
       />
     </AuthScreen>
   );
@@ -90,8 +105,8 @@ function SignUpPage() {
         routing="path"
         path={`${basePath}/sign-up`}
         signInUrl={`${basePath}/sign-in`}
-        fallbackRedirectUrl={afterAuthUrl}
-        signInFallbackRedirectUrl={afterAuthUrl}
+        fallbackRedirectUrl={getAfterAuthUrl()}
+        signInFallbackRedirectUrl={getAfterAuthUrl()}
       />
     </AuthScreen>
   );

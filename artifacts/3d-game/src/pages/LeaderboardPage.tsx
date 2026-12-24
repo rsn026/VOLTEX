@@ -1,149 +1,79 @@
-import { getLeaderboard, formatTime } from "@/lib/trackData";
-import AnimeBackground from "@/components/AnimeBackground";
-import { IconArrowLeft, IconMedal } from "@/lib/icons";
+import { getLeaderboard, formatTime, type LeaderboardEntry } from "@/lib/trackData";
+import { MAPS } from "@/lib/maps";
+import { rankColor } from "@/lib/theme";
+import { Button, EmptyState, Panel, SectionHead } from "@/components/vx/ui";
+import { IconFlag, IconMedal, IconPodium, IconTrophy } from "@/lib/icons";
 
-interface LeaderboardPageProps {
-  onBack: () => void;
+function trackName(entry: LeaderboardEntry): string | undefined {
+  return MAPS.find((m) => m.id === entry.mapId)?.name;
 }
 
-const RED    = "#ef5350";
-const CYAN   = "#00e5ff";
-const GOLD   = "#ffa726";
-const SILVER = "#b0bec5";
-const BRONZE = "#a1887f";
-const NAVY   = "#0d0d1a";
-const PANEL  = "rgba(13,13,26,0.90)";
-const BORDER = "rgba(239,83,80,0.22)";
+export default function LeaderboardPage({ onRace }: { onRace: () => void }) {
+  const [best, ...rest] = getLeaderboard();
 
-const MEDALS = ["🥇", "🥈", "🥉"];
-const RANK_COLORS = [GOLD, SILVER, BRONZE];
-
-export default function LeaderboardPage({ onBack }: LeaderboardPageProps) {
-  const entries = getLeaderboard();
+  if (!best) {
+    return (
+      <div className="vx-page mx-auto flex max-w-[760px] flex-col justify-center">
+        <EmptyState
+          icon={<IconPodium size={44} />}
+          title="No times on the board"
+          text="Finish a solo race and save your name to set the first record."
+          action={
+            <Button variant="primary" onClick={onRace} data-testid="button-start-first-race">
+              <IconFlag size={17} />
+              Choose a race
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: NAVY, fontFamily: "var(--app-font-sans)" }}>
+    <div className="vx-page mx-auto flex max-w-[860px] flex-col gap-4">
+      <SectionHead title="Fastest times" note="Top 10 on this device" />
 
-      {/* Anime background */}
-      <AnimeBackground/>
-
-      {/* Content */}
-      <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-lg px-4">
-
-        {/* Header */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-          <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.45em" }}>HALL OF FAME</span>
-          <h2 className="font-display" style={{
-            color: RED,
-            fontSize: 44,
-            fontWeight: 900,
-            letterSpacing: "0.18em",
-            textShadow: `0 0 24px ${RED}88, 0 0 60px ${RED}33`,
-            margin: 0,
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-          }}>
-            <IconMedal size={32} color={RED} glow={RED} />
-            LEADERBOARD
-          </h2>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 2 }}>
-            <div style={{ flex: 1, height: 1, width: 60, background: `linear-gradient(90deg,transparent,${BORDER})` }}/>
-            <div style={{ width: 6, height: 6, transform: "rotate(45deg)", background: RED, opacity: 0.7 }}/>
-            <div style={{ flex: 1, height: 1, width: 60, background: `linear-gradient(90deg,${BORDER},transparent)` }}/>
-          </div>
+      <Panel
+        className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-5"
+        style={{
+          "--edge": "color-mix(in srgb, var(--vx-gold) 65%, transparent)",
+          "--fill": "color-mix(in srgb, var(--vx-gold) 7%, var(--vx-deck))",
+        } as React.CSSProperties}
+        data-testid="row-record-1"
+      >
+        <IconTrophy size={40} color="var(--vx-gold)" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-2xl font-bold leading-tight">{best.name}</p>
+          <p className="text-ink-2">{[trackName(best), best.date].filter(Boolean).join(", ")}</p>
         </div>
+        <p className="font-mono text-[34px] leading-none text-gold sm:text-[42px]">{formatTime(best.time)}</p>
+      </Panel>
 
-        {/* Entries */}
-        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
-          {entries.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "40px 0",
-              background: PANEL, border: `1px solid ${BORDER}` }}>
-              <p style={{ color: "#555", fontSize: 22, fontWeight: 700, marginBottom: 6 }}>--:--:--</p>
-              <p style={{ color: "#444", fontSize: 11, letterSpacing: "0.18em" }}>NO RACES COMPLETED YET</p>
-              <p style={{ color: "#333", fontSize: 10, letterSpacing: "0.15em", marginTop: 4 }}>START A RACE TO SET A TIME</p>
-            </div>
-          ) : (
-            entries.map((entry, i) => {
-              const isGold = i === 0;
-              const rankColor = RANK_COLORS[i] ?? "#444";
-              const timeColor = isGold ? GOLD : CYAN;
-              const rowBg = isGold
-                ? "linear-gradient(90deg,rgba(255,167,38,0.10),rgba(13,13,26,0.88))"
-                : PANEL;
-              const rowBorder = isGold
-                ? `1px solid ${GOLD}44`
-                : `1px solid rgba(0,229,255,0.10)`;
-
+      {rest.length > 0 && (
+        <Panel>
+          <ol>
+            {rest.map((entry, i) => {
+              const place = i + 2;
               return (
-                <div key={i} style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  padding: "11px 16px",
-                  background: rowBg,
-                  border: rowBorder,
-                  clipPath: "polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)",
-                }}>
-                  {/* Rank / medal */}
-                  <span className="font-display" style={{ fontSize: 14, width: 32, textAlign: "center",
-                    color: rankColor, fontWeight: 900, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
-                    {i < 3 ? <IconMedal size={20} color={rankColor} glow={rankColor} /> : `${i + 1}`}
+                <li
+                  key={i}
+                  data-testid={`row-record-${place}`}
+                  className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-x-3 border-line/60 px-5 py-3 [&+&]:border-t md:grid-cols-[36px_minmax(0,1fr)_170px_110px_120px]"
+                >
+                  <span className="vx-num grid place-items-center text-[15px]" style={{ color: rankColor(place) }}>
+                    {place <= 3 ? <IconMedal size={24} color={rankColor(place)} /> : place}
+                    {place <= 3 && <span className="sr-only">{place}</span>}
                   </span>
-
-                  {/* Name */}
-                  <span style={{ flex: 1, color: isGold ? "#f0d090" : "#8899aa",
-                    fontSize: 12, letterSpacing: "0.12em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {entry.name.toUpperCase()}
-                  </span>
-
-                  {/* Time */}
-                  <span style={{
-                    color: timeColor,
-                    fontSize: isGold ? 18 : 15,
-                    fontWeight: 900,
-                    letterSpacing: "0.06em",
-                    textShadow: isGold ? `0 0 10px ${GOLD}88` : `0 0 8px ${CYAN}66`,
-                  }}>
-                    {formatTime(entry.time)}
-                  </span>
-
-                  {/* Date */}
-                  <span style={{ color: "#333", fontSize: 9, letterSpacing: "0.12em", width: 72, textAlign: "right" }}>
-                    {entry.date}
-                  </span>
-                </div>
+                  <span className="truncate text-[17px] font-semibold">{entry.name}</span>
+                  <span className="truncate text-ink-2 max-md:hidden">{trackName(entry) ?? ""}</span>
+                  <span className="text-ink-2 max-md:hidden">{entry.date}</span>
+                  <span className="text-right font-mono text-xl text-cy">{formatTime(entry.time)}</span>
+                </li>
               );
-            })
-          )}
-        </div>
-
-        {/* Back button */}
-        <button
-          onClick={onBack}
-          style={{
-            marginTop: 8,
-            padding: "11px 36px",
-            background: "transparent",
-            color: CYAN,
-            border: `1px solid rgba(0,229,255,0.35)`,
-            fontWeight: 700,
-            fontSize: 12,
-            letterSpacing: "0.22em",
-            textTransform: "uppercase",
-            cursor: "pointer",
-            clipPath: "polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
-          }}
-          className="btn-glow font-display"
-        >
-          <IconArrowLeft size={14} color={CYAN} glow={CYAN} className="icon-shine" />
-          BACK TO MENU
-        </button>
-      </div>
+            })}
+          </ol>
+        </Panel>
+      )}
     </div>
   );
 }
