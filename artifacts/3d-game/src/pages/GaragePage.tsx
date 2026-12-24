@@ -22,7 +22,7 @@ interface GaragePageProps {
   onBalanceChange: (balance: number) => void;
 }
 
-const STAT_MAX = { speed: 58, acceleration: 37, handling: 3.0 };
+const STAT_MAX = { speed: 110, acceleration: 47, handling: 3.0 };
 const NO_UPGRADES: CarUpgrades = { speed: 0, acceleration: 0, handling: 0 };
 
 const STATS: {

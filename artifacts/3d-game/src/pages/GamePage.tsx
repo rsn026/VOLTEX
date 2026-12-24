@@ -191,7 +191,7 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
       }
       if (!isMultiplayer) {
         const bots = botStatesRef.current;
-        const botsAheadCount = bots.filter((b) => b.lap >= TOTAL_LAPS).length;
+        const botsAheadCount = bots.filter((b) => b.lap > TOTAL_LAPS).length;
         const place = Math.min(botsAheadCount + 1, 4);
         const reward = PLACE_REWARDS[place] ?? 100;
         earnCredits(reward);
@@ -244,7 +244,9 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
   const standings = [
     { name: "YOU", color: "var(--vx-cyan)", lap: Math.min(hudState.lap, TOTAL_LAPS), boosting: isBoosting, isPlayer: true },
     ...botStates.map((b) => ({ ...b, isPlayer: false })),
-  ].sort((a, b) => b.lap - a.lap);
+  ]
+    .sort((a, b) => b.lap - a.lap)
+    .map((s) => ({ ...s, lap: Math.min(s.lap, TOTAL_LAPS) }));
 
   const playerPlace = standings.findIndex((s) => s.isPlayer) + 1;
 

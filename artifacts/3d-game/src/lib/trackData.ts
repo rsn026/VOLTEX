@@ -3,22 +3,14 @@ import { type MapConfig, MAPS } from "./maps";
 
 export const TRACK_WIDTH = 14;
 export const TOTAL_LAPS = 3;
-export const TRACK_SEGMENTS = 250;
+export const TRACK_SEGMENTS = 600;
 
-export const BOOST_SPEED_MULTIPLIER = 1.8;
 export const BOOST_DURATION = 3.5;
 export const BOOST_COOLDOWN = 6;
 export const BOOST_PICKUP_RADIUS = 5;
 
 export const BOOST_ENERGY_MAX = 100;
 export const BOOST_RECHARGE_TIME = 10; // seconds to fully recharge from 0 (also the cooldown after use)
-
-export const CAR_MAX_SPEED = 32;
-export const CAR_BOOST_MAX_SPEED = CAR_MAX_SPEED * BOOST_SPEED_MULTIPLIER;
-export const CAR_ACCELERATION = 22;
-export const CAR_BRAKE = 35;
-export const CAR_FRICTION = 10;
-export const CAR_TURN_SPEED = 2.2;
 
 let _activeMap: MapConfig = MAPS[0];
 let _curve: THREE.CatmullRomCurve3 | null = null;

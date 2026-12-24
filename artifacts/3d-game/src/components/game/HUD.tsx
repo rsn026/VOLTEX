@@ -14,11 +14,11 @@ interface HUDProps {
 const LINE_COUNT = 20;
 const LINE_COLORS = ["var(--vx-cyan)", "var(--vx-gold)", "var(--vx-ink)"];
 
-// Speedometer: 260° sweep opening downward, max visual speed 220 km/h
-const DIAL_MAX = 220;
+// Speedometer: 260° sweep opening downward, max visual speed 500 km/h
+const DIAL_MAX = 500;
 const DIAL_START = 230;
 const DIAL_SWEEP = 260;
-const RED_ZONE = 180;
+const RED_ZONE = 400;
 const CX = 100;
 const CY = 100;
 const R = 86;
@@ -37,14 +37,14 @@ function arcPath(r: number, startDeg: number, endDeg: number) {
 
 const speedToDeg = (kmh: number) => DIAL_START + (kmh / DIAL_MAX) * DIAL_SWEEP;
 
-const TICKS = Array.from({ length: 23 }, (_, i) => {
-  const deg = DIAL_START + (i / 22) * DIAL_SWEEP;
-  const major = i % 2 === 0;
+const TICKS = Array.from({ length: 21 }, (_, i) => {
+  const deg = DIAL_START + (i / 20) * DIAL_SWEEP;
+  const major = i % 4 === 0;
   return {
     major,
     inner: polarToXY(major ? 71 : 75, deg),
     outer: polarToXY(79, deg),
-    label: major && (i * 10) % 40 === 0 ? { ...polarToXY(61, deg), text: i * 10 } : null,
+    label: major ? { ...polarToXY(61, deg), text: i * 25 } : null,
   };
 });
 

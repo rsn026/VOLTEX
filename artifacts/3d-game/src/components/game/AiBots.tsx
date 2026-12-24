@@ -5,36 +5,34 @@ import {
   getSampledTrackPoints,
   getBoostPadPositions,
   getActiveMap,
-  TRACK_SEGMENTS,
   TOTAL_LAPS,
-  TRACK_WIDTH,
 } from "@/lib/trackData";
+import {
+  buildTrackPath,
+  getAiProfile,
+  locateOnTrack,
+  sampleTrack,
+  stepAi,
+  trackGap,
+  wrapAngle,
+  type AiDifficulty,
+  type Driver,
+  type Personality,
+  type TrackPath,
+} from "@/lib/aiDriver";
 
-const BOT_BOOST_MULT = 1.75;
+export type { AiDifficulty };
+
 const BOOST_PAD_RADIUS = 7;
 const UPDATE_INTERVAL = 0.4;
-const COLLISION_RADIUS = 2.6;
-const AVOID_FORWARD_DIST = 11;
-const MAX_LATERAL = TRACK_WIDTH / 2 - 2.4;
-
-export type AiDifficulty = "EASY" | "MEDIUM" | "HARD";
-
-interface Personality {
-  cornerGrip: number;     // higher → loses less speed in corners
-  apexBias: number;       // racing-line aggressiveness toward inside
-  aggression: number;     // eagerness to overtake & boost
-  mistakeRate: number;    // baseline chance of a mistake per scheduled tick
-  straightBoost: number;  // top-speed multiplier on straights
-  brakeReact: number;     // how aggressively it scrubs speed before corners
-}
 
 interface BotConfig {
   name: string;
   color: string;
   emissive: string;
-  startSegment: number;
-  speed: number;
-  lookahead: number;
+  /** Grid slot: metres behind the start line and offset from centre. */
+  gridBehind: number;
+  gridLateral: number;
   boostInterval: number;
   boostDuration: number;
   personality: Personality;
@@ -42,147 +40,29 @@ interface BotConfig {
 
 export const BOT_CONFIGS: BotConfig[] = [
   {
-    name: "VIPER",
-    color: "#cc1111",
-    emissive: "#ff2200",
-    startSegment: 248,
-    speed: 30,
-    lookahead: 6,
-    boostInterval: 6,
-    boostDuration: 3.0,
-    personality: { cornerGrip: 1.18, apexBias: 1.05, aggression: 1.15, mistakeRate: 0.35, straightBoost: 1.02, brakeReact: 1.15 },
+    name: "VIPER", color: "#cc1111", emissive: "#ff2200",
+    gridBehind: 6, gridLateral: -3.2, boostInterval: 7, boostDuration: 3,
+    personality: { topSpeed: 1, acceleration: 1, cornering: 1.1, apex: 0.85 },
   },
   {
-    name: "BLAZE",
-    color: "#22aa22",
-    emissive: "#00ff44",
-    startSegment: 245,
-    speed: 27,
-    lookahead: 5,
-    boostInterval: 9,
-    boostDuration: 2.5,
-    personality: { cornerGrip: 1.0, apexBias: 0.85, aggression: 0.7, mistakeRate: 0.55, straightBoost: 1.0, brakeReact: 1.0 },
+    name: "BLAZE", color: "#22aa22", emissive: "#00ff44",
+    gridBehind: 12, gridLateral: 3.2, boostInterval: 9, boostDuration: 2.5,
+    personality: { topSpeed: 0.95, acceleration: 1.15, cornering: 1, apex: 0.65 },
   },
   {
-    name: "GHOST",
-    color: "#cc7700",
-    emissive: "#ffaa00",
-    startSegment: 242,
-    speed: 28,
-    lookahead: 4,
-    boostInterval: 11,
-    boostDuration: 2.4,
-    personality: { cornerGrip: 0.82, apexBias: 0.6, aggression: 0.85, mistakeRate: 0.7, straightBoost: 1.18, brakeReact: 0.85 },
+    name: "GHOST", color: "#cc7700", emissive: "#ffaa00",
+    gridBehind: 18, gridLateral: -3.2, boostInterval: 11, boostDuration: 2.4,
+    personality: { topSpeed: 0.98, acceleration: 0.9, cornering: 0.85, apex: 0.45 },
   },
 ];
 
-interface BotBehavior {
-  speedMul: number;
-  mistakeMul: number;
-  brakeMul: number;
-  aggressionMul: number;
-  cornerGripMul: number;
-}
-
-export const BOT_TUNING = {
-  difficulty: {
-    EASY:   { speedMul: 1.00, mistakeMul: 1.10, brakeMul: 0.95, aggressionMul: 0.95, cornerGripMul: 0.95 },
-    MEDIUM: { speedMul: 1.20, mistakeMul: 0.55, brakeMul: 1.15, aggressionMul: 1.30, cornerGripMul: 1.10 },
-    HARD:   { speedMul: 1.45, mistakeMul: 0.10, brakeMul: 1.40, aggressionMul: 1.80, cornerGripMul: 1.25 },
-  } as Record<AiDifficulty, BotBehavior>,
-  level: {
-    min: 1,
-    max: 20,
-    speedMul:       { atMin: 1.05, atMax: 1.50 },
-    mistakeMul:     { atMin: 1.10, atMax: 0.10 },
-    brakeMul:       { atMin: 0.95, atMax: 1.20 },
-    aggressionMul:  { atMin: 0.95, atMax: 1.45 },
-    cornerGripMul:  { atMin: 0.95, atMax: 1.20 },
-  },
-};
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-export function getBotBehavior(difficulty: AiDifficulty, level?: number): BotBehavior {
-  const base = BOT_TUNING.difficulty[difficulty];
-  if (level === undefined || !Number.isFinite(level)) return { ...base };
-  const { min, max } = BOT_TUNING.level;
-  const t = Math.max(0, Math.min(1, (level - min) / (max - min)));
-  const L = BOT_TUNING.level;
-  return {
-    speedMul:      base.speedMul      * lerp(L.speedMul.atMin,      L.speedMul.atMax,      t),
-    mistakeMul:    base.mistakeMul    * lerp(L.mistakeMul.atMin,    L.mistakeMul.atMax,    t),
-    brakeMul:      base.brakeMul      * lerp(L.brakeMul.atMin,      L.brakeMul.atMax,      t),
-    aggressionMul: base.aggressionMul * lerp(L.aggressionMul.atMin, L.aggressionMul.atMax, t),
-    cornerGripMul: base.cornerGripMul * lerp(L.cornerGripMul.atMin, L.cornerGripMul.atMax, t),
-  };
-}
-
-interface RacingLine {
-  right: THREE.Vector3[];     // unit perpendicular to tangent, "right" of travel
-  curvature: number[];        // smoothed signed turn angle per segment
-  curvAbs: number[];          // |smoothed| normalized 0..1 (1 = tightest corner)
-  apexOffset: number[];       // lateral offset along racing line per segment
-}
-
-function buildRacingLine(pts: THREE.Vector3[]): RacingLine {
-  const N = pts.length;
-  const tangent: THREE.Vector3[] = new Array(N);
-  const right: THREE.Vector3[] = new Array(N);
-  for (let i = 0; i < N; i++) {
-    const t = new THREE.Vector3().subVectors(pts[(i + 1) % N], pts[i]);
-    t.y = 0; t.normalize();
-    tangent[i] = t;
-    right[i] = new THREE.Vector3(t.z, 0, -t.x);
-  }
-  const signed: number[] = new Array(N);
-  for (let i = 0; i < N; i++) {
-    const a = tangent[i];
-    const b = tangent[(i + 1) % N];
-    const cross = a.z * b.x - a.x * b.z;
-    const dot = a.x * b.x + a.z * b.z;
-    signed[i] = Math.atan2(cross, dot);
-  }
-  // Smooth, slightly forward-weighted (we brake for upcoming turns)
-  const smooth: number[] = new Array(N);
-  for (let i = 0; i < N; i++) {
-    let sum = 0, w = 0;
-    for (let k = -2; k <= 6; k++) {
-      const idx = (i + k + N) % N;
-      const weight = 1 / (1 + Math.abs(k) * 0.7);
-      sum += signed[idx] * weight; w += weight;
-    }
-    smooth[i] = sum / w;
-  }
-  let maxAbs = 0;
-  for (let i = 0; i < N; i++) maxAbs = Math.max(maxAbs, Math.abs(smooth[i]));
-  if (maxAbs < 1e-6) maxAbs = 1;
-  const curvAbs = smooth.map((c) => Math.min(1, Math.abs(c) / maxAbs));
-  const apexOffset = smooth.map((c, i) =>
-    -Math.sign(c) * Math.min(1, Math.abs(c) * 5) * (MAX_LATERAL * 0.85) * curvAbs[i]
-  );
-  return { right, curvature: smooth, curvAbs, apexOffset };
-}
-
-interface BotRuntime {
-  pos: THREE.Vector3;
-  seg: number;
-  lateral: number;
-}
-const BOT_RUNTIME: (BotRuntime | null)[] = [null, null, null];
-
-function modDelta(a: number, b: number, N: number): number {
-  let d = (a - b) % N;
-  if (d < -N / 2) d += N;
-  if (d > N / 2) d -= N;
-  return d;
-}
+/** Shared per-race positions so rivals can see one another. */
+const BOT_RUNTIME: (Driver | null)[] = [null, null, null];
 
 interface AiBotProps {
   config: BotConfig;
   index: number;
+  path: TrackPath;
   isRacing: boolean;
   difficulty: AiDifficulty;
   level?: number;
@@ -190,7 +70,7 @@ interface AiBotProps {
   onUpdate?: (index: number, lap: number, boostActive: boolean) => void;
 }
 
-function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, onUpdate }: AiBotProps) {
+function AiBot({ config, index, path, isRacing, difficulty, level, playerPositionRef, onUpdate }: AiBotProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const bodyRef = useRef<THREE.Mesh>(null!);
   const exhaustLeftRef = useRef<THREE.Mesh>(null!);
@@ -198,296 +78,103 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
   const exhaustLightRef = useRef<THREE.PointLight>(null!);
   const glowLightRef = useRef<THREE.PointLight>(null!);
 
-  const pts = useMemo(() => getSampledTrackPoints(), []);
-  const line = useMemo(() => buildRacingLine(pts), [pts]);
   const boostPads = useMemo(() => getBoostPadPositions(), []);
-  const diff = getBotBehavior(difficulty, level);
-  const speedMul = diff.speedMul;
-  const pers = config.personality;
+  const profile = getAiProfile(difficulty, level);
 
-  const segRef = useRef(config.startSegment);
-  const posRef = useRef(pts[config.startSegment].clone().setY(0.5));
-  const dirRef = useRef(
-    new THREE.Vector3()
-      .subVectors(pts[(config.startSegment + 1) % TRACK_SEGMENTS], pts[config.startSegment])
-      .normalize()
-      .setY(0)
-  );
-  const speedRef = useRef(0);
-  const lateralRef = useRef(0);
-
-  const aggroForBoost = Math.max(0.6, pers.aggression * diff.aggressionMul);
-  const boostActiveRef = useRef(false);
+  const driver = useRef<Driver>({ distance: -config.gridBehind, lateral: config.gridLateral, speed: 0 });
+  const player = useRef<Driver>({ distance: 0, lateral: 0, speed: 0 });
+  const headingRef = useRef<number | null>(null);
   const boostTimerRef = useRef(0);
-  const boostCooldownRef = useRef((config.boostInterval * (0.4 + Math.random() * 0.6)) / aggroForBoost);
-
-  const mistakeUntilRef = useRef(0);
-  const mistakeNextRef = useRef(8 + Math.random() * 14);
-  const mistakeOffsetRef = useRef(0);
-  const mistakeBrakeRef = useRef(1);
-
-  const bumpedUntilRef = useRef(0);
-
-  const lapRef = useRef(1);
-  const prevSegRef = useRef(config.startSegment);
-  const midpointReached = useRef(false);
+  const boostCooldownRef = useRef(config.boostInterval * (0.4 + Math.random() * 0.6));
   const finishedRef = useRef(false);
   const updateTimerRef = useRef(0);
-  const elapsedRef = useRef(0);
 
   useEffect(() => {
-    BOT_RUNTIME[index] = { pos: posRef.current, seg: segRef.current, lateral: 0 };
+    BOT_RUNTIME[index] = driver.current;
     return () => { BOT_RUNTIME[index] = null; };
   }, [index]);
 
+  const place = (x: number, z: number, rotY: number) => {
+    groupRef.current?.position.set(x, 0.5, z);
+    if (groupRef.current) groupRef.current.rotation.y = rotY;
+  };
+
+  // Show the grid during the countdown.
+  useEffect(() => {
+    const car = driver.current;
+    const at = sampleTrack(path, car.distance);
+    place(at.x + Math.cos(at.heading) * car.lateral, at.z - Math.sin(at.heading) * car.lateral, at.heading);
+  }, [path]);
+
   useFrame((_, delta) => {
-    if (finishedRef.current) return;
     if (!isRacing) return;
-    const dt = Math.min(delta, 0.05);
-    elapsedRef.current += dt;
-    const N = TRACK_SEGMENTS;
-    const seg = segRef.current;
-    const myPos = posRef.current;
-    const dir = dirRef.current;
+    const dt = Math.min(delta, 0.1);
+    const car = driver.current;
 
-    // ─── Mistake scheduling ────────────────────────────
-    if (elapsedRef.current >= mistakeNextRef.current) {
-      const willMistake = Math.random() < Math.min(1, pers.mistakeRate * diff.mistakeMul * 0.5);
-      if (willMistake) {
-        mistakeUntilRef.current = elapsedRef.current + 0.6 + Math.random() * 0.9;
-        // Wide on corner: outward push (sign of curvature = direction away from apex)
-        const c = line.curvature[seg];
-        const outward = c === 0 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(c);
-        mistakeOffsetRef.current = outward * (1.4 + Math.random() * 1.8);
-        // Sometimes brake late (drop brake reaction briefly)
-        mistakeBrakeRef.current = Math.random() < 0.45 ? 0.5 : 1;
-      }
-      mistakeNextRef.current = elapsedRef.current + 9 + Math.random() * 16;
-    }
-    if (mistakeUntilRef.current <= elapsedRef.current) {
-      mistakeOffsetRef.current = 0;
-      mistakeBrakeRef.current = 1;
+    const others: Driver[] = [];
+    for (let i = 0; i < BOT_RUNTIME.length; i++) {
+      const other = BOT_RUNTIME[i];
+      if (i !== index && other) others.push(other);
     }
 
-    // ─── Boost timing (smart: prefer straights, behind player, after corner exit) ────
+    let pace = 1;
+    if (playerPositionRef) {
+      const at = locateOnTrack(path, playerPositionRef.current.x, playerPositionRef.current.z);
+      const seen = player.current;
+      const moved = trackGap(path, seen.distance, at.s);
+      seen.speed = THREE.MathUtils.damp(seen.speed, Math.max(0, moved / Math.max(dt, 0.001)), 6, dt);
+      seen.distance = at.s;
+      seen.lateral = at.lateral;
+      others.push(seen);
+      const gap = trackGap(path, car.distance, at.s);
+      if (gap > 80) pace = 1.05;
+      else if (gap < -80) pace = 0.95;
+    }
+
+    // Boost on straights, and whenever it drives over a pad.
     if (boostTimerRef.current > 0) {
       boostTimerRef.current -= dt;
-      if (boostTimerRef.current <= 0) {
-        boostTimerRef.current = 0;
-        boostActiveRef.current = false;
-        boostCooldownRef.current = (config.boostInterval * (0.55 + Math.random() * 0.5)) / aggroForBoost;
-      }
     } else {
       boostCooldownRef.current -= dt;
-      if (boostCooldownRef.current <= 0) {
-        let upcomingClear = true;
-        for (let k = 1; k <= 10; k++) {
-          if (line.curvAbs[(seg + k) % N] > 0.4) { upcomingClear = false; break; }
-        }
-        const here = line.curvAbs[seg];
-        const cornerThreshold = aggroForBoost > 1.4 ? 0.45 : 0.32;
-        const goodSpot = here < cornerThreshold && upcomingClear;
-        const eagerness = 0.35 + 0.5 * Math.max(0, aggroForBoost - 0.9);
-        const wantBoost = goodSpot && (aggroForBoost >= 1.2 || Math.random() < eagerness);
-        if (wantBoost) {
-          boostActiveRef.current = true;
-          const durMul = 0.8 + Math.random() * 0.4 + Math.max(0, (aggroForBoost - 1) * 0.25);
-          boostTimerRef.current = config.boostDuration * durMul;
-        }
+      const straight = [0, 30, 60].every((d) => Math.abs(sampleTrack(path, car.distance + d).curvature) < 0.008);
+      const x = groupRef.current?.position.x ?? 0;
+      const z = groupRef.current?.position.z ?? 0;
+      const onPad = boostPads.some((pad) => (x - pad.x) ** 2 + (z - pad.z) ** 2 < BOOST_PAD_RADIUS ** 2);
+      if (onPad || (boostCooldownRef.current <= 0 && straight)) {
+        boostTimerRef.current = config.boostDuration;
+        boostCooldownRef.current = config.boostInterval;
       }
     }
-    if (!boostActiveRef.current) {
-      for (const pad of boostPads) {
-        const dx = myPos.x - pad.x;
-        const dz = myPos.z - pad.z;
-        if (dx * dx + dz * dz < BOOST_PAD_RADIUS * BOOST_PAD_RADIUS) {
-          boostActiveRef.current = true;
-          boostTimerRef.current = 3.2;
-          boostCooldownRef.current = config.boostInterval;
-          break;
-        }
-      }
-    }
-    const isBoost = boostActiveRef.current;
+    const isBoost = boostTimerRef.current > 0 && !finishedRef.current;
 
-    // ─── Locate player (segment + lateral) once ───────
-    let playerSeg = -1;
-    let playerLat = 0;
-    let playerDistAhead = Infinity;
-    if (playerPositionRef) {
-      const ppos = playerPositionRef.current;
-      let best = Infinity;
-      for (let k = -12; k <= 30; k++) {
-        const idx = (seg + k + N) % N;
-        const dx = ppos.x - pts[idx].x;
-        const dz = ppos.z - pts[idx].z;
-        const d = dx * dx + dz * dz;
-        if (d < best) { best = d; playerSeg = idx; }
-      }
-      const r0 = line.right[playerSeg];
-      const rx = ppos.x - pts[playerSeg].x;
-      const rz = ppos.z - pts[playerSeg].z;
-      playerLat = rx * r0.x + rz * r0.z;
-      // Forward distance along bot heading
-      const ax = ppos.x - myPos.x;
-      const az = ppos.z - myPos.z;
-      playerDistAhead = ax * dir.x + az * dir.z;
+    // After the flag, cruise on so nobody is left parked on the line.
+    if (finishedRef.current) pace = 0.5;
+
+    const steps = Math.ceil(dt / (1 / 60));
+    for (let i = 0; i < steps; i++) {
+      stepAi(car, {
+        path, profile, personality: config.personality, others, boost: isBoost,
+        grip: getActiveMap().gripMultiplier ?? 1, pace,
+      }, dt / steps);
     }
 
-    // ─── Rubber-banding vs player ─────────────────────
-    let rubber = 1;
-    if (playerSeg >= 0) {
-      const d = modDelta(playerSeg, seg, N);
-      if (d > 6) rubber = 1.06;
-      else if (d < -6) rubber = 0.94;
+    const at = sampleTrack(path, car.distance);
+    const x = at.x + Math.cos(at.heading) * car.lateral;
+    const z = at.z - Math.sin(at.heading) * car.lateral;
+    // Point the nose where the car is actually travelling, smoothly.
+    const from = groupRef.current?.position;
+    const moved = from ? Math.hypot(x - from.x, z - from.z) : 0;
+    const travel = from && moved > 0.02 ? Math.atan2(x - from.x, z - from.z) : at.heading;
+    headingRef.current ??= at.heading;
+    headingRef.current += wrapAngle(travel - headingRef.current) * (1 - Math.exp(-12 * dt));
+    place(x, z, headingRef.current);
+
+    const lap = Math.max(1, Math.floor(car.distance / path.length) + 1);
+    let justFinished = false;
+    if (!finishedRef.current && car.distance >= path.length * TOTAL_LAPS) {
+      finishedRef.current = true;
+      justFinished = true;
     }
-
-    // ─── Steering target (racing-line + overtake) ────
-    const targetSeg = (seg + config.lookahead) % N;
-    const baseOffset = line.apexOffset[targetSeg] * pers.apexBias;
-
-    let avoidOffset = 0;
-    let frontBlocked = false;
-    const considerOther = (op: THREE.Vector3, oseg: number, oLat: number) => {
-      const segDelta = modDelta(oseg, seg, N);
-      if (segDelta < 0 || segDelta > 14) return;
-      const ax = op.x - myPos.x;
-      const az = op.z - myPos.z;
-      const fwd = ax * dir.x + az * dir.z;
-      if (fwd < 0 || fwd > AVOID_FORWARD_DIST) return;
-      const side = oLat >= 0 ? -1 : 1;
-      const weight = 1 - fwd / AVOID_FORWARD_DIST;
-      avoidOffset += side * MAX_LATERAL * 0.9 * weight * pers.aggression * diff.aggressionMul;
-      const dist = Math.hypot(ax, az);
-      if (fwd < 4.5 && dist < COLLISION_RADIUS * 1.7) frontBlocked = true;
-    };
-    for (let i = 0; i < BOT_RUNTIME.length; i++) {
-      if (i === index) continue;
-      const ob = BOT_RUNTIME[i];
-      if (!ob) continue;
-      considerOther(ob.pos, ob.seg, ob.lateral);
-    }
-    if (playerPositionRef && playerSeg >= 0) {
-      considerOther(playerPositionRef.current, playerSeg, playerLat);
-    }
-    avoidOffset = THREE.MathUtils.clamp(avoidOffset, -MAX_LATERAL, MAX_LATERAL);
-
-    const wantLateral = THREE.MathUtils.clamp(
-      baseOffset + avoidOffset + mistakeOffsetRef.current,
-      -MAX_LATERAL,
-      MAX_LATERAL
-    );
-    lateralRef.current += (wantLateral - lateralRef.current) * Math.min(1, 4 * dt);
-
-    // World steering target
-    const targetPt = pts[targetSeg];
-    const r = line.right[targetSeg];
-    const tx = targetPt.x + r.x * lateralRef.current;
-    const tz = targetPt.z + r.z * lateralRef.current;
-    const toTx = tx - myPos.x;
-    const toTz = tz - myPos.z;
-    const tLen = Math.hypot(toTx, toTz);
-    if (tLen > 1e-3) {
-      const nx = toTx / tLen, nz = toTz / tLen;
-      const steerLerp = Math.min(1, 5 * dt);
-      dir.x += (nx - dir.x) * steerLerp;
-      dir.z += (nz - dir.z) * steerLerp;
-      const dl = Math.hypot(dir.x, dir.z) || 1;
-      dir.x /= dl; dir.z /= dl;
-    }
-
-    // ─── Target speed (slow in, fast out) ─────────────
-    const surfaceGrip = getActiveMap().gripMultiplier ?? 1;
-    // Slippery surfaces force bots to slow down more for corners.
-    const cornerScale =
-      (0.55 / Math.max(0.5, pers.cornerGrip * diff.cornerGripMul)) / surfaceGrip;
-    let safeMin = Infinity;
-    for (let k = 0; k <= 14; k++) {
-      const idx = (seg + k) % N;
-      const v = config.speed * (1 - line.curvAbs[idx] * cornerScale) * pers.straightBoost;
-      if (v < safeMin) safeMin = v;
-    }
-    let targetSpeed = safeMin * speedMul * rubber;
-    if (isBoost) targetSpeed *= BOT_BOOST_MULT;
-    if (frontBlocked) targetSpeed *= 0.7;
-    if (bumpedUntilRef.current > elapsedRef.current) targetSpeed *= 0.6;
-
-    const accel = 8 * dt;
-    const brake = 18 * dt * pers.brakeReact * diff.brakeMul * mistakeBrakeRef.current;
-    if (speedRef.current < targetSpeed) {
-      speedRef.current = Math.min(targetSpeed, speedRef.current + accel);
-    } else {
-      speedRef.current = Math.max(targetSpeed, speedRef.current - brake);
-    }
-    if (speedRef.current < 6) speedRef.current = 6;
-    const currentSpeed = speedRef.current;
-
-    // Move
-    myPos.x += dir.x * currentSpeed * dt;
-    myPos.z += dir.z * currentSpeed * dt;
-    myPos.y = 0.5;
-
-    // ─── Soft collision push (bots + player) ─────────
-    const softPush = (ox: number, oz: number) => {
-      const dx = myPos.x - ox;
-      const dz = myPos.z - oz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < COLLISION_RADIUS * COLLISION_RADIUS && d2 > 1e-4) {
-        const d = Math.sqrt(d2);
-        const push = (COLLISION_RADIUS - d) * 0.5;
-        myPos.x += (dx / d) * push;
-        myPos.z += (dz / d) * push;
-        bumpedUntilRef.current = elapsedRef.current + 0.5;
-      }
-    };
-    for (let i = 0; i < BOT_RUNTIME.length; i++) {
-      if (i === index) continue;
-      const ob = BOT_RUNTIME[i];
-      if (!ob) continue;
-      softPush(ob.pos.x, ob.pos.z);
-    }
-    if (playerPositionRef && Math.abs(playerDistAhead) < 4) {
-      const pp = playerPositionRef.current;
-      softPush(pp.x, pp.z);
-    }
-
-    // ─── Advance segment via projection along tangent ─
-    const cur = pts[seg];
-    const next = pts[(seg + 1) % N];
-    const tx2 = next.x - cur.x;
-    const tz2 = next.z - cur.z;
-    const segLenSq = tx2 * tx2 + tz2 * tz2;
-    const px = myPos.x - cur.x;
-    const pz = myPos.z - cur.z;
-    const proj = (px * tx2 + pz * tz2) / Math.max(0.001, segLenSq);
-    if (proj > 0.85) segRef.current = (seg + 1) % N;
-
-    // Lap detection
-    const sNow = segRef.current;
-    const prevSeg = prevSegRef.current;
-    const mid = Math.floor(N / 2);
-    if (sNow > mid - 10 && sNow < mid + 10) midpointReached.current = true;
-    if (midpointReached.current && prevSeg > N * 0.9 && sNow < N * 0.1) {
-      midpointReached.current = false;
-      lapRef.current += 1;
-      if (lapRef.current > TOTAL_LAPS) {
-        lapRef.current = TOTAL_LAPS;
-        finishedRef.current = true;
-        boostActiveRef.current = false;
-      }
-    }
-    prevSegRef.current = sNow;
-
-    // Update runtime slot for sibling awareness
-    const slot = BOT_RUNTIME[index];
-    if (slot) { slot.pos = myPos; slot.seg = sNow; slot.lateral = lateralRef.current; }
-
-    // Apply transform
-    if (groupRef.current) {
-      groupRef.current.position.copy(myPos);
-      groupRef.current.rotation.y = Math.atan2(dir.x, dir.z);
-    }
-
     // Boost visuals
     if (bodyRef.current) {
       (bodyRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity = isBoost
@@ -515,9 +202,10 @@ function AiBot({ config, index, isRacing, difficulty, level, playerPositionRef, 
 
     if (onUpdate) {
       updateTimerRef.current += dt;
-      if (updateTimerRef.current >= UPDATE_INTERVAL) {
+      if (justFinished || updateTimerRef.current >= UPDATE_INTERVAL) {
         updateTimerRef.current = 0;
-        onUpdate(index, lapRef.current, isBoost);
+        // One past the last lap marks a car that has taken the flag.
+        onUpdate(index, finishedRef.current ? TOTAL_LAPS + 1 : Math.min(lap, TOTAL_LAPS), isBoost);
       }
     }
   });
@@ -595,6 +283,7 @@ interface AiBotsProps {
 }
 
 export default function AiBots({ isRacing, difficulty = "MEDIUM", level, playerPositionRef, onUpdate }: AiBotsProps) {
+  const path = useMemo(() => buildTrackPath(getSampledTrackPoints()), []);
   return (
     <>
       {BOT_CONFIGS.map((cfg, i) => (
@@ -602,6 +291,7 @@ export default function AiBots({ isRacing, difficulty = "MEDIUM", level, playerP
           key={i}
           config={cfg}
           index={i}
+          path={path}
           isRacing={isRacing}
           difficulty={difficulty}
           level={level}

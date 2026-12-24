@@ -83,7 +83,7 @@ export function useGameAudio({
 
   // Tire screech: turning fast or off-track
   useEffect(() => {
-    const screeching = isRacing && ((isTurning && speedKmh > 60) || (isOffTrack && speedKmh > 40));
+    const screeching = isRacing && ((isTurning && speedKmh > 170) || (isOffTrack && speedKmh > 40));
     audioManager.setTireScreech(screeching);
   }, [isRacing, isTurning, speedKmh, isOffTrack]);
 

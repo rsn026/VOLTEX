@@ -13,8 +13,8 @@ export interface CarDef {
   accentColor: string;
 }
 
-export const SPEED_PER_LEVEL = 2.5;
-export const ACCEL_PER_LEVEL = 2.0;
+export const SPEED_PER_LEVEL = 3.5;
+export const ACCEL_PER_LEVEL = 2.5;
 export const HANDLING_PER_LEVEL = 0.12;
 
 export const CARS: CarDef[] = [
@@ -23,8 +23,8 @@ export const CARS: CarDef[] = [
     name: "PHANTOM X1",
     tagline: "Balanced starter · Reliable on any track",
     price: 0,
-    baseMaxSpeed: 32,
-    baseAcceleration: 22,
+    baseMaxSpeed: 72,
+    baseAcceleration: 30,
     baseTurnSpeed: 2.2,
     bodyColor: "#0d0d1a",
     glowColor: "#00ffff",
@@ -35,8 +35,8 @@ export const CARS: CarDef[] = [
     name: "NEON GHOST",
     tagline: "Blazing speed · Built for straights",
     price: 1500,
-    baseMaxSpeed: 38,
-    baseAcceleration: 25,
+    baseMaxSpeed: 83,
+    baseAcceleration: 34,
     baseTurnSpeed: 1.95,
     bodyColor: "#0d001a",
     glowColor: "#ff00ff",
@@ -47,8 +47,8 @@ export const CARS: CarDef[] = [
     name: "TITAN VOID",
     tagline: "Maximum power · Track destroyer",
     price: 4000,
-    baseMaxSpeed: 45,
-    baseAcceleration: 20,
+    baseMaxSpeed: 92,
+    baseAcceleration: 28,
     baseTurnSpeed: 1.85,
     bodyColor: "#1a0800",
     glowColor: "#ff8800",
