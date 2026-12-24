@@ -77,6 +77,17 @@ export default function Game() {
     };
   }, []);
 
+  // One subtle click for every menu button. Touch driving buttons are excluded.
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      const button = (e.target as Element).closest?.("button, a[href]");
+      if (!button || button.matches(":disabled") || button.closest("[data-silent]")) return;
+      audioManager.playUIClick();
+    };
+    window.addEventListener("click", click, true);
+    return () => window.removeEventListener("click", click, true);
+  }, []);
+
   // Pause background music while the in-race screen is up so it doesn't
   // compete with the engine. Resume otherwise.
   useEffect(() => {

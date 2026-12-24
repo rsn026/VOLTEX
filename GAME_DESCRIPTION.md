@@ -11,7 +11,7 @@ multiplayer over a room code.
 
 The aesthetic is "synthwave / Tron arcade": chrome titles, scanlines, neon
 trails, a synth soundtrack, and a real V8 engine sample whose pitch and volume
-are driven by your live speed. The whole thing is built to feel like a coin-op
+follow your speed and throttle. The whole thing is built to feel like a coin-op
 attract loop the moment you load it.
 
 ## Core gameplay loop
@@ -81,10 +81,15 @@ attract loop the moment you load it.
 
 ### Audio
 - The player engine is a **real Audi V8 sample**, looped seamlessly via an
-  overlap-add crossfade in code so the loop never clicks. Its `playbackRate`
-  and gain are driven live by the car's speed and boost state.
-- Boost whine, tire screech, countdown beeps, finish fanfare, and UI clicks
-  are synthesized with the Web Audio API.
+  overlap-add crossfade in code so the loop never clicks, with a synthesized
+  low layer underneath. Pitch, volume and brightness follow the car's speed,
+  throttle and boost, updated every frame. There is no gearbox, so revs are
+  continuous.
+- Tire skid, braking, off-road rumble, wind, nitrous, boost pickup, countdown,
+  GO horn, lap chime, finish (fuller fanfare for a win) and menu clicks are
+  synthesized with the Web Audio API.
+- Race sounds fall silent on pause and in a background tab, and are released
+  when you leave the race.
 - A **synthwave background music bed** (detuned saw pads → low-pass filter
   with slow LFO, square bass, triangle arpeggio cycling a 4-chord progression
   at ~92 BPM) is also synthesized in code — no music asset to download.
@@ -151,8 +156,8 @@ game**.
 - Auto-scaled difficulty in Championship
 
 **Audio**
-- Real V8 engine sample, seamlessly looped, pitch + gain reactive to speed
-- Synthesized boost whine, tire screech, countdown, finish jingle, UI clicks
+- Real V8 engine sample, seamlessly looped, reactive to speed and throttle
+- Synthesized skid, braking, off-road, nitrous, countdown, lap, finish and UI sounds
 - Synthwave background music (in-code synth, no asset)
 - Single master mute toggle in Settings
 

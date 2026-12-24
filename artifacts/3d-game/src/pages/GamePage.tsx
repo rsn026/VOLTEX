@@ -149,18 +149,6 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
   const carUpgrades = eco.upgrades[eco.selectedCarId] ?? { speed: 0, acceleration: 0, handling: 0 };
   const carStats = getEffectiveStats(selectedCar, carUpgrades);
 
-  // Audio
-  useGameAudio({
-    isRacing: status === "racing",
-    speedKmh: hudState.speed,
-    maxSpeedKmh: carStats.maxSpeed * 3.6,
-    boostActive: hudState.boostActive,
-    isTurning: hudState.isTurning,
-    isOffTrack: hudState.isOffTrack,
-    countdown,
-    isCountingDown: status === "countdown",
-    isFinished: status === "finished",
-  });
 
   useEffect(() => {
     if (status !== "countdown") return;
@@ -258,6 +246,8 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
 
   const finishResults = mpState?.finishResults ?? [];
   const won = !isMultiplayer && playerPlace === 1;
+
+  useGameAudio({ status, countdown, won });
 
   return (
     <div

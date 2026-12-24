@@ -125,6 +125,7 @@ export function TouchControls({ visible, boostReady = true, boostCooldown = 0 }:
   return (
     <div
       aria-hidden={false}
+      data-silent
       style={{
         position: "absolute",
         inset: 0,

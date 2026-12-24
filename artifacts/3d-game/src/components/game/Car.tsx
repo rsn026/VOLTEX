@@ -19,6 +19,7 @@ import {
 import { BOOST_SPEED_MULTIPLIER, stepCar, type CarState } from "@/lib/carPhysics";
 import { wrapAngle } from "@/lib/aiDriver";
 import { getCarById } from "@/lib/carDefs";
+import { audioManager } from "@/lib/audioManager";
 
 const _yAxis = new THREE.Vector3(0, 1, 0);
 const _camTargetPos = new THREE.Vector3();
@@ -182,6 +183,17 @@ export default function Car({
       grip: getActiveMap().gripMultiplier ?? 1,
     }, dt);
 
+    audioManager.updateDriving({
+      speed: Math.abs(car.speed),
+      maxSpeed: effectiveMaxSpeed,
+      // Holding brake at a standstill drives the car backwards.
+      throttle: controls.forward ? car.speed >= 0 : controls.back && car.speed <= 0,
+      braking: (controls.back && car.speed > 0) || (controls.forward && car.speed < 0),
+      steer: car.steer,
+      offTrack: isOffTrack,
+      boost: isBoost,
+    });
+
     position.current.set(car.x, 0.5, car.z);
     carPositionRef.current.copy(position.current);
     isTurningRef.current = Math.abs(car.steer) > 0.5 && Math.abs(car.speed) > 5;
@@ -268,6 +280,8 @@ export default function Car({
         lapRef.current = TOTAL_LAPS;
         finishedRef.current = true;
         onFinish(raceTime.current);
+      } else {
+        audioManager.playLap(lapRef.current === TOTAL_LAPS);
       }
     }
     prevSegment.current = seg;
