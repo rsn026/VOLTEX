@@ -17,6 +17,7 @@ Race three rivals across four circuits, climb a 20-level championship, upgrade y
 
 ## Contents
 
+- [Hackathon Experience & Achievements](#hackathon-experience--achievements)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Controls](#controls)
@@ -186,8 +187,8 @@ Requirements: **Linux x64**, Node.js 24, pnpm, PostgreSQL and a [Clerk](https://
 > `pnpm-workspace.yaml` leaves out native build tools for other platforms. On macOS, Windows or ARM, remove the matching `'-'` entries under `overrides` and reinstall.
 
 ```bash
-git clone https://github.com/rsn026/car-race.git
-cd car-race
+git clone https://github.com/rsn026/VOLTEX.git
+cd VOLTEX
 pnpm install --frozen-lockfile
 
 # set the variables listed in .env.example, then create the tables
