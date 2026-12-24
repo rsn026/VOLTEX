@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { refreshWallet, useWallet } from "@/lib/wallet";
 import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
 import { IconArrowLeft } from "@/lib/icons";
 import { CARS, getCarById, getEffectiveStats } from "@/lib/carDefs";
@@ -11,6 +12,7 @@ import {
   MAX_UPGRADE_LEVEL,
   type EconomyState,
   type CarUpgrades,
+  type PurchaseResult,
 } from "@/lib/economy";
 
 interface GaragePageProps {
@@ -53,6 +55,17 @@ export default function GaragePage({ onBack }: GaragePageProps) {
   const [eco, setEco] = useState<EconomyState>(loadEconomy);
   const [flash, setFlash] = useState<{ msg: string; ok: boolean } | null>(null);
 
+  const wallet = useWallet();
+  const buying = useRef(false);
+
+  // Pick up credits bought or spent on another device.
+  useEffect(() => {
+    void refreshWallet();
+  }, []);
+  useEffect(() => {
+    setEco(loadEconomy());
+  }, [wallet]);
+
   const selectedCar = getCarById(eco.selectedCarId);
   const selectedUpgrades: CarUpgrades = eco.upgrades[eco.selectedCarId] ?? {
     speed: 0,
@@ -66,14 +79,17 @@ export default function GaragePage({ onBack }: GaragePageProps) {
     setTimeout(() => setFlash(null), 2000);
   };
 
+  const purchase = async (run: () => Promise<PurchaseResult>, message: string) => {
+    if (buying.current) return;
+    buying.current = true;
+    const result = await run();
+    buying.current = false;
+    setEco(result.state);
+    showFlash(result.success ? message : (result.error ?? "Purchase failed"), result.success);
+  };
+
   const handleBuy = (carId: string, price: number) => {
-    const result = purchaseCar(carId, price);
-    if (result.success) {
-      setEco(result.state);
-      showFlash("Car purchased!");
-    } else {
-      showFlash("Not enough credits!", false);
-    }
+    void purchase(() => purchaseCar(carId, price), "Car purchased!");
   };
 
   const handleSelect = (carId: string) => {
@@ -81,18 +97,11 @@ export default function GaragePage({ onBack }: GaragePageProps) {
   };
 
   const handleUpgrade = (stat: keyof CarUpgrades) => {
-    const level = selectedUpgrades[stat];
-    if (level >= MAX_UPGRADE_LEVEL) {
+    if (selectedUpgrades[stat] >= MAX_UPGRADE_LEVEL) {
       showFlash("Already at max level!", false);
       return;
     }
-    const result = upgradeStat(eco.selectedCarId, stat);
-    if (result.success) {
-      setEco(result.state);
-      showFlash("Upgrade applied!");
-    } else {
-      showFlash("Not enough credits!", false);
-    }
+    void purchase(() => upgradeStat(eco.selectedCarId, stat), "Upgrade applied!");
   };
 
   const upgrades: { stat: keyof CarUpgrades; label: string; value: number; max: number }[] = [

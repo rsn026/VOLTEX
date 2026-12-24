@@ -1,3 +1,5 @@
+import { getWallet, spendPurchased } from "./wallet";
+
 export interface CarUpgrades {
   speed: number;
   acceleration: number;
@@ -11,6 +13,8 @@ export interface EconomyState {
   upgrades: Record<string, CarUpgrades>;
 }
 
+// Race and ad winnings live in this browser. Purchased credits, and anything
+// bought with them, live on the server (see wallet.ts) and are layered on top.
 const STORAGE_KEY = "hyper_drive_economy";
 
 const DEFAULT_STATE: EconomyState = {
@@ -22,7 +26,8 @@ const DEFAULT_STATE: EconomyState = {
   },
 };
 
-export function loadEconomy(): EconomyState {
+/** Only what is stored in this browser. All writes start from this. */
+function loadLocal(): EconomyState {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     if (!data) return JSON.parse(JSON.stringify(DEFAULT_STATE)) as EconomyState;
@@ -30,6 +35,28 @@ export function loadEconomy(): EconomyState {
     return parsed;
   } catch {
     return JSON.parse(JSON.stringify(DEFAULT_STATE)) as EconomyState;
+  }
+}
+
+/** Browser state plus the signed-in player's purchased credits and unlocks. */
+export function loadEconomy(): EconomyState {
+  const state = loadLocal();
+  const wallet = getWallet();
+  state.balance += wallet.balance;
+  for (const itemId of wallet.unlocks) applyItem(state, itemId);
+  if (!state.ownedCarIds.includes(state.selectedCarId)) state.selectedCarId = "phantom-x1";
+  return state;
+}
+
+/** Apply `car:<id>` or `upgrade:<carId>:<stat>:<level>` to a state. */
+function applyItem(state: EconomyState, itemId: string): void {
+  const [kind, carId, stat, level] = itemId.split(":");
+  state.upgrades[carId] ??= { speed: 0, acceleration: 0, handling: 0 };
+  if (kind === "car") {
+    if (!state.ownedCarIds.includes(carId)) state.ownedCarIds.push(carId);
+  } else {
+    const key = stat as keyof CarUpgrades;
+    state.upgrades[carId][key] = Math.max(state.upgrades[carId][key], Number(level));
   }
 }
 
@@ -49,72 +76,65 @@ export function getUpgradeCost(stat: keyof CarUpgrades, currentLevel: number): n
 }
 
 export function earnCredits(amount: number): EconomyState {
-  const state = loadEconomy();
+  const state = loadLocal();
   state.balance += amount;
   saveEconomy(state);
-  return state;
+  return loadEconomy();
 }
 
-export function addCredits(amount: number): EconomyState {
-  return earnCredits(amount);
+export interface PurchaseResult {
+  success: boolean;
+  state: EconomyState;
+  error?: string;
 }
 
-const FULFILLED_KEY = "hyper_drive_fulfilled_sessions";
-
-export function isSessionFulfilled(sessionId: string): boolean {
-  try {
-    const raw = localStorage.getItem(FULFILLED_KEY);
-    if (!raw) return false;
-    const list = JSON.parse(raw) as string[];
-    return Array.isArray(list) && list.includes(sessionId);
-  } catch {
-    return false;
-  }
-}
-
-export function markSessionFulfilled(sessionId: string): void {
-  try {
-    const raw = localStorage.getItem(FULFILLED_KEY);
-    const list: string[] = raw ? (JSON.parse(raw) as string[]) : [];
-    if (!list.includes(sessionId)) {
-      list.push(sessionId);
-      const trimmed = list.slice(-50);
-      localStorage.setItem(FULFILLED_KEY, JSON.stringify(trimmed));
+/** Spend winnings first; only the shortfall comes out of purchased credits. */
+async function buy(
+  itemId: string,
+  price: number,
+  onBought: (state: EconomyState) => void = () => {},
+): Promise<PurchaseResult> {
+  const before = loadLocal();
+  let spend = price;
+  if (before.balance < price) {
+    if (loadEconomy().balance < price) {
+      return { success: false, state: loadEconomy(), error: "Not enough credits!" };
     }
-  } catch {
-    /* ignore */
+    try {
+      const { charged } = await spendPurchased(itemId, before.balance);
+      spend = charged ? before.balance : 0;
+    } catch (err) {
+      const error = err instanceof Error ? err.message : "Could not complete purchase";
+      return { success: false, state: loadEconomy(), error };
+    }
   }
+  // Re-read: winnings may have changed while the server was responding.
+  const state = loadLocal();
+  state.balance = Math.max(0, state.balance - spend);
+  applyItem(state, itemId);
+  onBought(state);
+  saveEconomy(state);
+  return { success: true, state: loadEconomy() };
 }
 
-export function purchaseCar(carId: string, price: number): { success: boolean; state: EconomyState } {
-  const state = loadEconomy();
-  if (state.balance < price) return { success: false, state };
-  state.balance -= price;
-  if (!state.ownedCarIds.includes(carId)) state.ownedCarIds.push(carId);
-  if (!state.upgrades[carId]) state.upgrades[carId] = { speed: 0, acceleration: 0, handling: 0 };
-  state.selectedCarId = carId;
-  saveEconomy(state);
-  return { success: true, state };
+export function purchaseCar(carId: string, price: number): Promise<PurchaseResult> {
+  return buy(`car:${carId}`, price, (state) => {
+    state.selectedCarId = carId;
+  });
 }
 
 export function selectCar(carId: string): EconomyState {
-  const state = loadEconomy();
-  if (state.ownedCarIds.includes(carId)) {
+  if (loadEconomy().ownedCarIds.includes(carId)) {
+    const state = loadLocal();
     state.selectedCarId = carId;
     saveEconomy(state);
   }
-  return state;
+  return loadEconomy();
 }
 
-export function upgradeStat(carId: string, stat: keyof CarUpgrades): { success: boolean; state: EconomyState } {
+export async function upgradeStat(carId: string, stat: keyof CarUpgrades): Promise<PurchaseResult> {
   const state = loadEconomy();
-  if (!state.upgrades[carId]) state.upgrades[carId] = { speed: 0, acceleration: 0, handling: 0 };
-  const currentLevel = state.upgrades[carId][stat];
+  const currentLevel = state.upgrades[carId]?.[stat] ?? 0;
   if (currentLevel >= MAX_UPGRADE_LEVEL) return { success: false, state };
-  const cost = getUpgradeCost(stat, currentLevel);
-  if (state.balance < cost) return { success: false, state };
-  state.balance -= cost;
-  state.upgrades[carId][stat] += 1;
-  saveEconomy(state);
-  return { success: true, state };
+  return buy(`upgrade:${carId}:${stat}:${currentLevel + 1}`, getUpgradeCost(stat, currentLevel));
 }

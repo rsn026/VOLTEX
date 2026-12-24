@@ -72,6 +72,10 @@ attract loop the moment you load it.
   the client never trusts the redirect alone; it calls
   `/api/shop/verify-session` to confirm payment before crediting your
   balance, and dedupes by session id so a double-refresh can't double-credit).
+- Buying credits requires signing in. Purchased credits, and the cars and
+  upgrades bought with them, are stored server-side on the account, so they
+  survive cleared browser data and follow the player to other devices. Race and
+  ad winnings stay in the browser and are spent first.
 - The **Garage** lets you select between three cars (PHANTOM X1, NEON GHOST,
   TITAN VOID), each with distinct stats and silhouettes.
 
@@ -155,7 +159,8 @@ game**.
 **Economy**
 - Earn credits per race
 - Stripe-powered credit packs with server-side session verification
-- Persistent balance and progress in `localStorage`
+- Purchased credits stored per account on the server; winnings and progress in
+  `localStorage`
 
 **Customisation**
 - Three selectable cars in the Garage

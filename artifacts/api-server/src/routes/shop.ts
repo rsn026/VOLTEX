@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { SHOP_PACKAGES, SHOP_METADATA_TAG, type ShopPackageDef } from "../lib/shopPackages";
-import { claimFulfillment } from "../lib/shopFulfillment";
+import { fulfillPurchase, getWallet, spendCredits } from "../lib/shopFulfillment";
+import { getItemPrice } from "../lib/shopItems";
+import { requireAuth } from "../middlewares/requireAuth";
 
 /**
  * Restrict checkout return URLs to trusted origins to prevent open-redirect
@@ -25,6 +27,25 @@ function isAllowedReturnUrl(rawUrl: string): boolean {
     .filter(Boolean);
   if (allowed.length === 0) return false;
   return allowed.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+interface PaidSession {
+  id: string;
+  payment_status: string;
+  metadata: Record<string, string> | null;
+}
+
+/** Credit a paid shop session to the player who started checkout. */
+export async function fulfillSession(
+  session: PaidSession,
+): Promise<{ credits: number; claimed: boolean } | null> {
+  const meta = session.metadata ?? {};
+  const userId = meta.userId;
+  const credits = Number(meta.credits ?? "0");
+  if (session.payment_status !== "paid" || meta.shop !== SHOP_METADATA_TAG) return null;
+  if (!userId || !meta.packageId || !(credits > 0)) return null;
+  const claimed = await fulfillPurchase(userId, session.id, credits, meta.packageId);
+  return { credits, claimed };
 }
 
 const router: IRouter = Router();
@@ -70,7 +91,44 @@ router.get("/shop/packages", async (req, res) => {
   }
 });
 
-router.post("/shop/checkout", async (req, res) => {
+router.get("/shop/wallet", requireAuth, async (req, res) => {
+  try {
+    res.json(await getWallet(res.locals.userId));
+  } catch (err) {
+    req.log.error({ err }, "Failed to load wallet");
+    res.status(500).json({ error: "Could not load your credits" });
+  }
+});
+
+router.post("/shop/spend", requireAuth, async (req, res) => {
+  try {
+    const { itemId, earnedUsed } = (req.body ?? {}) as { itemId?: unknown; earnedUsed?: unknown };
+    const price = typeof itemId === "string" ? getItemPrice(itemId) : null;
+    // `earnedUsed` is the part covered by race winnings held in the browser.
+    if (
+      typeof itemId !== "string" ||
+      price === null ||
+      typeof earnedUsed !== "number" ||
+      !Number.isInteger(earnedUsed) ||
+      earnedUsed < 0 ||
+      earnedUsed >= price
+    ) {
+      res.status(400).json({ error: "Invalid purchase" });
+      return;
+    }
+    const result = await spendCredits(res.locals.userId, itemId, price - earnedUsed);
+    if (!result) {
+      res.status(409).json({ error: "Not enough credits" });
+      return;
+    }
+    res.json({ ...(await getWallet(res.locals.userId)), charged: result.charged });
+  } catch (err) {
+    req.log.error({ err }, "Spend failed");
+    res.status(500).json({ error: "Could not complete purchase" });
+  }
+});
+
+router.post("/shop/checkout", requireAuth, async (req, res) => {
   try {
     const body = req.body as { packageId?: string; returnUrl?: string };
     const packageId = body.packageId;
@@ -101,7 +159,13 @@ router.post("/shop/checkout", async (req, res) => {
       line_items: [{ price: entry.priceId, quantity: 1 }],
       success_url: successUrl,
       cancel_url: cancelUrl,
-      metadata: { packageId: entry.id, credits: String(entry.credits), shop: SHOP_METADATA_TAG },
+      client_reference_id: res.locals.userId,
+      metadata: {
+        packageId: entry.id,
+        credits: String(entry.credits),
+        shop: SHOP_METADATA_TAG,
+        userId: res.locals.userId,
+      },
     });
 
     res.json({ url: session.url, sessionId: session.id });
@@ -126,25 +190,13 @@ router.get("/shop/verify-session", async (req, res) => {
       res.status(400).json({ error: "Session does not belong to this shop" });
       return;
     }
-    const credits = Number(meta.credits ?? "0");
-    const packageId = typeof meta.packageId === "string" ? meta.packageId : null;
-
-    let creditedNow = 0;
-    let alreadyFulfilled = false;
-    if (paid && credits > 0 && packageId) {
-      const claimed = await claimFulfillment(sessionId, credits, packageId);
-      if (claimed) {
-        creditedNow = credits;
-      } else {
-        alreadyFulfilled = true;
-      }
-    }
+    const fulfilled = paid ? await fulfillSession(session) : null;
 
     res.json({
       paid,
-      credits: creditedNow,
-      alreadyFulfilled,
-      packageId,
+      credits: fulfilled?.credits ?? 0,
+      alreadyFulfilled: fulfilled ? !fulfilled.claimed : false,
+      packageId: meta.packageId ?? null,
       paymentStatus: session.payment_status,
     });
   } catch (err) {

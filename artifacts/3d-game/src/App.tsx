@@ -1,285 +1,144 @@
-import { useState, useEffect } from "react";
-import MenuPage from "@/pages/MenuPage";
-import GamePage from "@/pages/GamePage";
-import LeaderboardPage from "@/pages/LeaderboardPage";
-import MultiplayerLobbyPage from "@/pages/MultiplayerLobbyPage";
-import GaragePage from "@/pages/GaragePage";
-import ShopPage from "@/pages/ShopPage";
-import SettingsPage from "@/pages/SettingsPage";
-import { MAPS, getMapById, type MapConfig } from "@/lib/maps";
-import { setActiveMap } from "@/lib/trackData";
-import { useMultiplayer } from "@/lib/useMultiplayer";
-import { addCredits, isSessionFulfilled, loadEconomy, markSessionFulfilled } from "@/lib/economy";
-import { loadSettings } from "@/lib/settings";
-import { audioManager } from "@/lib/audioManager";
+import { useEffect } from "react";
+import { ClerkProvider, SignIn, SignUp, useAuth } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { dark } from "@clerk/themes";
+import { Switch, Route, useLocation, Router as WouterRouter } from "wouter";
+import Game from "@/Game";
+import { setWalletUser } from "@/lib/wallet";
 
-type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage" | "shop" | "settings";
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
 
-interface Toast {
-  kind: "success" | "error";
-  text: string;
+// Empty in development, auto-set in production. Do not gate on the environment.
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+// Signing in starts from the shop, so send players back there.
+const afterAuthUrl = `${basePath}/?screen=shop`;
+
+// Clerk passes full paths; wouter's setLocation adds the base itself.
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath) ? path.slice(basePath.length) || "/" : path;
 }
 
-export default function App() {
-  const [screen, setScreen] = useState<Screen>("menu");
-  const [selectedMap, setSelectedMap] = useState<MapConfig>(MAPS[0]);
-  const [championshipLevel, setChampionshipLevel] = useState<number | undefined>(undefined);
-  const [aiDifficulty, setAiDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("MEDIUM");
-  const [balance, setBalance] = useState(() => loadEconomy().balance);
-  const [toast, setToast] = useState<Toast | null>(null);
-  const multiplayer = useMultiplayer();
-  const { state: mpState } = multiplayer;
+if (!clerkPubKey) {
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
+}
 
-  // Apply persisted mute setting on app boot
-  useEffect(() => {
-    audioManager.setMuted(loadSettings().muted);
-  }, []);
+const clerkAppearance = {
+  theme: dark,
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: "#00e6ff",
+    colorPrimaryForeground: "#06070a",
+    colorForeground: "#e6ecf2",
+    colorMutedForeground: "#9aa3ad",
+    colorDanger: "#ff6a55",
+    colorBackground: "#101216",
+    colorInput: "#08090b",
+    colorInputForeground: "#e6ecf2",
+    colorNeutral: "#e6ecf2",
+    fontFamily: "'Rajdhani', 'Inter', sans-serif",
+    borderRadius: "4px",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox: "!bg-[#101216] border border-[#30353f] rounded-md w-[440px] max-w-full overflow-hidden",
+    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+  },
+};
 
-  // Start background music on first user interaction (browser autoplay policy
-  // requires a gesture). The masterGain mute path applies, so the SETTINGS
-  // mute toggle silences music too.
-  useEffect(() => {
-    let started = false;
-    const start = () => {
-      if (started) return;
-      started = true;
-      audioManager.unlock();
-      audioManager.startMusic();
-      window.removeEventListener("pointerdown", start, true);
-      window.removeEventListener("keydown", start, true);
-      window.removeEventListener("touchstart", start, true);
-    };
-    window.addEventListener("pointerdown", start, true);
-    window.addEventListener("keydown", start, true);
-    window.addEventListener("touchstart", start, true);
-    return () => {
-      window.removeEventListener("pointerdown", start, true);
-      window.removeEventListener("keydown", start, true);
-      window.removeEventListener("touchstart", start, true);
-    };
-  }, []);
-
-  // Pause background music while the in-race screen is up so it doesn't
-  // compete with the engine. Resume otherwise.
-  useEffect(() => {
-    if (screen === "game") {
-      audioManager.stopMusic();
-    } else {
-      // Only restart if user has already interacted (audioManager.startMusic
-      // is a no-op without an unlocked AudioContext).
-      audioManager.startMusic();
-    }
-  }, [screen]);
-
-  // Handle Stripe Checkout return URL params (?shop_status=success&session_id=... | ?shop_status=cancel)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const status = params.get("shop_status");
-    if (!status) return;
-
-    const cleanUrl = () => {
-      params.delete("shop_status");
-      params.delete("session_id");
-      const qs = params.toString();
-      const newUrl = window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash;
-      window.history.replaceState({}, "", newUrl);
-    };
-
-    if (status === "cancel") {
-      setToast({ kind: "error", text: "Purchase cancelled. No charge was made." });
-      cleanUrl();
-      return;
-    }
-
-    if (status === "success") {
-      const sessionId = params.get("session_id");
-      if (!sessionId) {
-        setToast({ kind: "error", text: "Missing session id. Contact support if charged." });
-        cleanUrl();
-        return;
-      }
-      if (isSessionFulfilled(sessionId)) {
-        cleanUrl();
-        return;
-      }
-      fetch(`/api/shop/verify-session?id=${encodeURIComponent(sessionId)}`)
-        .then((r) => r.json())
-        .then((data: { paid?: boolean; credits?: number; alreadyFulfilled?: boolean; error?: string }) => {
-          if (data.paid && data.credits && data.credits > 0) {
-            const next = addCredits(data.credits);
-            markSessionFulfilled(sessionId);
-            setBalance(next.balance);
-            setToast({ kind: "success", text: `+${data.credits.toLocaleString()} CR added to your balance!` });
-          } else if (data.paid && data.alreadyFulfilled) {
-            markSessionFulfilled(sessionId);
-            setToast({ kind: "success", text: "Payment already credited on another device." });
-          } else {
-            setToast({ kind: "error", text: data.error ?? "Payment not confirmed." });
-          }
-        })
-        .catch(() => setToast({ kind: "error", text: "Could not verify payment. Try refreshing." }))
-        .finally(cleanUrl);
-    }
-  }, []);
-
-  // Auto-dismiss toast
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  useEffect(() => {
-    if (mpState.raceStarted && screen === "multiplayer") {
-      const map = getMapById(mpState.mapId ?? selectedMap.id);
-      setSelectedMap(map);
-      setActiveMap(map);
-      setChampionshipLevel(undefined);
-      setScreen("game");
-    }
-  }, [mpState.raceStarted, screen, mpState.mapId, selectedMap.id]);
-
-  const handleSoloStart = (map: MapConfig, level?: number, difficulty?: "EASY" | "MEDIUM" | "HARD") => {
-    setSelectedMap(map);
-    setActiveMap(map);
-    setChampionshipLevel(level);
-    if (difficulty) setAiDifficulty(difficulty);
-    setScreen("game");
-  };
-
-  const handleMenuBack = () => {
-    multiplayer.disconnect();
-    multiplayer.resetRace();
-    setBalance(loadEconomy().balance);
-    setScreen("menu");
-  };
-
-  const handleGarageBack = () => {
-    setBalance(loadEconomy().balance);
-    setScreen("menu");
-  };
-
-  const handleShopBack = () => {
-    setBalance(loadEconomy().balance);
-    setScreen("menu");
-  };
-
-  const toastEl = toast ? <ToastBanner toast={toast} onClose={() => setToast(null)} /> : null;
-
-  if (screen === "game") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <GamePage
-          map={selectedMap}
-          onMenu={handleMenuBack}
-          multiplayer={mpState.roomCode ? multiplayer : undefined}
-          championshipLevel={championshipLevel}
-          aiDifficulty={aiDifficulty}
-        />
-      </div>
-    );
-  }
-
-  if (screen === "leaderboard") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <LeaderboardPage onBack={() => setScreen("menu")} />
-      </div>
-    );
-  }
-
-  if (screen === "multiplayer") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <MultiplayerLobbyPage
-          state={mpState}
-          selectedMapId={selectedMap.id}
-          onConnect={(name, action, mapId, code) => multiplayer.connect(name, action, mapId, code)}
-          onStartRace={multiplayer.startRace}
-          onBack={handleMenuBack}
-        />
-      </div>
-    );
-  }
-
-  if (screen === "garage") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <GaragePage onBack={handleGarageBack} />
-      </div>
-    );
-  }
-
-  if (screen === "shop") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <ShopPage onBack={handleShopBack} balance={balance} />
-      </div>
-    );
-  }
-
-  if (screen === "settings") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <SettingsPage onBack={() => setScreen("menu")} />
-      </div>
-    );
-  }
-
+function AuthScreen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-screen h-screen overflow-hidden">
-      {toastEl}
-      <MenuPage
-        selectedMapId={selectedMap.id}
-        onSelectMap={setSelectedMap}
-        onStart={handleSoloStart}
-        onLeaderboard={() => setScreen("leaderboard")}
-        onMultiplayer={() => setScreen("multiplayer")}
-        onGarage={() => setScreen("garage")}
-        onShop={() => setScreen("shop")}
-        onSettings={() => setScreen("settings")}
-        balance={balance}
-      />
+    <div className="h-[100dvh] w-screen overflow-y-auto bg-background">
+      <div className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-6">
+        {children}
+        <a href={afterAuthUrl} className="font-display text-xs tracking-widest text-[#9aa3ad]">
+          BACK TO SHOP
+        </a>
+      </div>
     </div>
   );
 }
 
-function ToastBanner({ toast, onClose }: { toast: Toast; onClose: () => void }) {
-  const isSuccess = toast.kind === "success";
+function SignInPage() {
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: "fixed",
-        top: 18,
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 10000,
-        padding: "12px 20px",
-        background: isSuccess
-          ? "linear-gradient(180deg, rgba(34,204,85,0.95), rgba(20,120,50,0.95))"
-          : "linear-gradient(180deg, rgba(212,34,20,0.95), rgba(120,20,12,0.95))",
-        color: "#fff",
-        fontFamily: "system-ui, sans-serif",
-        fontWeight: 700,
-        fontSize: 13,
-        letterSpacing: "0.06em",
-        border: `1px solid ${isSuccess ? "#3df76b" : "#ff6a55"}`,
-        boxShadow: `0 0 24px ${isSuccess ? "rgba(34,204,85,0.5)" : "rgba(212,34,20,0.5)"}, 0 6px 20px rgba(0,0,0,0.5)`,
-        cursor: "pointer",
-        clipPath: "polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)",
-        maxWidth: "92vw",
-        textAlign: "center",
+    <AuthScreen>
+      <SignIn
+        routing="path"
+        path={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up`}
+        fallbackRedirectUrl={afterAuthUrl}
+        signUpFallbackRedirectUrl={afterAuthUrl}
+      />
+    </AuthScreen>
+  );
+}
+
+function SignUpPage() {
+  return (
+    <AuthScreen>
+      <SignUp
+        routing="path"
+        path={`${basePath}/sign-up`}
+        signInUrl={`${basePath}/sign-in`}
+        fallbackRedirectUrl={afterAuthUrl}
+        signInFallbackRedirectUrl={afterAuthUrl}
+      />
+    </AuthScreen>
+  );
+}
+
+/** Keeps the purchased-credit wallet in step with who is signed in. */
+function WalletSync() {
+  const { isLoaded, userId } = useAuth();
+  useEffect(() => {
+    if (isLoaded) setWalletUser(userId ?? null);
+  }, [isLoaded, userId]);
+  return null;
+}
+
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
+
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      localization={{
+        signIn: { start: { title: "Welcome back", subtitle: "Sign in to your VOLTEX account" } },
+        signUp: {
+          start: { title: "Create your account", subtitle: "Keep your purchased credits safe" },
+        },
       }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
-      {isSuccess ? "✓ " : "✕ "}
-      {toast.text}
-    </div>
+      <WalletSync />
+      <Switch>
+        <Route path="/sign-in/*?" component={SignInPage} />
+        <Route path="/sign-up/*?" component={SignUpPage} />
+        <Route component={Game} />
+      </Switch>
+    </ClerkProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <WouterRouter base={basePath}>
+      <ClerkProviderWithRoutes />
+    </WouterRouter>
   );
 }

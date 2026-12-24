@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useClerk, useUser } from "@clerk/react";
+import { useLocation } from "wouter";
+import { refreshWallet, useWallet } from "@/lib/wallet";
 import { AnimatedNeonBackground } from "@/components/AnimatedNeonBackground";
 import { IconArrowLeft, IconShop } from "@/lib/icons";
 
@@ -40,6 +43,17 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
+  const [, setLocation] = useLocation();
+  const wallet = useWallet();
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+  // Pick up credits bought or spent on another device.
+  useEffect(() => {
+    void refreshWallet();
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     fetch("/api/shop/packages")
@@ -67,6 +81,10 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
   }, []);
 
   const handleBuy = async (pkg: ShopPackage) => {
+    if (!isSignedIn) {
+      setLocation("/sign-in");
+      return;
+    }
     setBusyId(pkg.id);
     setError(null);
     try {
@@ -171,6 +189,49 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
           Top up your CR balance to unlock new cars and upgrades. Secure checkout via Stripe — Visa,
           Mastercard, and major cards accepted.
         </p>
+
+        {isLoaded && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 10,
+              padding: "10px 14px",
+              border: `1px solid ${C.borderLit}`,
+              background: "rgba(0,0,0,0.4)",
+              color: C.textMid,
+              fontSize: 12,
+            }}
+          >
+            <span>
+              {!isSignedIn
+                ? "Sign in to buy credits, or to get back credits you already bought."
+                : wallet.status === "error"
+                  ? "Could not load your purchased credits. Reopen the shop to retry."
+                  : `Signed in as ${user.primaryEmailAddress?.emailAddress ?? user.fullName ?? "player"}. Purchased credits: ${wallet.status === "ready" ? wallet.balance.toLocaleString() : "…"} CR`}
+            </span>
+            <button
+              className="font-display"
+              onClick={() =>
+                isSignedIn ? void signOut({ redirectUrl: basePath || "/" }) : setLocation("/sign-in")
+              }
+              style={{
+                background: "none",
+                border: `1px solid ${C.cyan}`,
+                color: C.cyan,
+                padding: "6px 14px",
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: "0.2em",
+                cursor: "pointer",
+              }}
+            >
+              {isSignedIn ? "SIGN OUT" : "SIGN IN"}
+            </button>
+          </div>
+        )}
 
         {error && (
           <div
@@ -302,7 +363,7 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
                 </div>
 
                 <button
-                  disabled={isPlaceholder || isBusy || !!busyId}
+                  disabled={!isLoaded || isPlaceholder || isBusy || !!busyId}
                   onClick={() => !isPlaceholder && handleBuy(pkg)}
                   className="font-display"
                   style={{
@@ -323,7 +384,7 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
                     boxShadow: `0 0 14px ${accent.ring}`,
                   }}
                 >
-                  {isPlaceholder ? "—" : isBusy ? "REDIRECTING…" : "BUY NOW"}
+                  {isPlaceholder ? "—" : isBusy ? "REDIRECTING…" : isSignedIn ? "BUY NOW" : "SIGN IN TO BUY"}
                 </button>
               </div>
             );
@@ -339,7 +400,7 @@ export default function ShopPage({ onBack, balance }: ShopPageProps) {
             letterSpacing: "0.08em",
           }}
         >
-          Payments processed by Stripe. Credits are added to this device.
+          Payments processed by Stripe. Purchased credits are saved to your account.
         </p>
       </div>
     </div>
