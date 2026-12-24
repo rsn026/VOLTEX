@@ -15,7 +15,7 @@ Ports and base paths come from each `artifact.toml`; the database uses the built
 
 **Shop payments:** need the Replit Stripe connection (no API keys in code). Without it the game runs, but the Shop fails to load and the API logs "Stripe initialization failed". After connecting, create the products with `pnpm --filter @workspace/scripts exec tsx src/seed-shop-products.ts`, then restart the API server.
 
-**Accounts and credits:** sign-in uses Replit-managed Clerk (needed only to buy credits). Purchased credits live in the database (`lib/db/src/schema/shop.ts`); race winnings stay in `localStorage`. Item prices are duplicated in `artifacts/api-server/src/lib/shopItems.ts`, so change them together with `carDefs.ts` / `economy.ts`.
+**Accounts and credits:** sign-in uses Replit-managed Clerk (needed only to buy credits). Purchased credits live in the database (`lib/db/src/schema/shop.ts`); race winnings stay in `localStorage` and never reduce a server price (the server cannot verify them). Server tests: `pnpm --filter @workspace/api-server run test`. Item prices are duplicated in `artifacts/api-server/src/lib/shopItems.ts`, so change them together with `carDefs.ts` / `economy.ts`.
 
 **Blocked packages:** the Replit package firewall rejects some older releases. `pnpm-workspace.yaml` holds the version floors and overrides that avoid them.
 

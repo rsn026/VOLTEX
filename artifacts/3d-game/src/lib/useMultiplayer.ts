@@ -93,7 +93,9 @@ export function useMultiplayer(): UseMultiplayerReturn {
       const ws = new WebSocket(buildWsUrl());
       wsRef.current = ws;
 
+      // Events from a socket we have left must not touch the current room.
       ws.onopen = () => {
+        if (wsRef.current !== ws) return;
         updateState({ connected: true, error: null, playerName: name });
         if (action === "create") {
           ws.send(JSON.stringify({ type: "create_room", name, mapId }));
@@ -103,6 +105,7 @@ export function useMultiplayer(): UseMultiplayerReturn {
       };
 
       ws.onmessage = (evt) => {
+        if (wsRef.current !== ws) return;
         let msg: Record<string, unknown>;
         try {
           msg = JSON.parse(evt.data as string) as Record<string, unknown>;
@@ -193,10 +196,12 @@ export function useMultiplayer(): UseMultiplayerReturn {
       };
 
       ws.onerror = () => {
+        if (wsRef.current !== ws) return;
         updateState({ error: "Connection failed. Is the server running?", connected: false });
       };
 
       ws.onclose = () => {
+        if (wsRef.current !== ws) return;
         updateState({ connected: false });
       };
     },

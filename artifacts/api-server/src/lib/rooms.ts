@@ -78,7 +78,9 @@ export function joinRoom(code: string, ws: WebSocket, name: string): { room: Roo
   if (room.players.size >= PLAYER_COLORS.length) return null;
 
   const id = generateId();
-  const color = PLAYER_COLORS[room.players.size];
+  // A player may have left, so take the first colour nobody is using.
+  const used = new Set([...room.players.values()].map((p) => p.color));
+  const color = PLAYER_COLORS.find((c) => !used.has(c))!;
   const player: RoomPlayer = { id, name, color, ws, x: 0, y: 0, z: 0, rotY: 0, lap: 1, finished: false };
   room.players.set(id, player);
 

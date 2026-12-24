@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { SHOP_PACKAGES, SHOP_METADATA_TAG, type ShopPackageDef } from "../lib/shopPackages";
 import { fulfillPurchase, getWallet, spendCredits } from "../lib/shopFulfillment";
-import { getItemPrice } from "../lib/shopItems";
+import { parseSpendRequest } from "../lib/shopItems";
 import { requireAuth } from "../middlewares/requireAuth";
 
 /**
@@ -102,21 +102,12 @@ router.get("/shop/wallet", requireAuth, async (req, res) => {
 
 router.post("/shop/spend", requireAuth, async (req, res) => {
   try {
-    const { itemId, earnedUsed } = (req.body ?? {}) as { itemId?: unknown; earnedUsed?: unknown };
-    const price = typeof itemId === "string" ? getItemPrice(itemId) : null;
-    // `earnedUsed` is the part covered by race winnings held in the browser.
-    if (
-      typeof itemId !== "string" ||
-      price === null ||
-      typeof earnedUsed !== "number" ||
-      !Number.isInteger(earnedUsed) ||
-      earnedUsed < 0 ||
-      earnedUsed >= price
-    ) {
-      res.status(400).json({ error: "Invalid purchase" });
+    const request = parseSpendRequest(req.body);
+    if (!request) {
+      res.status(400).json({ error: "Invalid purchase. Reload the game and try again." });
       return;
     }
-    const result = await spendCredits(res.locals.userId, itemId, price - earnedUsed);
+    const result = await spendCredits(res.locals.userId, request.itemId, request.price);
     if (!result) {
       res.status(409).json({ error: "Not enough credits" });
       return;

@@ -27,10 +27,27 @@ function send(ws: WebSocket, msg: object): void {
   }
 }
 
-export function createWssServer(): WebSocketServer {
+export function createWssServer(heartbeatMs = 30_000): WebSocketServer {
   const wss = new WebSocketServer({ noServer: true });
 
+  // A dropped network never sends "close", which would leave a ghost racer.
+  const alive = new WeakSet<WebSocket>();
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.has(ws)) {
+        ws.terminate();
+        continue;
+      }
+      alive.delete(ws);
+      ws.ping();
+    }
+  }, heartbeatMs);
+  heartbeat.unref();
+  wss.on("close", () => clearInterval(heartbeat));
+
   wss.on("connection", (ws: WebSocket, _req: IncomingMessage) => {
+    alive.add(ws);
+    ws.on("pong", () => alive.add(ws));
     wsMeta.set(ws, { roomCode: null, playerId: null });
 
     ws.on("message", (raw) => {

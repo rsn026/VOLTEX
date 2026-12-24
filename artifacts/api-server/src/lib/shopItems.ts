@@ -30,3 +30,18 @@ export function getItemPrice(itemId: string): number | null {
   }
   return null;
 }
+
+/**
+ * Validate a spend request. The client only names the item: the price is decided
+ * here and is always charged in full to the server-side wallet. Race winnings
+ * live in the browser, cannot be verified, and so never reduce a price.
+ */
+export function parseSpendRequest(body: unknown): { itemId: string; price: number } | null {
+  if (typeof body !== "object" || body === null) return null;
+  const { itemId, earnedUsed } = body as { itemId?: unknown; earnedUsed?: unknown };
+  // A game tab from before this rule would also deduct winnings, so refuse it.
+  if (earnedUsed !== undefined && earnedUsed !== 0) return null;
+  if (typeof itemId !== "string") return null;
+  const price = getItemPrice(itemId);
+  return price === null ? null : { itemId, price };
+}

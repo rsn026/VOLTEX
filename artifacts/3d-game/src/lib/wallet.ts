@@ -57,15 +57,12 @@ export async function refreshWallet(): Promise<void> {
 }
 
 /** Spend purchased credits on an item. `charged` is false if already owned. */
-export async function spendPurchased(
-  itemId: string,
-  earnedUsed: number,
-): Promise<{ charged: boolean }> {
+export async function spendPurchased(itemId: string): Promise<{ charged: boolean }> {
   const user = currentUser;
   const res = await fetch("/api/shop/spend", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ itemId, earnedUsed }),
+    body: JSON.stringify({ itemId }),
   });
   const data = (await res.json()) as {
     balance: number;

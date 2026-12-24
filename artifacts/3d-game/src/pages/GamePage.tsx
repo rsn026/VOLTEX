@@ -308,6 +308,19 @@ export default function GamePage({ map, onMenu, multiplayer, championshipLevel, 
         </Button>
       )}
 
+      {isMultiplayer && status !== "finished" && (
+        <Button
+          size="sm"
+          onClick={onMenu}
+          className="race-pause !absolute z-[35] !min-h-10 !px-3.5"
+          aria-label="Leave race"
+          data-testid="button-leave-race"
+        >
+          <IconHome size={16} />
+          <span>Leave race</span>
+        </Button>
+      )}
+
       {status === "paused" && <PauseMenu onResume={togglePause} onRestart={handleRestart} onMenu={onMenu} />}
 
       {status === "countdown" && (

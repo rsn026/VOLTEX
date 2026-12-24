@@ -47,7 +47,7 @@ Race three rivals across four circuits, climb a 20-level championship, upgrade y
 **Modes**
 - **Championship:** 20 levels; finishing a race unlocks the next
 - **Free Race:** pick a track and Easy, Medium or Hard
-- **Multiplayer:** real-time races in rooms joined by code (up to 6 players)
+- **Multiplayer:** real-time races in rooms joined by code (up to 6 players), with a Leave race button
 - **Records:** best times saved in your browser
 
 **Garage and shop**
@@ -214,7 +214,7 @@ PORT=5173 BASE_PATH=/ pnpm --filter @workspace/3d-game run build
 pnpm --filter @workspace/api-server run build
 ```
 
-There is no automated test suite yet.
+`pnpm --filter @workspace/api-server run test` checks shop spending and multiplayer rooms. It writes temporary rows to `DATABASE_URL`, so use a development database. There are no automated gameplay or UI tests.
 
 ## Configuration
 
@@ -240,7 +240,7 @@ All routes are under `/api`.
 | GET | `/healthz` | No | Health check |
 | GET | `/shop/packages` | No | Credit packs on sale |
 | GET | `/shop/wallet` | Yes | Purchased credits and unlocks |
-| POST | `/shop/spend` | Yes | Buy a car or upgrade: `{ itemId, earnedUsed }` |
+| POST | `/shop/spend` | Yes | Buy a car or upgrade: `{ itemId }`, charged in full to purchased credits |
 | POST | `/shop/checkout` | Yes | Start Stripe Checkout: `{ packageId, returnUrl }` |
 | GET | `/shop/verify-session?id=` | No | Confirm a payment and credit the buyer once |
 | POST | `/stripe/webhook` | Stripe signature | Fulfil completed checkouts |
@@ -266,7 +266,8 @@ The repository is set up for Replit publishing: the web app is served as static 
 ## Known limitations
 
 - Cars do not collide with each other or with barriers, and there is no gearbox.
-- Race winnings, records, settings and championship progress are stored in the browser.
+- Race winnings, records, settings and championship progress are stored in the browser, so players can edit them.
+- An item is paid for with either race winnings or purchased credits, never a mix.
 - Multiplayer rooms are held in server memory, so they need a single server instance and reset on restart.
 - The post-race advertisement screen uses placeholders; no ad network is connected.
 

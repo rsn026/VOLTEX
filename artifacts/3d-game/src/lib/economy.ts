@@ -88,24 +88,29 @@ export interface PurchaseResult {
   error?: string;
 }
 
-/** Spend winnings first; only the shortfall comes out of purchased credits. */
+/**
+ * Pay from race winnings if they cover the price, otherwise from purchased
+ * credits. The two are never combined: the server cannot verify winnings.
+ */
 async function buy(
   itemId: string,
   price: number,
   onBought: (state: EconomyState) => void = () => {},
 ): Promise<PurchaseResult> {
-  const before = loadLocal();
   let spend = price;
-  if (before.balance < price) {
-    if (loadEconomy().balance < price) {
-      return { success: false, state: loadEconomy(), error: "Not enough credits!" };
+  if (loadLocal().balance < price) {
+    const fail = (error: string) => ({ success: false, state: loadEconomy(), error });
+    if (loadEconomy().balance < price) return fail("Not enough credits!");
+    if (getWallet().balance < price) {
+      return fail(
+        `Winnings and purchased credits can't be combined. One of them must cover ${price.toLocaleString()} CR.`,
+      );
     }
     try {
-      const { charged } = await spendPurchased(itemId, before.balance);
-      spend = charged ? before.balance : 0;
+      await spendPurchased(itemId);
+      spend = 0;
     } catch (err) {
-      const error = err instanceof Error ? err.message : "Could not complete purchase";
-      return { success: false, state: loadEconomy(), error };
+      return fail(err instanceof Error ? err.message : "Could not complete purchase");
     }
   }
   // Re-read: winnings may have changed while the server was responding.
