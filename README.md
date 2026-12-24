@@ -159,6 +159,7 @@ lib/
   api-client-react/ Generated API client
 scripts/            Stripe product seeding
 attached_assets/    Engine sound recording used by the game
+docs/screenshots/   Images shown in this README
 ```
 
 ## Getting started

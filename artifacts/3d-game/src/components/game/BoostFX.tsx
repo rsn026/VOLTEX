@@ -1,7 +1,6 @@
 import { useRef, useMemo, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { BOOST_ENERGY_MAX } from "@/lib/trackData";
 
 // Pre-allocated — no GC pressure
 const _dummy = new THREE.Object3D();

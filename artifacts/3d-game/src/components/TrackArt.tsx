@@ -107,7 +107,7 @@ function CityCircuitSVG() {
       ))}
 
       {/* ── STREET AMBIENCE — overhead lamp posts along track ── */}
-      {([[36,56,1],[128,28,1],[216,56,1],[128,68,0]] as number[][]).map(([x,y,dir],i)=>(
+      {([[36,56,1],[128,28,1],[216,56,1],[128,68,0]] as number[][]).map(([x,y],i)=>(
         <g key={i}>
           <circle cx={x} cy={y} r="4" fill="#00ffff" opacity="0.07" filter="url(#c1s)"/>
           <circle cx={x} cy={y} r="1.5" fill="#88eeff" opacity="0.5"/>

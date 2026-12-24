@@ -74,14 +74,6 @@ export function IconFlag({ size = 18, color = "currentColor", glow, strokeWidth 
   );
 }
 
-export function IconWrench({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
-  return (
-    <svg {...base(size, color, glow, strokeWidth, style, className)}>
-      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 2 2 6-6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z" />
-    </svg>
-  );
-}
-
 export function IconShop({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
   return (
     <svg {...base(size, color, glow, strokeWidth, style, className)}>
@@ -159,17 +151,6 @@ export function IconPause({ size = 18, color = "currentColor", glow, strokeWidth
 }
 
 /* Racing icons drawn for VOLTEX, on the same 24px grid and stroke as Lucide. */
-
-export function IconGarage({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
-  return (
-    <svg {...base(size, color, glow, strokeWidth, style, className)}>
-      <path d="M3 20V9.5L12 4l9 5.5V20" />
-      <path d="M7 20v-4.5l1.6-3.7h6.8l1.6 3.7V20" />
-      <path d="M7 15.5h10" />
-      <path d="M9.5 18h.01M14.5 18h.01" />
-    </svg>
-  );
-}
 
 export function IconPodium({ size = 18, color = "currentColor", glow, strokeWidth = 1.7, style, className }: IconProps) {
   return (

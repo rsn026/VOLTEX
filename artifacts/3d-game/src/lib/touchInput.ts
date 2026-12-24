@@ -19,11 +19,3 @@ export function resetTouchInput(): void {
   touchInput.right = false;
   touchInput.boost = false;
 }
-
-export function isTouchDevice(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    "ontouchstart" in window ||
-    (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0)
-  );
-}

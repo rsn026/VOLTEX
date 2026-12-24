@@ -7,7 +7,6 @@ export const TRACK_SEGMENTS = 600;
 
 export const BOOST_DURATION = 3.5;
 export const BOOST_COOLDOWN = 6;
-export const BOOST_PICKUP_RADIUS = 5;
 
 export const BOOST_ENERGY_MAX = 100;
 export const BOOST_RECHARGE_TIME = 10; // seconds to fully recharge from 0 (also the cooldown after use)

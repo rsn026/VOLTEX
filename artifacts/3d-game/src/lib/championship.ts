@@ -52,17 +52,6 @@ export function getChampionshipLevels(): ChampionshipLevel[] {
   return out;
 }
 
-export function getChampionshipLevel(level: number): ChampionshipLevel | undefined {
-  if (level < 1 || level > CHAMPIONSHIP_TOTAL) return undefined;
-  const map = mapForLevel(level);
-  return {
-    level,
-    mapId: map.id,
-    mapName: map.name,
-    difficulty: difficultyForLevel(level),
-  };
-}
-
 export function loadChampionship(): ChampionshipState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
