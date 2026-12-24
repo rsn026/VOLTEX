@@ -29,6 +29,13 @@ Race three rivals across four circuits, climb a 20-level championship, upgrade y
 - [Deployment](#deployment)
 - [Known limitations](#known-limitations)
 
+## Hackathon Experience & Achievements
+
+**Prompt and Play 2026 – Game Development Hackathon (ZINC x Replit) | May 2026**
+
+- Developed a game prototype (**VOLTEX**) using Replit and AI-assisted rapid prototyping tools.
+- Qualified as one of approximately **30 teams selected from more than 1,300 applicants**.
+
 ## Features
 
 **Racing**
