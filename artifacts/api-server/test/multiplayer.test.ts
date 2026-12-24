@@ -30,6 +30,7 @@ async function client(options: WebSocket.ClientOptions = {}) {
   return {
     ws,
     send: (msg: object) => ws.send(JSON.stringify(msg)),
+    sendRaw: (msg: string) => ws.send(msg),
     async next(type: string): Promise<any> {
       for (;;) {
         const i = inbox.findIndex((m) => m.type === type);
@@ -89,5 +90,85 @@ test("a racer whose connection silently dies is removed", { timeout: 10_000 }, a
   const joined = await dead.next("room_joined");
   assert.equal((await host.next("player_left")).playerId, joined.playerId);
   assert.equal(getRoom(room.code)?.players.size, 1);
+  host.ws.close();
+});
+
+test("malformed message types and missing fields are rejected without disconnecting", { timeout: 10_000 }, async () => {
+  const sender = await client();
+  sender.send({ type: "unknown_message" });
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.sendRaw("null");
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.send({ type: "join_room", name: "guest" });
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.send({ type: "create_room", name: 7 });
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.send({ type: "create_room", mapId: "unknown-map" });
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.send({ type: "create_room", name: "still connected" });
+  assert.ok((await sender.next("room_created")).code);
+  sender.ws.close();
+});
+
+test("all frontend track IDs are accepted for room creation", { timeout: 10_000 }, async () => {
+  for (const mapId of ["neon-oval", "desert-storm", "night-city", "glacier-run"]) {
+    const sender = await client();
+    sender.send({ type: "create_room", name: "track test", mapId });
+    const created = await sender.next("room_created");
+    assert.equal(created.mapId, mapId);
+    assert.equal(getRoom(created.code)?.mapId, mapId);
+    sender.ws.close();
+  }
+});
+
+test("invalid room codes are rejected without affecting other clients", { timeout: 10_000 }, async () => {
+  const host = await client();
+  host.send({ type: "create_room", name: "host" });
+  const room = await host.next("room_created");
+  const sender = await client();
+
+  sender.send({ type: "join_room", code: `${room.code.slice(0, 3)}!`, name: "guest" });
+  assert.equal((await sender.next("error")).message, "Invalid message");
+  assert.equal(getRoom(room.code)?.players.size, 1);
+
+  sender.send({ type: "join_room", code: room.code.toLowerCase(), name: "guest" });
+  assert.equal((await sender.next("room_joined")).code, room.code);
+  sender.ws.close();
+  host.ws.close();
+});
+
+test("invalid numeric state is rejected only for its sender", { timeout: 10_000 }, async () => {
+  const host = await client();
+  host.send({ type: "create_room", name: "host" });
+  const room = await host.next("room_created");
+  const sender = await client();
+  sender.send({ type: "join_room", code: room.code, name: "guest" });
+  await sender.next("room_joined");
+  await host.next("player_joined");
+
+  sender.sendRaw('{"type":"player_state","x":1e309,"y":0,"z":0,"rotY":0,"lap":1}');
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.send({ type: "player_state", x: 1, y: 0, z: 0, rotY: 0, lap: 1.5 });
+  assert.equal((await sender.next("error")).message, "Invalid message");
+
+  sender.send({ type: "player_state", x: 1, y: 0, z: 0, rotY: 0, lap: 1 });
+  assert.equal((await host.next("player_state")).x, 1);
+  sender.ws.close();
+  host.ws.close();
+});
+
+test("invalid finish times are rejected", { timeout: 10_000 }, async () => {
+  const host = await client();
+  host.send({ type: "create_room", name: "host" });
+  await host.next("room_created");
+
+  host.send({ type: "player_finished", time: -1 });
+  assert.equal((await host.next("error")).message, "Invalid message");
   host.ws.close();
 });
