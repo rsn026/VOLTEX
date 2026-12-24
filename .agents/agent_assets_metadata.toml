@@ -6,9 +6,11 @@ id = "V3BriCRfIeQATjCd2WZBm"
 uri = "file://GAME_DESCRIPTION.md"
 type = "text"
 title = "VOLTEX — Game Description"
+logical_id = "05a42032-1230-419f-9850-02766add89b2"
 
 [[outputs]]
 id = "Bo-2iKAuN447-Ch-nCUjB"
 uri = "file://screenshots/01-main-menu.jpg"
 type = "image"
 title = "VOLTEX — Main Menu"
+logical_id = "b3060f3f-910b-4dae-9d1a-38422bb7e24f"
