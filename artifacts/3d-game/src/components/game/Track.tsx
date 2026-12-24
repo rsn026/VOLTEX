@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import {
   createTrackGeometry,
@@ -72,6 +72,32 @@ export default function Track() {
   );
 }
 
+/** Identical boxes along the track, drawn in a single call. */
+function Repeated({ items, size, children }: {
+  items: { pos: [number, number, number]; rotY: number }[];
+  size: [number, number, number];
+  children: ReactNode;
+}) {
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    items.forEach((item, i) => {
+      dummy.position.set(...item.pos);
+      dummy.rotation.set(0, item.rotY, 0);
+      dummy.updateMatrix();
+      ref.current.setMatrixAt(i, dummy.matrix);
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, [items]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, items.length]}>
+      <boxGeometry args={size} />
+      {children}
+    </instancedMesh>
+  );
+}
+
 /* ─── Dashed white center line along the track ─────────────────────────── */
 function LaneMarkings() {
   const dashes = useMemo(() => {
@@ -90,18 +116,9 @@ function LaneMarkings() {
   }, []);
 
   return (
-    <>
-      {dashes.map((d, i) => (
-        <mesh key={i} position={d.pos} rotation={[0, d.rotY, 0]}>
-          <boxGeometry args={[0.32, 0.01, 1.4]} />
-          <meshStandardMaterial
-            color="#ffffff"
-            emissive="#ffffff"
-            emissiveIntensity={0.8}
-          />
-        </mesh>
-      ))}
-    </>
+    <Repeated items={dashes} size={[0.32, 0.01, 1.4]}>
+      <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.8} />
+    </Repeated>
   );
 }
 
@@ -117,14 +134,15 @@ function RumbleStrips() {
       side: number;
     }[] = [];
 
-    for (let i = 0; i < n; i++) {
+    // Every other sample keeps the mesh count close to what it was.
+    for (let i = 0; i < n; i += 2) {
       const point = pts[i];
       const nextPoint = pts[(i + 1) % n];
       const tangent = new THREE.Vector3().subVectors(nextPoint, point).normalize();
       const right = new THREE.Vector3(tangent.z, 0, -tangent.x);
       const rotY = Math.atan2(tangent.x, tangent.z);
       const offset = TRACK_WIDTH / 2 - 0.6; // just inside the neon edge
-      const color = i % 2 === 0 ? "#ff2030" : "#ffffff";
+      const color = i % 4 === 0 ? "#ff2030" : "#ffffff";
 
       result.push({
         pos: [point.x + right.x * offset, 0.04, point.z + right.z * offset],
@@ -144,16 +162,15 @@ function RumbleStrips() {
 
   return (
     <>
-      {stripPositions.map((s, i) => (
-        <mesh key={i} position={s.pos} rotation={[0, s.rotY, 0]}>
-          <boxGeometry args={[1.0, 0.05, 1.6]} />
+      {["#ff2030", "#ffffff"].map((color) => (
+        <Repeated key={color} items={stripPositions.filter((s) => s.color === color)} size={[1.0, 0.05, 3.2]}>
           <meshStandardMaterial
-            color={s.color}
-            emissive={s.color}
-            emissiveIntensity={s.color === "#ff2030" ? 0.6 : 0.4}
+            color={color}
+            emissive={color}
+            emissiveIntensity={color === "#ff2030" ? 0.6 : 0.4}
             roughness={0.4}
           />
-        </mesh>
+        </Repeated>
       ))}
     </>
   );
@@ -193,16 +210,15 @@ function Barriers() {
 
   return (
     <>
-      {barrierPositions.map((b, i) => (
-        <mesh key={i} position={b.pos} rotation={[0, b.rotY, 0]}>
-          <boxGeometry args={[0.6, 1.4, 2.5]} />
+      {[1, -1].map((side) => (
+        <Repeated key={side} items={barrierPositions.filter((b) => b.side === side)} size={[0.6, 1.4, 2.5]}>
           <meshStandardMaterial
-            color={b.side > 0 ? map.barrierBaseLeft : map.barrierBaseRight}
-            emissive={b.side > 0 ? map.barrierEmissiveLeft : map.barrierEmissiveRight}
+            color={side > 0 ? map.barrierBaseLeft : map.barrierBaseRight}
+            emissive={side > 0 ? map.barrierEmissiveLeft : map.barrierEmissiveRight}
             emissiveIntensity={1.2}
             roughness={0.4}
           />
-        </mesh>
+        </Repeated>
       ))}
     </>
   );

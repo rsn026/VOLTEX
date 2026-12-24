@@ -21,7 +21,13 @@ export interface MapConfig {
   gripMultiplier?: number;
 }
 
-export const MAPS: MapConfig[] = [
+/**
+ * Every layout is enlarged by this much on the ground plane. Track shapes and
+ * road width are unchanged; straights and corners are big enough for 400 km/h.
+ */
+export const TRACK_SCALE = 2.5;
+
+const LAYOUTS: MapConfig[] = [
   {
     id: "neon-oval",
     name: "NEON OVAL",
@@ -180,6 +186,14 @@ export const MAPS: MapConfig[] = [
     gripMultiplier: 0.7,
   },
 ];
+
+const scaled = (v: THREE.Vector3) => new THREE.Vector3(v.x * TRACK_SCALE, v.y, v.z * TRACK_SCALE);
+
+export const MAPS: MapConfig[] = LAYOUTS.map((m) => ({
+  ...m,
+  controlPoints: m.controlPoints.map(scaled),
+  startPosition: scaled(m.startPosition),
+}));
 
 export function getMapById(id: string): MapConfig {
   return MAPS.find((m) => m.id === id) ?? MAPS[0];

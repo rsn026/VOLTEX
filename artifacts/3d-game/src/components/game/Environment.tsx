@@ -1,8 +1,13 @@
+import { TRACK_SCALE } from "@/lib/maps";
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
 import { Stars, Sky } from "@react-three/drei";
 import { useFrame, RootState } from "@react-three/fiber";
 import { getActiveMap } from "@/lib/trackData";
+
+// Scenery spreads with the tracks on the ground plane; heights are unchanged.
+const SCENERY_SCALE: [number, number, number] = [TRACK_SCALE, 1, TRACK_SCALE];
+const ROUND: [number, number, number] = [1 / TRACK_SCALE, 1, 1 / TRACK_SCALE];
 
 export default function Environment() {
   const map = getActiveMap();
@@ -33,7 +38,7 @@ const NEON_BUILDINGS = [
 
 function NeonOvalEnvironment() {
   return (
-    <>
+    <group scale={SCENERY_SCALE}>
       {/* Sky dome — gradient navy to deep purple */}
       <mesh>
         <sphereGeometry args={[480, 24, 16]} />
@@ -50,7 +55,7 @@ function NeonOvalEnvironment() {
         <meshBasicMaterial color="#aa00ff" transparent opacity={0.16} side={THREE.BackSide} />
       </mesh>
 
-      <fog attach="fog" args={["#0a021c", 100, 380]} />
+      <fog attach="fog" args={["#0a021c", 200, 760]} />
 
       <ambientLight intensity={0.25} color="#3300aa" />
       <directionalLight position={[60, 80, 50]} intensity={0.8} color="#00ddff" />
@@ -79,7 +84,7 @@ function NeonOvalEnvironment() {
 
       <NeonBuildingsMesh />
       <AnimatedArches />
-    </>
+    </group>
   );
 }
 
@@ -224,7 +229,7 @@ const SAND_DUNES = [
 
 function DesertStormEnvironment() {
   return (
-    <>
+    <group scale={SCENERY_SCALE}>
       {/* Real sky with atmospheric scattering + sun */}
       <Sky
         distance={450000}
@@ -235,7 +240,7 @@ function DesertStormEnvironment() {
         mieDirectionalG={0.9}
       />
 
-      <fog attach="fog" args={["#e8a050", 130, 400]} />
+      <fog attach="fog" args={["#e8a050", 260, 800]} />
 
       {/* Hemisphere: warm orange sky light, sandy ground bounce */}
       <hemisphereLight args={["#ffaa55", "#8b5e1a", 0.65]} />
@@ -259,11 +264,11 @@ function DesertStormEnvironment() {
       </mesh>
 
       {/* Sun corona glow */}
-      <mesh position={SUN_POS}>
+      <mesh position={SUN_POS} scale={ROUND}>
         <sphereGeometry args={[7, 10, 10]} />
         <meshBasicMaterial color="#ffffcc" />
       </mesh>
-      <mesh position={SUN_POS}>
+      <mesh position={SUN_POS} scale={ROUND}>
         <sphereGeometry args={[16, 10, 10]} />
         <meshBasicMaterial color="#ffcc44" transparent opacity={0.18} />
       </mesh>
@@ -271,7 +276,7 @@ function DesertStormEnvironment() {
       <DesertRocks />
       <DesertDunes />
       <DesertDust />
-    </>
+    </group>
   );
 }
 
@@ -385,7 +390,7 @@ const BUSHES = [
 
 function NightCityEnvironment() {
   return (
-    <>
+    <group scale={SCENERY_SCALE}>
       {/* Real blue sky with sun */}
       <Sky
         distance={450000}
@@ -397,7 +402,7 @@ function NightCityEnvironment() {
       />
 
       {/* Soft atmospheric haze — very short so sky is visible */}
-      <fog attach="fog" args={["#c8e8c0", 160, 500]} />
+      <fog attach="fog" args={["#c8e8c0", 320, 1000]} />
 
       {/* Hemisphere: blue sky above, green bounce below */}
       <hemisphereLight args={["#87ceeb", "#4a8c2a", 0.7]} />
@@ -423,7 +428,7 @@ function NightCityEnvironment() {
       <NatureTrees />
       <NatureBushes />
       <NatureFlowers />
-    </>
+    </group>
   );
 }
 
@@ -518,7 +523,7 @@ const SNOW_BANKS = [
 
 function GlacierRunEnvironment() {
   return (
-    <>
+    <group scale={SCENERY_SCALE}>
       {/* Deep night sky */}
       <mesh>
         <sphereGeometry args={[480, 24, 16]} />
@@ -535,7 +540,7 @@ function GlacierRunEnvironment() {
         <meshBasicMaterial color="#aa44ff" transparent opacity={0.06} side={THREE.BackSide} />
       </mesh>
 
-      <fog attach="fog" args={["#0a1430", 140, 440]} />
+      <fog attach="fog" args={["#0a1430", 280, 880]} />
 
       {/* Cool moonlight + aurora bounce */}
       <ambientLight intensity={0.45} color="#88aaff" />
@@ -563,7 +568,7 @@ function GlacierRunEnvironment() {
       <IceCaveTunnel />
       <HazardBeacons />
       <SnowParticles />
-    </>
+    </group>
   );
 }
 

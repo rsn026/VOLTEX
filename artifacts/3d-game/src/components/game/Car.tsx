@@ -9,26 +9,26 @@ import {
   findNearestSegment,
   getDistanceFromTrackCenter,
   getActiveMap,
-  CAR_MAX_SPEED,
-  CAR_BRAKE,
-  CAR_FRICTION,
-  CAR_TURN_SPEED,
   TOTAL_LAPS,
   TRACK_SEGMENTS,
   TRACK_WIDTH,
   BOOST_ENERGY_MAX,
   BOOST_RECHARGE_TIME,
   BOOST_DURATION,
-  BOOST_SPEED_MULTIPLIER,
 } from "@/lib/trackData";
+import { BOOST_SPEED_MULTIPLIER, stepCar, type CarState } from "@/lib/carPhysics";
+import { wrapAngle } from "@/lib/aiDriver";
+import { getCarById } from "@/lib/carDefs";
+import { audioManager } from "@/lib/audioManager";
 
 const _yAxis = new THREE.Vector3(0, 1, 0);
-const _camOffset = new THREE.Vector3();
 const _camTargetPos = new THREE.Vector3();
 const _lookAt = new THREE.Vector3();
 
 const BASE_FOV = 65;
 const BOOST_FOV = 88;
+/** How much the view widens at top speed, to sell the pace. */
+const SPEED_FOV = 10;
 
 export enum Controls {
   forward = "forward",
@@ -94,8 +94,14 @@ export default function Car({
   const exhaustLightRef = useRef<THREE.PointLight>(null!);
 
   const position = useRef(getStartPosition());
-  const direction = useRef(getStartDirection());
-  const speed = useRef(0);
+  const physics = useRef<CarState | null>(null);
+  if (!physics.current) {
+    const start = getStartDirection();
+    physics.current = { x: position.current.x, z: position.current.z, heading: Math.atan2(start.x, start.z), speed: 0, steer: 0 };
+  }
+  const startHeading = useRef(physics.current.heading);
+  const camYaw = useRef(physics.current.heading);
+  const camOffset = useRef<THREE.Vector3 | null>(null);
   const boostTimer = useRef(0);
   const boostKeyWasDown = useRef(false);
   const raceTime = useRef(0);
@@ -105,7 +111,6 @@ export default function Car({
   const hasPassedMidpoint = useRef(false);
   const hudUpdateTimer = useRef(0);
   const tiltRef = useRef(0);
-  const engineVibration = useRef(0);
   const currentFov = useRef(BASE_FOV);
   const shakeX = useRef(0);
   const shakeZ = useRef(0);
@@ -114,10 +119,10 @@ export default function Car({
 
   const [, getState] = useKeyboardControls<Controls>();
 
-  const effectiveMaxSpeed = carStats?.maxSpeed ?? CAR_MAX_SPEED;
-  const effectiveAcceleration = carStats?.acceleration ?? 22;
-  const effectiveTurnSpeed = carStats?.turnSpeed ?? CAR_TURN_SPEED;
-  const effectiveBoostMaxSpeed = effectiveMaxSpeed * BOOST_SPEED_MULTIPLIER;
+  const starter = getCarById("phantom-x1");
+  const effectiveMaxSpeed = carStats?.maxSpeed ?? starter.baseMaxSpeed;
+  const effectiveAcceleration = carStats?.acceleration ?? starter.baseAcceleration;
+  const effectiveTurnSpeed = carStats?.turnSpeed ?? starter.baseTurnSpeed;
 
   useFrame((state, delta) => {
     if (!isRacing || finishedRef.current) {
@@ -134,7 +139,7 @@ export default function Car({
       right:   kb.right   || touchInput.right,
       boost:   kb.boost   || touchInput.boost,
     };
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.1);
 
     raceTime.current += dt * 1000;
 
@@ -164,69 +169,48 @@ export default function Car({
     }
 
     const isBoost = boostActiveRef.current;
-    const maxSpeed = isBoost ? effectiveBoostMaxSpeed : effectiveMaxSpeed;
+    const car = physics.current!;
 
-    const distFromCenter = getDistanceFromTrackCenter(position.current);
-    const isOffTrack = distFromCenter > TRACK_WIDTH / 2 + 2;
+    const isOffTrack = getDistanceFromTrackCenter(position.current) > TRACK_WIDTH / 2 + 2;
     isOffTrackRef.current = isOffTrack;
-    const offTrackMultiplier = isOffTrack ? 0.55 : 1;
 
-    if (controls.forward) {
-      speed.current = Math.min(
-        speed.current + effectiveAcceleration * dt * offTrackMultiplier,
-        maxSpeed * offTrackMultiplier
-      );
-    } else if (controls.back) {
-      speed.current = Math.max(speed.current - CAR_BRAKE * dt, -effectiveMaxSpeed * 0.4);
-    } else {
-      const surfaceGrip = getActiveMap().gripMultiplier ?? 1;
-      const baseFriction = CAR_FRICTION * surfaceGrip; // ice → less friction → coasts longer
-      const friction = isOffTrack ? baseFriction * 2 : baseFriction;
-      if (Math.abs(speed.current) < friction * dt) {
-        speed.current = 0;
-      } else {
-        speed.current -= Math.sign(speed.current) * friction * dt;
-      }
-    }
+    stepCar(car, controls, {
+      maxSpeed: effectiveMaxSpeed,
+      acceleration: effectiveAcceleration,
+      turnSpeed: effectiveTurnSpeed,
+      boost: isBoost,
+      offTrack: isOffTrack,
+      grip: getActiveMap().gripMultiplier ?? 1,
+    }, dt);
 
-    const isTurning = (controls.left || controls.right) && Math.abs(speed.current) > 5;
-    isTurningRef.current = isTurning;
+    audioManager.updateDriving({
+      speed: Math.abs(car.speed),
+      maxSpeed: effectiveMaxSpeed,
+      // Holding brake at a standstill drives the car backwards.
+      throttle: controls.forward ? car.speed >= 0 : controls.back && car.speed <= 0,
+      braking: (controls.back && car.speed > 0) || (controls.forward && car.speed < 0),
+      steer: car.steer,
+      offTrack: isOffTrack,
+      boost: isBoost,
+    });
 
-    if (Math.abs(speed.current) > 0.5) {
-      const turnFactor = Math.min(1, Math.abs(speed.current) / 10);
-      const surfaceGripTurn = getActiveMap().gripMultiplier ?? 1;
-      // Reduced grip → reduced steering authority (car wants to slide straight)
-      const turnGrip = 0.55 + 0.45 * surfaceGripTurn;
-      const actualTurnSpeed = effectiveTurnSpeed * turnFactor * turnGrip;
-      if (controls.left) direction.current.applyAxisAngle(_yAxis, actualTurnSpeed * dt * Math.sign(speed.current));
-      if (controls.right) direction.current.applyAxisAngle(_yAxis, -actualTurnSpeed * dt * Math.sign(speed.current));
-    }
-    direction.current.normalize();
-
-    position.current.x += direction.current.x * speed.current * dt;
-    position.current.z += direction.current.z * speed.current * dt;
-    position.current.y = 0.5;
-
+    position.current.set(car.x, 0.5, car.z);
     carPositionRef.current.copy(position.current);
+    isTurningRef.current = Math.abs(car.steer) > 0.5 && Math.abs(car.speed) > 5;
 
-    const tiltTarget = isTurning ? (controls.right ? -0.08 : 0.08) * Math.sign(speed.current) : 0;
-    tiltRef.current = THREE.MathUtils.lerp(tiltRef.current, tiltTarget, dt * 5);
-
-    engineVibration.current =
-      Math.abs(speed.current) > 2
-        ? Math.sin(Date.now() * 0.08) * 0.008 * (Math.abs(speed.current) / maxSpeed)
-        : 0;
+    const topSpeed = effectiveMaxSpeed * (isBoost ? BOOST_SPEED_MULTIPLIER : 1);
+    const speedRatio = Math.min(1, Math.abs(car.speed) / topSpeed);
+    const tiltTarget = 0.08 * car.steer * speedRatio;
+    tiltRef.current = THREE.MathUtils.damp(tiltRef.current, tiltTarget, 8, dt);
 
     if (carRef.current) {
       carRef.current.position.copy(position.current);
-      const rotY = Math.atan2(direction.current.x, direction.current.z);
-      carRef.current.rotation.y = rotY;
+      carRef.current.rotation.y = car.heading;
       carRef.current.rotation.z = tiltRef.current;
-      carRef.current.position.y = 0.5 + engineVibration.current;
-      carRotationYRef.current = rotY;
+      carRotationYRef.current = car.heading;
     }
 
-    const wheelRotDelta = (speed.current / 2) * dt * 10;
+    const wheelRotDelta = (car.speed / 2) * dt * 10;
     if (leftWheelFR.current) leftWheelFR.current.rotation.x += wheelRotDelta;
     if (leftWheelBR.current) leftWheelBR.current.rotation.x += wheelRotDelta;
 
@@ -238,7 +222,7 @@ export default function Car({
 
     const exhaustIntensity = isBoost
       ? 3 + Math.sin(Date.now() * 0.02) * 1.5
-      : Math.abs(speed.current) > 2 ? 1 + Math.sin(Date.now() * 0.01) * 0.5 : 0.3;
+      : Math.abs(car.speed) > 2 ? 1 + Math.sin(Date.now() * 0.01) * 0.5 : 0.3;
     const exhaustColor = isBoost ? "#ff6600" : "#ff4400";
 
     if (exhaustLeftRef.current) {
@@ -257,13 +241,13 @@ export default function Car({
     }
 
     checkLap();
-    updateCamera(state, delta, isBoost);
+    updateCamera(state, dt, isBoost, speedRatio);
 
     hudUpdateTimer.current += dt;
     if (hudUpdateTimer.current > 0.05) {
       hudUpdateTimer.current = 0;
       onHudUpdate({
-        speed: Math.abs(speed.current) * 3.6,
+        speed: Math.abs(car.speed) * 3.6,
         lap: lapRef.current,
         time: raceTime.current,
         boostActive: boostActiveRef.current,
@@ -288,7 +272,7 @@ export default function Car({
     const seg = findNearestSegment(position.current);
     const prevSeg = prevSegment.current;
     const midpoint = Math.floor(TRACK_SEGMENTS / 2);
-    if (seg > midpoint - 10 && seg < midpoint + 10) hasPassedMidpoint.current = true;
+    if (seg > midpoint - 25 && seg < midpoint + 25) hasPassedMidpoint.current = true;
     if (hasPassedMidpoint.current && prevSeg > TRACK_SEGMENTS * 0.9 && seg < TRACK_SEGMENTS * 0.1) {
       hasPassedMidpoint.current = false;
       lapRef.current += 1;
@@ -296,15 +280,17 @@ export default function Car({
         lapRef.current = TOTAL_LAPS;
         finishedRef.current = true;
         onFinish(raceTime.current);
+      } else {
+        audioManager.playLap(lapRef.current === TOTAL_LAPS);
       }
     }
     prevSegment.current = seg;
   }
 
-  function updateCamera(state: any, delta: number, isBoost: boolean) {
+  function updateCamera(state: any, dt: number, isBoost: boolean, speedRatio: number) {
     if (!carRef.current) return;
-    const targetFov = isBoost ? BOOST_FOV : BASE_FOV;
-    currentFov.current = THREE.MathUtils.lerp(currentFov.current, targetFov, delta * 4);
+    const targetFov = isBoost ? BOOST_FOV : BASE_FOV + SPEED_FOV * speedRatio;
+    currentFov.current = THREE.MathUtils.damp(currentFov.current, targetFov, 4, dt);
     state.camera.fov = currentFov.current;
     state.camera.updateProjectionMatrix();
 
@@ -313,23 +299,27 @@ export default function Car({
       shakeX.current = (Math.random() - 0.5) * shakeAmt;
       shakeZ.current = (Math.random() - 0.5) * shakeAmt;
     } else {
-      shakeX.current = THREE.MathUtils.lerp(shakeX.current, 0, delta * 12);
-      shakeZ.current = THREE.MathUtils.lerp(shakeZ.current, 0, delta * 12);
+      shakeX.current = THREE.MathUtils.damp(shakeX.current, 0, 12, dt);
+      shakeZ.current = THREE.MathUtils.damp(shakeZ.current, 0, 12, dt);
     }
 
-    // Low + close behind car (real racing-game feel)
-    _camOffset.set(shakeX.current, 3.2, -8.5);
-    _camOffset.applyAxisAngle(_yAxis, carRef.current.rotation.y);
-    _camTargetPos.copy(carRef.current.position).add(_camOffset);
+    // Smooth the camera relative to the car. Smoothing its world position would
+    // leave it further behind the faster the car goes.
+    camYaw.current += wrapAngle(carRef.current.rotation.y - camYaw.current) * (1 - Math.exp(-9 * dt));
+    _camTargetPos.set(0, 3.2, -8.5).applyAxisAngle(_yAxis, camYaw.current);
+    camOffset.current ??= state.camera.position.clone().sub(carRef.current.position) as THREE.Vector3;
+    camOffset.current.lerp(_camTargetPos, 1 - Math.exp(-6 * dt));
 
-    state.camera.position.lerp(_camTargetPos, delta * 9);
+    state.camera.position.copy(carRef.current.position).add(camOffset.current);
+    state.camera.position.x += shakeX.current;
+    state.camera.position.z += shakeZ.current;
     _lookAt.copy(carRef.current.position);
     _lookAt.y += 1.4;
     state.camera.lookAt(_lookAt);
   }
 
   return (
-    <group ref={carRef} position={[position.current.x, 0.5, position.current.z]}>
+    <group ref={carRef} position={[position.current.x, 0.5, position.current.z]} rotation-y={startHeading.current}>
       {/* ── Main body — chassis ── */}
       <mesh ref={bodyRef} position={[0, 0.15, 0]}>
         <boxGeometry args={[1.8, 0.5, 3.4]} />

@@ -8,16 +8,6 @@ export function AnimatedNeonBackground() {
         .menu-lane{animation:menuLanePulse 1.1s linear infinite}
         @keyframes menuWinFlicker{0%,100%{opacity:.55}38%{opacity:.06}55%{opacity:.92}78%{opacity:.18}}
         .menu-win{animation:menuWinFlicker 3.6s ease-in-out infinite}
-        @keyframes menuDriveGlow{
-          0%,100%{text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 18px rgba(212,34,20,.45)}
-          50%   {text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 44px rgba(255,80,40,.95), 0 0 80px rgba(212,34,20,.55)}
-        }
-        .menu-drive{animation:menuDriveGlow 2.6s ease-in-out infinite}
-        @keyframes menuHyperShimmer{
-          0%,100%{filter:brightness(1) drop-shadow(0 0 6px rgba(255,255,255,.25))}
-          50%   {filter:brightness(1.18) drop-shadow(0 0 16px rgba(255,255,255,.55))}
-        }
-        .menu-hyper{animation:menuHyperShimmer 3.4s ease-in-out infinite}
 
         .menu-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
         .menu-particles span{position:absolute;display:block;height:2px;border-radius:2px;
@@ -33,7 +23,7 @@ export function AnimatedNeonBackground() {
           100%{transform:translate3d(-120vw,0,0);opacity:0}
         }
         @media (prefers-reduced-motion: reduce){
-          .menu-hl,.menu-lane,.menu-win,.menu-drive,.menu-hyper,.menu-particles span{animation:none !important}
+          .menu-hl,.menu-lane,.menu-win,.menu-particles span{animation:none !important}
           .menu-particles{display:none}
         }
       `}</style>
@@ -279,7 +269,7 @@ export function AnimatedNeonBackground() {
         ))}
 
         {/* ════ CAR 3 — YELLOW — DISTANT (far right) ════ */}
-        <g>
+        <g className="an-car">
           <animateTransform attributeName="transform" attributeType="XML" type="translate"
             values="900,0; -1100,0" dur="22s" begin="-3s" repeatCount="indefinite"/>
         <ellipse cx="910" cy="514" rx="90" ry="12" fill="#ffcc00" opacity="0.10" filter="url(#anGlowMid)"/>
@@ -313,7 +303,7 @@ export function AnimatedNeonBackground() {
         </g>
 
         {/* ════ CAR 2 — CYAN — MID DISTANCE (center-right) ════ */}
-        <g>
+        <g className="an-car">
           <animateTransform attributeName="transform" attributeType="XML" type="translate"
             values="1000,0; -1300,0" dur="15s" begin="-9s" repeatCount="indefinite"/>
         <ellipse cx="695" cy="596" rx="128" ry="16" fill="url(#anCar2Glow)" filter="url(#anGlowMid)"/>
@@ -356,7 +346,7 @@ export function AnimatedNeonBackground() {
         </g>
 
         {/* ════ CAR 1 — HOT PINK — FOREGROUND (hero car, largest) ════ */}
-        <g>
+        <g className="an-car">
           <animateTransform attributeName="transform" attributeType="XML" type="translate"
             values="1500,0; -1600,0" dur="11s" begin="-2s" repeatCount="indefinite"/>
         {/* Ground glow */}

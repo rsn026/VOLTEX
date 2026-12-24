@@ -79,6 +79,7 @@ export default function BoostFX({ carPositionRef, carRotationYRef, boostActiveRe
   );
   const trailPositions = useRef<THREE.Vector3[]>([]);
   const spawnTimer = useRef(0);
+  const lastCarPos = useRef<THREE.Vector3 | null>(null);
   const trailTimer = useRef(0);
 
   useFrame((_, delta) => {
@@ -88,6 +89,12 @@ export default function BoostFX({ carPositionRef, carRotationYRef, boostActiveRe
     const rotY = carRotationYRef.current;
     const cosR = Math.cos(rotY);
     const sinR = Math.sin(rotY);
+
+    // Particles inherit the car's velocity so the flame stays on the exhaust at any speed.
+    lastCarPos.current ??= carPos.clone();
+    const carVx = dt > 0 ? (carPos.x - lastCarPos.current.x) / Math.max(delta, 0.001) : 0;
+    const carVz = dt > 0 ? (carPos.z - lastCarPos.current.z) / Math.max(delta, 0.001) : 0;
+    lastCarPos.current.copy(carPos);
 
     // ── Flame particles ──────────────────────────────────────
     spawnTimer.current += dt;
@@ -113,9 +120,9 @@ export default function BoostFX({ carPositionRef, carRotationYRef, boostActiveRe
         p.pz = carPos.z + wz + (Math.random() - 0.5) * 0.3;
 
         const speed = 20 + Math.random() * 14;
-        p.vx = -sinR * speed + (Math.random() - 0.5) * 6;
+        p.vx = carVx * 0.85 - sinR * speed + (Math.random() - 0.5) * 6;
         p.vy = Math.random() * 5 + 0.5;
-        p.vz = -cosR * speed + (Math.random() - 0.5) * 6;
+        p.vz = carVz * 0.85 - cosR * speed + (Math.random() - 0.5) * 6;
 
         spawned++;
       }

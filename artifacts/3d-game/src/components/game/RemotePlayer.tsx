@@ -2,6 +2,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { wrapAngle } from "@/lib/aiDriver";
 
 interface RemotePlayerProps {
   id: string;
@@ -32,7 +33,8 @@ export default function RemotePlayer({ name, color, x, y, z, rotY }: RemotePlaye
     _lerpPos.copy(groupRef.current.position);
     _lerpPos.lerp(_target, Math.min(1, dt * 15));
     groupRef.current.position.copy(_lerpPos);
-    groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotY.current, Math.min(1, dt * 15));
+    // Turn the short way round, so a heading crossing ±180° does not spin the car.
+    groupRef.current.rotation.y += wrapAngle(targetRotY.current - groupRef.current.rotation.y) * Math.min(1, dt * 15);
   });
 
   const emissive = color;

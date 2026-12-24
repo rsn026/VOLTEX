@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { MultiplayerState } from "@/lib/useMultiplayer";
 import { MAPS } from "@/lib/maps";
 import { formatTime } from "@/lib/trackData";
-import AnimeBackground from "@/components/AnimeBackground";
 import { audioManager } from "@/lib/audioManager";
-import { IconArrowLeft, IconNetwork, IconPlay, IconMedal } from "@/lib/icons";
+import { rankColor } from "@/lib/theme";
+import { TRACK_SVGS } from "@/components/TrackArt";
+import { Button, Dot, Panel, SectionHead, Tag } from "@/components/vx/ui";
+import { IconArrowLeft, IconMedal, IconNetwork, IconPlay, IconUsers } from "@/lib/icons";
 
 interface MultiplayerLobbyPageProps {
   state: MultiplayerState;
@@ -14,288 +16,224 @@ interface MultiplayerLobbyPageProps {
   onBack: () => void;
 }
 
-const RED   = "#ef5350";
-const CYAN  = "#00e5ff";
-const NAVY  = "#0d0d1a";
-const PANEL = "rgba(13,13,26,0.88)";
-const BORDER_DIM = "rgba(239,83,80,0.22)";
-const BORDER_CYN = "rgba(0,229,255,0.35)";
+function TrackCard({ mapId }: { mapId: string }) {
+  const index = Math.max(0, MAPS.findIndex((m) => m.id === mapId));
+  const map = MAPS[index];
+  const Svg = TRACK_SVGS[index] ?? TRACK_SVGS[0];
+  return (
+    <div className="flex items-center gap-4">
+      <span className="block aspect-[220/100] w-36 shrink-0 overflow-hidden rounded-sm border border-line bg-void">
+        <Svg />
+      </span>
+      <span className="min-w-0">
+        <span className="vx-heading block text-[15px]">{map.name}</span>
+        <span className="block text-ink-2">{map.difficulty}</span>
+      </span>
+    </div>
+  );
+}
 
-const btnRed: React.CSSProperties = {
-  background: `linear-gradient(135deg,${RED},#b71c1c)`,
-  color: "#fff",
-  border: "none",
-  fontFamily: "var(--app-font-display)",
-  fontWeight: 800,
-  fontSize: 13,
-  letterSpacing: "0.20em",
-  textTransform: "uppercase",
-  padding: "14px 0",
-  cursor: "pointer",
-  clipPath: "polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)",
-  boxShadow: `0 0 22px ${RED}55`,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 10,
-};
-
-const btnCyan: React.CSSProperties = {
-  background: "transparent",
-  color: CYAN,
-  border: `1px solid ${BORDER_CYN}`,
-  fontFamily: "var(--app-font-display)",
-  fontWeight: 800,
-  fontSize: 13,
-  letterSpacing: "0.20em",
-  textTransform: "uppercase",
-  padding: "14px 0",
-  cursor: "pointer",
-  clipPath: "polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 10,
-};
-
-const inputStyle: React.CSSProperties = {
-  background: "rgba(13,13,36,0.90)",
-  border: `1px solid ${BORDER_CYN}`,
-  color: "#e0e8ff",
-  fontFamily: "var(--app-font-mono)",
-  fontSize: 14,
-  letterSpacing: "0.08em",
-  padding: "12px 14px",
-  outline: "none",
-  width: "100%",
-  boxSizing: "border-box",
-};
-
-export default function MultiplayerLobbyPage({
-  state,
-  selectedMapId,
-  onConnect,
-  onStartRace,
-  onBack,
-}: MultiplayerLobbyPageProps) {
+export default function MultiplayerLobbyPage({ state, selectedMapId, onConnect, onStartRace, onBack }: MultiplayerLobbyPageProps) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [view, setView] = useState<"choose" | "create" | "join">("choose");
 
-  const map = MAPS.find((m) => m.id === selectedMapId) ?? MAPS[0];
+  // Esc on the form steps back to Create / Join, like the form's own Back button.
+  const onForm = view !== "choose" && !state.roomCode;
+  useEffect(() => {
+    if (!onForm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.target instanceof HTMLInputElement || document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setView("choose");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onForm]);
 
-  const handleCreate = () => { if (!name.trim()) return; audioManager.unlock(); onConnect(name.trim(), "create", selectedMapId); };
-  const handleJoin   = () => { if (!name.trim() || code.length < 4) return; audioManager.unlock(); onConnect(name.trim(), "join", selectedMapId, code); };
+  const canSubmit = !!name.trim() && (view === "create" || code.length === 4);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    audioManager.unlock();
+    if (view === "create") onConnect(name.trim(), "create", selectedMapId);
+    else onConnect(name.trim(), "join", selectedMapId, code);
+  };
+
+  if (state.roomCode) {
+    return (
+      <>
+        <Lobby state={state} selectedMapId={selectedMapId} onStartRace={onStartRace} onBack={onBack} />
+        {state.finishResults.length > 0 && <Results state={state} onBack={onBack} />}
+      </>
+    );
+  }
+
+  if (view === "choose") {
+    return (
+      <div className="vx-page mx-auto flex max-w-[860px] flex-col justify-center gap-5">
+        <div className="grid gap-4 sm:grid-cols-[1.25fr_1fr]">
+          <button type="button" className="vx-panel flex min-h-[220px] flex-col p-6" data-selected onClick={() => setView("create")} data-testid="button-create-room">
+            <IconNetwork size={38} color="var(--vx-cyan)" strokeWidth={1.5} />
+            <span className="vx-heading mt-auto pt-6 text-xl">Create room</span>
+            <span className="mt-1.5 text-[17px] text-ink-2">Host a race and get a code to share with friends.</span>
+          </button>
+          <button type="button" className="vx-panel flex min-h-[220px] flex-col p-6" onClick={() => setView("join")} data-testid="button-join-room">
+            <IconUsers size={38} color="var(--vx-ink-2)" strokeWidth={1.5} />
+            <span className="vx-heading mt-auto pt-6 text-xl">Join room</span>
+            <span className="mt-1.5 text-[17px] text-ink-2">Enter a friend's 4-character code.</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden"
-      style={{ background: NAVY, fontFamily: "var(--app-font-sans)" }}>
+    <div className="vx-page mx-auto flex max-w-[500px] flex-col justify-center">
+      <Panel>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-6">
+          <h2 className="vx-heading text-xl">{view === "create" ? "Create room" : "Join room"}</h2>
 
-      {/* Anime background */}
-      <AnimeBackground/>
+          <label className="flex flex-col gap-1.5">
+            <span className="vx-label">Your name</span>
+            <input
+              type="text"
+              className="vx-input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter your name"
+              maxLength={20}
+              autoFocus
+              data-testid="input-name"
+            />
+          </label>
 
-      {/* Content panel */}
-      <div className="relative z-10 flex flex-col items-center gap-5 w-full max-w-md px-6">
+          {view === "join" && (
+            <label className="flex flex-col gap-1.5">
+              <span className="vx-label">Room code</span>
+              <input
+                type="text"
+                className="vx-input !font-mono !text-[28px] text-center uppercase !text-cy"
+                style={{ letterSpacing: "0.4em", textIndent: "0.4em" }}
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 4))}
+                placeholder="XXXX"
+                maxLength={4}
+                autoComplete="off"
+                data-testid="input-room-code"
+              />
+            </label>
+          )}
 
-        {/* Header */}
-        <div className="flex flex-col items-center gap-1">
-          <span style={{ color: "#666", fontSize: 9, letterSpacing: "0.45em" }}>FUTURISTIC RACING CHAMPIONSHIP</span>
-          <h1 className="font-display" style={{ color: RED, fontSize: 30, fontWeight: 900, letterSpacing: "0.18em", textShadow: `0 0 18px ${RED}88`, margin: 0, display: "inline-flex", alignItems: "center", gap: 12 }}>
-            <IconNetwork size={26} color={RED} glow={RED} />
-            MULTIPLAYER
-          </h1>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2 }}>
-            <div style={{ height: 1, width: 50, background: `linear-gradient(90deg,transparent,${BORDER_DIM})` }}/>
-            <div style={{ width: 6, height: 6, transform: "rotate(45deg)", background: RED, opacity: 0.7 }}/>
-            <div style={{ height: 1, width: 50, background: `linear-gradient(90deg,${BORDER_DIM},transparent)` }}/>
-          </div>
-        </div>
-
-        {/* Error */}
-        {state.error && (
-          <div style={{ background: "rgba(80,0,0,0.7)", border: `1px solid ${RED}55`, color: "#ff8a80",
-            padding: "10px 16px", fontSize: 12, letterSpacing: "0.08em", width: "100%", textAlign: "center" }}>
-            {state.error}
-          </div>
-        )}
-
-        {/* ── IN LOBBY (after connecting) ── */}
-        {state.roomCode ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, width: "100%" }}>
-
-            {/* Room code box */}
-            <div style={{ background: PANEL, border: `1px solid ${BORDER_DIM}`, width: "100%", padding: "18px 0", textAlign: "center" }}>
-              <div style={{ color: "#666", fontSize: 9, letterSpacing: "0.38em", marginBottom: 8 }}>ROOM CODE — SHARE WITH FRIENDS</div>
-              <div style={{ color: CYAN, fontSize: 48, fontWeight: 900, letterSpacing: "0.35em", textShadow: `0 0 18px ${CYAN}88` }}>
-                {state.roomCode}
-              </div>
-              <div style={{ color: "#555", fontSize: 10, letterSpacing: "0.18em", marginTop: 6 }}>
-                MAP: {map.name.toUpperCase()} · {map.difficulty.toUpperCase()}
-              </div>
+          {view === "create" && (
+            <div className="flex flex-col gap-2">
+              <span className="vx-label">Track, as chosen in Free race</span>
+              <TrackCard mapId={selectedMapId} />
             </div>
+          )}
 
-            {/* Players */}
-            <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
-              <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.35em" }}>PLAYERS ({state.players.length})</span>
-              {state.players.map((player) => (
-                <div key={player.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
-                  background: PANEL, border: `1px solid ${player.color}33` }}>
-                  <div style={{ width: 10, height: 10, borderRadius: "50%", background: player.color, boxShadow: `0 0 8px ${player.color}` }}/>
-                  <span style={{ flex: 1, color: "#c8d4e8", fontSize: 13, letterSpacing: "0.08em" }}>{player.name}</span>
-                  {player.id === state.playerId && (
-                    <span style={{ color: CYAN, fontSize: 9, letterSpacing: "0.22em" }}>YOU</span>
-                  )}
-                  {player.id !== state.playerId && !state.isHost && state.players[0]?.id === player.id && (
-                    <span style={{ color: RED, fontSize: 9, letterSpacing: "0.22em" }}>HOST</span>
-                  )}
-                  {state.isHost && player.id !== state.playerId && (
-                    <span style={{ color: "#555", fontSize: 9, letterSpacing: "0.22em" }}>GUEST</span>
-                  )}
-                  {state.isHost && player.id === state.playerId && (
-                    <span style={{ color: RED, fontSize: 9, letterSpacing: "0.22em" }}>HOST</span>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Start or waiting */}
-            {state.isHost ? (
-              <button onClick={() => { audioManager.unlock(); onStartRace(); }} disabled={state.players.length < 1}
-                style={{ ...btnRed, width: "100%", opacity: state.players.length < 1 ? 0.4 : 1 }}
-                className="btn-glow">
-                <IconPlay size={14} color="#fff" glow="#ffd2d2" className="icon-shine" />
-                START RACE
-              </button>
-            ) : (
-              <div style={{ background: PANEL, border: `1px solid ${BORDER_DIM}`, width: "100%",
-                padding: "14px", textAlign: "center", color: "#555", fontSize: 11, letterSpacing: "0.22em" }}>
-                WAITING FOR HOST TO START...
-              </div>
-            )}
-
-            <button onClick={onBack} style={{ background: "none", border: "none", color: "#888",
-              fontFamily: "var(--app-font-display)", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer",
-              display: "inline-flex", alignItems: "center", gap: 8 }}
-              className="hover:text-white transition-colors">
-              <IconArrowLeft size={12} color="#888" />
-              LEAVE ROOM
-            </button>
+          <div className="flex gap-3 pt-1">
+            <Button variant="ghost" onClick={() => setView("choose")} data-testid="button-form-back">
+              <IconArrowLeft size={16} />
+              Back
+            </Button>
+            <Button type="submit" variant="primary" className="flex-1" disabled={!canSubmit} data-testid="button-submit-room">
+              {view === "create" ? "Create room" : "Join room"}
+            </Button>
           </div>
+        </form>
+      </Panel>
+    </div>
+  );
+}
 
-        ) : view === "choose" ? (
-          /* ── CHOOSE VIEW ── */
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
-            <button onClick={() => setView("create")} style={{ ...btnRed, width: "100%" }}
-              className="btn-glow">
-              <IconNetwork size={16} color="#fff" glow="#ffd2d2" className="icon-shine" />
-              CREATE ROOM
-            </button>
-            <button onClick={() => setView("join")} style={{ ...btnCyan, width: "100%" }}
-              className="btn-glow">
-              <IconNetwork size={16} color={CYAN} glow={CYAN} className="icon-shine" />
-              JOIN ROOM
-            </button>
-            <button onClick={onBack} style={{ background: "none", border: "none", color: "#888",
-              fontFamily: "var(--app-font-display)", fontSize: 11, letterSpacing: "0.18em", cursor: "pointer",
-              textTransform: "uppercase", marginTop: 4, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
-              className="hover:text-white transition-colors">
-              <IconArrowLeft size={12} color="#888" />
-              BACK TO MENU
-            </button>
-          </div>
-
-        ) : (
-          /* ── CREATE / JOIN FORM ── */
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%",
-            background: PANEL, border: `1px solid ${BORDER_DIM}`, padding: "20px 18px" }}>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ color: "#666", fontSize: 9, letterSpacing: "0.35em" }}>YOUR NAME</label>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your name" maxLength={20} style={inputStyle} autoFocus/>
-            </div>
-
-            {view === "join" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label style={{ color: "#666", fontSize: 9, letterSpacing: "0.35em" }}>ROOM CODE</label>
-                <input type="text" value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 4))}
-                  onKeyDown={(e) => e.key === "Enter" && handleJoin()}
-                  placeholder="XXXX" maxLength={4}
-                  style={{ ...inputStyle, fontSize: 24, textAlign: "center", letterSpacing: "0.5em", color: CYAN }}/>
-              </div>
-            )}
-
-            {view === "create" && (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px",
-                background: "rgba(0,0,0,0.4)", border: `1px solid rgba(255,255,255,0.08)` }}>
-                <div style={{ width: 14, height: 14, background: map.trackColor, border: `1px solid ${map.accentColor}` }}/>
-                <span style={{ color: "#555", fontSize: 10, letterSpacing: "0.15em" }}>
-                  MAP: {map.name.toUpperCase()} · {map.difficulty.toUpperCase()}
-                </span>
-              </div>
-            )}
-
-            <button onClick={view === "create" ? handleCreate : handleJoin}
-              disabled={!name.trim() || (view === "join" && code.length < 4)}
-              style={{ ...btnRed, width: "100%", opacity: (!name.trim() || (view === "join" && code.length < 4)) ? 0.4 : 1 }}
-              className="btn-glow">
-              <IconNetwork size={16} color="#fff" glow="#ffd2d2" className="icon-shine" />
-              {view === "create" ? "CREATE ROOM" : "JOIN ROOM"}
-            </button>
-
-            <button onClick={() => setView("choose")}
-              style={{ background: "none", border: "none", color: "#888",
-                fontFamily: "var(--app-font-display)", fontSize: 11, letterSpacing: "0.18em",
-                cursor: "pointer", textTransform: "uppercase",
-                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
-              className="hover:text-white transition-colors">
-              <IconArrowLeft size={12} color="#888" />
-              BACK
-            </button>
-          </div>
-        )}
-
-        {/* ── Post-race results overlay ── */}
-        {state.finishResults.length > 0 && state.roomCode && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center"
-            style={{ background: "rgba(5,5,14,0.92)", backdropFilter: "blur(8px)" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14,
-              maxWidth: 380, width: "100%", padding: "32px 28px",
-              background: PANEL, border: `1px solid ${BORDER_DIM}` }}>
-
-              <h2 className="font-display" style={{ color: RED, fontSize: 36, fontWeight: 900, letterSpacing: "0.18em",
-                textShadow: `0 0 24px ${RED}88`, margin: 0, display: "inline-flex", alignItems: "center", gap: 12 }}>
-                <IconMedal size={28} color={RED} glow={RED} />
-                RESULTS
-              </h2>
-
-              {state.finishResults.map((r) => (
-                <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%",
-                  padding: "10px 14px", background: "rgba(0,0,0,0.4)", border: `1px solid ${r.color}33` }}>
-                  <span style={{ fontWeight: 900, fontSize: 20, width: 28, textAlign: "center",
-                    color: r.place === 1 ? "#ffa726" : "#555" }}>
-                    #{r.place}
-                  </span>
-                  <div style={{ width: 10, height: 10, borderRadius: "50%", background: r.color }}/>
-                  <span style={{ flex: 1, color: "#c8d4e8", fontSize: 13 }}>
-                    {r.name}{r.id === state.playerId ? " (you)" : ""}
-                  </span>
-                  <span style={{ color: r.place === 1 ? "#ffa726" : CYAN, fontSize: 13, fontWeight: 700 }}>
-                    {formatTime(r.time)}
-                  </span>
-                </div>
-              ))}
-
-              <button onClick={onBack} style={{ ...btnCyan, width: "100%", marginTop: 8 }}
-                className="btn-glow">
-                <IconArrowLeft size={14} color={CYAN} glow={CYAN} className="icon-shine" />
-                BACK TO MENU
-              </button>
-            </div>
-          </div>
-        )}
+function Lobby({ state, selectedMapId, onStartRace, onBack }: Omit<MultiplayerLobbyPageProps, "onConnect">) {
+  return (
+    <div className="vx-page mx-auto grid max-w-[1000px] content-center gap-6 md:grid-cols-[1fr_1fr]">
+      <div className="flex flex-col gap-4">
+        <Panel className="flex flex-col gap-2 p-6" style={{ "--edge": "color-mix(in srgb, var(--vx-cyan) 55%, transparent)" } as React.CSSProperties}>
+          <span className="vx-label">Room code</span>
+          <span className="select-text font-mono text-[clamp(52px,8vw,76px)] leading-none tracking-[0.12em] text-cy" data-testid="text-room-code">
+            {state.roomCode}
+          </span>
+          <span className="text-ink-2">Share it with friends so they can join.</span>
+        </Panel>
+        <Panel className="p-4">
+          <TrackCard mapId={state.mapId ?? selectedMapId} />
+        </Panel>
       </div>
+
+      <div className="flex flex-col gap-4">
+        <SectionHead title="Racers" note={`${state.players.length} in the room`} />
+        <Panel>
+          <ul>
+            {state.players.map((player, i) => {
+              const isMe = player.id === state.playerId;
+              const isHost = state.isHost ? isMe : i === 0;
+              return (
+                <li key={player.id} className="flex items-center gap-3 border-line/60 px-4 py-3 [&+&]:border-t" data-testid={`row-player-${player.id}`}>
+                  <Dot color={player.color} />
+                  <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{player.name}</span>
+                  {isMe && <Tag color="var(--vx-cyan)">You</Tag>}
+                  {isHost ? <Tag color="var(--vx-magenta)">Host</Tag> : !isMe && <Tag>Guest</Tag>}
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+
+        {state.isHost ? (
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={state.players.length < 1}
+            onClick={() => {
+              audioManager.unlock();
+              onStartRace();
+            }}
+            data-testid="button-start-race"
+          >
+            <IconPlay size={18} />
+            Start race
+          </Button>
+        ) : (
+          <p className="border-l-[3px] border-cy py-1.5 pl-4 text-[17px] text-ink-2" role="status">
+            Waiting for the host to start the race.
+          </p>
+        )}
+        <Button variant="ghost" onClick={onBack} data-testid="button-leave-room">
+          <IconArrowLeft size={16} />
+          Leave room
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Results({ state, onBack }: { state: MultiplayerState; onBack: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-void/90 p-4">
+      <Panel className="flex w-full max-w-md flex-col gap-4 p-6">
+        <h2 className="vx-heading text-2xl">Results</h2>
+        <ol>
+          {state.finishResults.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 border-line/60 py-3 [&+&]:border-t">
+              <span className="vx-num grid w-8 place-items-center" style={{ color: rankColor(r.place) }}>
+                {r.place <= 3 ? <IconMedal size={24} color={rankColor(r.place)} /> : r.place}
+              </span>
+              <Dot color={r.color} />
+              <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
+              {r.id === state.playerId && <Tag color="var(--vx-cyan)">You</Tag>}
+              <span className="font-mono text-lg text-cy">{formatTime(r.time)}</span>
+            </li>
+          ))}
+        </ol>
+        <Button onClick={onBack} data-testid="button-results-menu">
+          <IconArrowLeft size={16} />
+          Back
+        </Button>
+      </Panel>
     </div>
   );
 }

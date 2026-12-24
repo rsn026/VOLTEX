@@ -1,29 +1,54 @@
 import { useMemo } from "react";
 import { formatTime, TOTAL_LAPS, BOOST_ENERGY_MAX, BOOST_RECHARGE_TIME } from "@/lib/trackData";
+import { loadSettings, prettyKeyLabel } from "@/lib/settings";
+import { IconBoost } from "@/lib/icons";
+import { Segments } from "@/components/vx/ui";
 import type { HudState } from "./Car";
 
 interface HUDProps {
   state: HudState;
-  muted?: boolean;
-  onToggleMute?: () => void;
+  /** Touch layout: a smaller dial, clear of the on-screen buttons. */
+  touch?: boolean;
 }
 
 const LINE_COUNT = 20;
+const LINE_COLORS = ["var(--vx-cyan)", "var(--vx-gold)", "var(--vx-ink)"];
 
-// Circular arc helpers
-function polarToXY(cx: number, cy: number, r: number, angleDeg: number) {
+// Speedometer: 260° sweep opening downward, max visual speed 500 km/h
+const DIAL_MAX = 500;
+const DIAL_START = 230;
+const DIAL_SWEEP = 260;
+const RED_ZONE = 400;
+const CX = 100;
+const CY = 100;
+const R = 86;
+
+function polarToXY(r: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  return { x: CX + r * Math.cos(rad), y: CY + r * Math.sin(rad) };
 }
 
-function arcPath(cx: number, cy: number, r: number, startDeg: number, endDeg: number) {
-  const s = polarToXY(cx, cy, r, startDeg);
-  const e = polarToXY(cx, cy, r, endDeg);
+function arcPath(r: number, startDeg: number, endDeg: number) {
+  const s = polarToXY(r, startDeg);
+  const e = polarToXY(r, endDeg);
   const large = endDeg - startDeg > 180 ? 1 : 0;
   return `M ${s.x} ${s.y} A ${r} ${r} 0 ${large} 1 ${e.x} ${e.y}`;
 }
 
-export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
+const speedToDeg = (kmh: number) => DIAL_START + (kmh / DIAL_MAX) * DIAL_SWEEP;
+
+const TICKS = Array.from({ length: 21 }, (_, i) => {
+  const deg = DIAL_START + (i / 20) * DIAL_SWEEP;
+  const major = i % 4 === 0;
+  return {
+    major,
+    inner: polarToXY(major ? 71 : 75, deg),
+    outer: polarToXY(79, deg),
+    label: major ? { ...polarToXY(61, deg), text: i * 25 } : null,
+  };
+});
+
+export default function HUD({ state, touch = false }: HUDProps) {
   const speedKmh = Math.round(state.speed);
   const boostEnergy = state.boostEnergy ?? BOOST_ENERGY_MAX;
   const energyPercent = Math.round((boostEnergy / BOOST_ENERGY_MAX) * 100);
@@ -33,338 +58,170 @@ export default function HUD({ state, muted = false, onToggleMute }: HUDProps) {
   const cooldownRemaining = isActive
     ? 0
     : Math.max(0, (1 - boostEnergy / BOOST_ENERGY_MAX) * BOOST_RECHARGE_TIME);
-  const cooldownLabel = cooldownRemaining > 0 ? `${cooldownRemaining.toFixed(1)}s` : null;
 
-  const energyColor = isActive
-    ? "hsl(40 100% 55%)"
-    : isReady
-    ? "hsl(130 80% 50%)"
+  const boostColor = isActive
+    ? "var(--vx-gold)"
     : isEmpty
-    ? "hsl(0 80% 50%)"
-    : "hsl(185 90% 55%)";
+      ? "var(--vx-bad)"
+      : isReady
+        ? "var(--vx-cyan)"
+        : "color-mix(in srgb, var(--vx-cyan) 60%, var(--vx-ink-3))";
+  const boostLabel = isActive
+    ? "Boosting"
+    : isReady
+      ? "Boost ready"
+      : cooldownRemaining > 0
+        ? `Boost in ${cooldownRemaining.toFixed(1)}s`
+        : `Boost ${energyPercent}%`;
 
-  // Speedometer arc: 140° to 400° (260° sweep), max visual speed 220 km/h
-  const DIAL_MAX = 220;
-  const DIAL_START = 140;
-  const DIAL_SWEEP = 260;
   const dialPct = Math.min(1, speedKmh / DIAL_MAX);
-  const needleDeg = DIAL_START + dialPct * DIAL_SWEEP;
+  const headDeg = DIAL_START + dialPct * DIAL_SWEEP;
+  const speedColor = isActive || dialPct > 0.65
+    ? dialPct > 0.85 ? "var(--vx-bad)" : "var(--vx-gold)"
+    : "var(--vx-cyan)";
+  const headInner = polarToXY(69, headDeg);
+  const headOuter = polarToXY(94, headDeg);
 
-  // Boost arc
-  const boostPct = energyPercent / 100;
-  const BOOST_START = 225;
-  const BOOST_SWEEP = 90;
+  const boostKey = useMemo(() => prettyKeyLabel(loadSettings().keys.boost), []);
 
   // Speed lines for boost FX
-  const speedLines = useMemo(() => {
-    return Array.from({ length: LINE_COUNT }, (_, i) => {
-      const angle = (i / LINE_COUNT) * Math.PI * 2;
-      const innerPct = 28 + (i % 3) * 4;
-      const outerPct = 52 + (i % 5) * 6;
-      const cx = 50, cy = 50;
-      const x1 = cx + Math.cos(angle) * innerPct;
-      const y1 = cy + Math.sin(angle) * innerPct;
-      const x2 = cx + Math.cos(angle) * outerPct;
-      const y2 = cy + Math.sin(angle) * outerPct;
-      const delay = (i / LINE_COUNT) * 0.18;
-      return { x1, y1, x2, y2, delay };
-    });
-  }, []);
-
-  // Needle tip
-  const cx = 100, cy = 100, r = 72;
-  const needle = polarToXY(cx, cy, r * 0.88, needleDeg);
-  const needleBase1 = polarToXY(cx, cy, 10, needleDeg + 90);
-  const needleBase2 = polarToXY(cx, cy, 10, needleDeg - 90);
-
-  // Tick marks
-  const ticks = useMemo(() => {
-    return Array.from({ length: 23 }, (_, i) => {
-      const deg = DIAL_START + (i / 22) * DIAL_SWEEP;
-      const isMajor = i % 2 === 0;
-      const inner = polarToXY(cx, cy, isMajor ? 56 : 62, deg);
-      const outer = polarToXY(cx, cy, 70, deg);
-      const speedVal = Math.round((i / 22) * DIAL_MAX);
-      return { inner, outer, deg, isMajor, speedVal };
-    });
-  }, []);
+  const speedLines = useMemo(
+    () =>
+      Array.from({ length: LINE_COUNT }, (_, i) => {
+        const angle = (i / LINE_COUNT) * Math.PI * 2;
+        const inner = 28 + (i % 3) * 4;
+        const outer = 52 + (i % 5) * 6;
+        return {
+          x1: 50 + Math.cos(angle) * inner,
+          y1: 50 + Math.sin(angle) * inner,
+          x2: 50 + Math.cos(angle) * outer,
+          y2: 50 + Math.sin(angle) * outer,
+          delay: (i / LINE_COUNT) * 0.18,
+        };
+      }),
+    [],
+  );
 
   return (
-    <div className="absolute inset-0 pointer-events-none z-10">
+    <div className="pointer-events-none absolute inset-0 z-10 select-none">
+      <style>{`
+        @keyframes speedLine {
+          0%, 100% { opacity: 0; }
+          25% { opacity: 1; }
+          75% { opacity: .5; }
+        }
+      `}</style>
 
-      {/* ── Boost screen-space FX ─────────────────────────── */}
+      {/* Boost screen-space FX */}
       {isActive && (
         <>
-          <svg
-            className="absolute inset-0 w-full h-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="xMidYMid slice"
-            style={{ opacity: 0.55 }}
-          >
-            <defs>
-              <style>{`
-                @keyframes speedLine {
-                  0%   { opacity: 0; stroke-width: 0.15; }
-                  25%  { opacity: 1; stroke-width: 0.35; }
-                  75%  { opacity: 0.6; stroke-width: 0.2; }
-                  100% { opacity: 0; stroke-width: 0.1; }
-                }
-              `}</style>
-            </defs>
+          <svg className="absolute inset-0 h-full w-full opacity-45" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
             {speedLines.map((ln, i) => (
               <line
                 key={i}
                 x1={ln.x1} y1={ln.y1} x2={ln.x2} y2={ln.y2}
-                stroke={i % 3 === 0 ? "#00eeff" : i % 3 === 1 ? "#ff8800" : "#ffffff"}
-                strokeWidth="0.25"
+                style={{ stroke: LINE_COLORS[i % 3], animation: `speedLine 0.32s ${ln.delay}s ease-in-out infinite` }}
+                strokeWidth="0.22"
                 strokeLinecap="round"
-                style={{ animation: `speedLine 0.32s ${ln.delay}s ease-in-out infinite` }}
               />
             ))}
           </svg>
-          <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, transparent 40%, hsl(30 100% 40% / 0.28) 100%)", mixBlendMode: "screen" }} />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, hsl(0 100% 55% / 0.12) 0%, transparent 18%, transparent 82%, hsl(210 100% 60% / 0.12) 100%)" }} />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, hsl(185 90% 55% / 0.08) 0%, transparent 14%, transparent 86%, hsl(185 90% 55% / 0.08) 100%)" }} />
-          <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 60% 40% at 50% 50%, hsl(40 100% 55% / 0.06) 0%, transparent 70%)", animation: "pulse 0.35s ease-in-out infinite alternate" }} />
+          <div
+            className="absolute inset-0"
+            style={{ background: "radial-gradient(ellipse at center, transparent 48%, color-mix(in srgb, var(--vx-cyan) 20%, transparent) 100%)" }}
+          />
         </>
       )}
 
-      {/* ── Circular Speedometer — bottom right ─────────────── */}
-      <div className="absolute bottom-6 right-6" style={{ width: 200, height: 200 }}>
-        <svg viewBox="0 0 200 200" width="200" height="200" style={{ overflow: "visible" }}>
-          <defs>
-            <radialGradient id="dialBg" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="hsl(234 25% 10%)" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="hsl(234 25% 6%)" stopOpacity="0.98" />
-            </radialGradient>
-            {/* Carbon fiber pattern */}
-            <pattern id="carbon" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
-              <rect width="8" height="8" fill="hsl(234 15% 9%)" />
-              <rect x="0" y="0" width="4" height="4" fill="hsl(234 15% 12%)" opacity="0.7" />
-              <rect x="4" y="4" width="4" height="4" fill="hsl(234 15% 12%)" opacity="0.7" />
-              <rect x="0" y="0" width="8" height="1" fill="hsl(234 15% 15%)" opacity="0.3" />
-              <rect x="0" y="4" width="8" height="1" fill="hsl(234 15% 15%)" opacity="0.3" />
-            </pattern>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="2.5" result="blur" />
-              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-            <filter id="softGlow">
-              <feGaussianBlur stdDeviation="1.2" result="blur" />
-              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-          </defs>
+      {/* Lap */}
+      <div className="race-lap race-chip flex items-baseline gap-2 px-4 py-2" data-testid="hud-lap">
+        <span className="vx-label">Lap</span>
+        <span className="vx-num text-2xl">
+          {Math.min(state.lap, TOTAL_LAPS)}
+          <span className="text-base text-ink-2">/{TOTAL_LAPS}</span>
+        </span>
+      </div>
 
-          {/* Dial background */}
-          <circle cx={cx} cy={cy} r="96" fill="url(#carbon)" />
-          <circle cx={cx} cy={cy} r="96" fill="none" stroke="hsl(185 90% 55% / 0.15)" strokeWidth="1" />
+      {/* Timer */}
+      <div className="race-timer race-chip flex items-baseline gap-2.5 px-4 py-2" data-testid="hud-time">
+        <span className="vx-label max-sm:hidden">Time</span>
+        <span className="font-mono text-2xl leading-none text-ink">{formatTime(state.time)}</span>
+      </div>
 
-          {/* Track arc (gray) */}
+      {/* Speed and boost */}
+      <div className="race-dial" data-touch={touch}>
+        <svg viewBox="0 0 200 172" className="block w-full overflow-visible" data-testid="hud-speed">
+          <circle cx={CX} cy={CY} r="97" style={{ fill: "var(--vx-hud-fill)" }} />
+          <path d={arcPath(R, DIAL_START, DIAL_START + DIAL_SWEEP)} fill="none" style={{ stroke: "var(--vx-line)" }} strokeWidth="7" />
           <path
-            d={arcPath(cx, cy, r, DIAL_START, DIAL_START + DIAL_SWEEP)}
+            d={arcPath(R, speedToDeg(RED_ZONE), DIAL_START + DIAL_SWEEP)}
             fill="none"
-            stroke="hsl(230 25% 18%)"
-            strokeWidth="6"
-            strokeLinecap="round"
+            style={{ stroke: "color-mix(in srgb, var(--vx-bad) 50%, transparent)" }}
+            strokeWidth="7"
           />
-
-          {/* Active arc (color based on speed zone) */}
           {dialPct > 0 && (
-            <path
-              d={arcPath(cx, cy, r, DIAL_START, needleDeg)}
-              fill="none"
-              stroke={
-                dialPct > 0.85
-                  ? "hsl(0 90% 55%)"
-                  : dialPct > 0.65
-                  ? "hsl(45 100% 55%)"
-                  : "hsl(185 90% 55%)"
-              }
-              strokeWidth="6"
-              strokeLinecap="round"
-              filter="url(#softGlow)"
-              style={{ transition: "stroke 0.3s" }}
-            />
+            <path d={arcPath(R, DIAL_START, headDeg)} fill="none" style={{ stroke: speedColor, transition: "stroke .3s" }} strokeWidth="7" />
           )}
-
-          {/* Tick marks */}
-          {ticks.map((t, i) => (
+          {TICKS.map((t, i) => (
             <g key={i}>
               <line
-                x1={t.inner.x} y1={t.inner.y}
-                x2={t.outer.x} y2={t.outer.y}
-                stroke={t.isMajor ? "hsl(210 20% 55%)" : "hsl(230 25% 30%)"}
-                strokeWidth={t.isMajor ? 1.5 : 0.8}
+                x1={t.inner.x} y1={t.inner.y} x2={t.outer.x} y2={t.outer.y}
+                style={{ stroke: t.major ? "var(--vx-ink-2)" : "var(--vx-ink-3)" }}
+                strokeWidth={t.major ? 1.6 : 0.8}
               />
-              {t.isMajor && t.speedVal % 40 === 0 && (
+              {t.label && !touch && (
                 <text
-                  x={polarToXY(cx, cy, 48, t.deg).x}
-                  y={polarToXY(cx, cy, 48, t.deg).y}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize="9"
-                  fill="hsl(210 20% 50%)"
-                  fontFamily="'Share Tech Mono', monospace"
+                  x={t.label.x} y={t.label.y}
+                  textAnchor="middle" dominantBaseline="middle"
+                  fontSize="10.5" style={{ fill: "var(--vx-ink-2)", fontFamily: "var(--app-font-mono)" }}
                 >
-                  {t.speedVal}
+                  {t.label.text}
                 </text>
               )}
             </g>
           ))}
-
-          {/* Red zone arc (> 180 km/h) */}
-          <path
-            d={arcPath(cx, cy, r, DIAL_START + (180 / DIAL_MAX) * DIAL_SWEEP, DIAL_START + DIAL_SWEEP)}
-            fill="none"
-            stroke="hsl(0 80% 40% / 0.45)"
-            strokeWidth="6"
-            strokeLinecap="round"
+          <line
+            x1={headInner.x} y1={headInner.y} x2={headOuter.x} y2={headOuter.y}
+            style={{ stroke: "var(--vx-ink)" }}
+            strokeWidth="3.5"
           />
-
-          {/* Needle */}
-          <polygon
-            points={`${needle.x},${needle.y} ${needleBase1.x},${needleBase1.y} ${needleBase2.x},${needleBase2.y}`}
-            fill={isActive ? "hsl(40 100% 55%)" : "hsl(185 90% 65%)"}
-            filter="url(#softGlow)"
-            style={{ transition: "fill 0.15s" }}
-          />
-          {/* Needle center hub */}
-          <circle cx={cx} cy={cy} r="8" fill="hsl(234 25% 18%)" stroke="hsl(185 90% 55% / 0.5)" strokeWidth="1.5" />
-          <circle cx={cx} cy={cy} r="3" fill={isActive ? "hsl(40 100% 65%)" : "hsl(185 90% 65%)"} />
-
-          {/* Speed number */}
           <text
-            x={cx} y={cy + 22}
-            textAnchor="middle"
-            fontSize="28"
-            fontWeight="900"
-            fontFamily="'Share Tech Mono', monospace"
-            fill={isActive ? "hsl(40 100% 60%)" : "hsl(185 90% 60%)"}
-            filter="url(#softGlow)"
+            x={CX} y={CY + 14}
+            textAnchor="middle" fontSize={touch ? 52 : 42} fontWeight="800"
+            style={{ fill: "var(--vx-ink)", fontFamily: "var(--app-font-display)" }}
           >
             {speedKmh}
           </text>
           <text
-            x={cx} y={cy + 34}
-            textAnchor="middle"
-            fontSize="7"
-            fontFamily="'Share Tech Mono', monospace"
-            fill="hsl(185 90% 40%)"
-            letterSpacing="2"
+            x={CX} y={CY + 34}
+            textAnchor="middle" fontSize={touch ? 17 : 14} fontWeight="600"
+            style={{ fill: "var(--vx-ink-2)", fontFamily: "var(--app-font-sans)" }}
           >
-            KM/H
+            km/h
           </text>
-
-          {/* Boost arc — small arc bottom-left of dial */}
-          <path
-            d={arcPath(cx, cy, 84, BOOST_START, BOOST_START + BOOST_SWEEP)}
-            fill="none"
-            stroke="hsl(230 25% 18%)"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          {boostPct > 0 && (
-            <path
-              d={arcPath(cx, cy, 84, BOOST_START, BOOST_START + boostPct * BOOST_SWEEP)}
-              fill="none"
-              stroke={energyColor}
-              strokeWidth={isReady ? 5 : 4}
-              strokeLinecap="round"
-              filter={isReady || isActive ? "url(#softGlow)" : "none"}
-              style={isReady ? { animation: "boostReadyPulse 0.9s ease-in-out infinite" } : undefined}
-            />
-          )}
-          {isReady && (
-            <circle
-              cx={cx} cy={cy} r="92"
-              fill="none"
-              stroke="hsl(130 80% 55%)"
-              strokeWidth="1.5"
-              opacity="0.55"
-              style={{ animation: "boostReadyRing 1.1s ease-out infinite" }}
-            />
-          )}
-          <text x={cx - 28} y={cy + 56} textAnchor="middle" fontSize="6.5" fontFamily="'Share Tech Mono', monospace" fill={energyColor} letterSpacing="1"
-            style={isReady ? { animation: "boostReadyPulse 0.9s ease-in-out infinite" } : undefined}
-          >
-            {isActive ? "BOOST" : isReady ? "READY" : cooldownLabel ?? `${energyPercent}%`}
-          </text>
-          <style>{`
-            @keyframes boostReadyPulse {
-              0%, 100% { opacity: 0.7; }
-              50% { opacity: 1; }
-            }
-            @keyframes boostReadyRing {
-              0% { r: 88; opacity: 0.6; }
-              100% { r: 100; opacity: 0; }
-            }
-          `}</style>
         </svg>
+
+        {/* The touch layout shows boost on its own button instead. */}
+        {!touch && (
+          <div className="race-chip px-3 pb-2.5 pt-2" data-testid="hud-boost">
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <IconBoost size={15} color={boostColor} />
+              <span className="flex-1 whitespace-nowrap text-[14px] font-bold leading-none" style={{ color: isReady || isActive ? boostColor : "var(--vx-ink-2)" }}>
+                {boostLabel}
+              </span>
+              <kbd className="rounded-sm border border-line bg-surface px-1.5 py-0.5 font-sans text-[12px] font-bold leading-none text-ink-2">{boostKey}</kbd>
+            </div>
+            <div style={isReady ? { animation: "vxPulse 1.2s ease-in-out infinite" } : undefined}>
+              <Segments on={Math.floor(energyPercent / 10)} total={10} color={boostColor} />
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* ── Lap counter — top centre ────────────────────────── */}
-      <div className="absolute top-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
-        <span className="font-mono text-xs tracking-[0.3em] uppercase" style={{ color: "hsl(220 15% 50%)" }}>
-          LAP
-        </span>
-        <span
-          className="font-mono font-black text-3xl tabular-nums"
-          style={{ color: "hsl(210 20% 90%)", textShadow: "0 0 15px hsl(210 20% 90% / 0.4)" }}
-        >
-          {Math.min(state.lap, TOTAL_LAPS)}{" "}
-          <span style={{ color: "hsl(220 15% 40%)" }}>/</span>{" "}
-          <span style={{ color: "hsl(220 15% 40%)", fontSize: "1.5rem" }}>{TOTAL_LAPS}</span>
-        </span>
+      {/* Speed bar */}
+      <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-void/60">
+        <div className="h-full origin-left" style={{ background: speedColor, transform: `scaleX(${dialPct})`, transition: "transform .1s linear" }} />
       </div>
-
-      {/* ── Timer — top right ───────────────────────────────── */}
-      <div
-        className="absolute top-6 right-6 flex flex-col items-end gap-0.5"
-        style={{
-          padding: "10px 16px",
-          background: "hsl(234 25% 7% / 0.85)",
-          border: "1px solid hsl(185 90% 55% / 0.2)",
-          backdropFilter: "blur(8px)",
-        }}
-      >
-        <span className="font-mono text-xs tracking-widest" style={{ color: "hsl(220 15% 45%)" }}>
-          TIME
-        </span>
-        <span className="font-mono font-bold text-xl tabular-nums" style={{ color: "hsl(185 90% 55%)" }}>
-          {formatTime(state.time)}
-        </span>
-      </div>
-
-      {/* ── Boost key hint — bottom right above dial ─────────── */}
-      <div
-        className="absolute pointer-events-none font-mono text-xs flex items-center gap-1"
-        style={{ bottom: "214px", right: "82px", color: "hsl(220 15% 30%)" }}
-      >
-        <span style={{ background: "hsl(230 25% 15%)", border: "1px solid hsl(230 25% 25%)", padding: "1px 5px", fontSize: "0.55rem" }}>
-          SHIFT
-        </span>
-        <span style={{ fontSize: "0.55rem" }}>BOOST</span>
-      </div>
-
-      {/* ── Speed bar — bottom strip ─────────────────────────── */}
-      <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: "hsl(234 25% 10%)" }}>
-        <div
-          className="h-full transition-all duration-100"
-          style={{
-            width: `${Math.min(100, (speedKmh / 220) * 100)}%`,
-            background: isActive
-              ? "linear-gradient(90deg, hsl(25 100% 55%), hsl(45 100% 55%))"
-              : "linear-gradient(90deg, hsl(185 90% 35%), hsl(185 90% 55%))",
-            boxShadow: isActive ? "0 0 8px hsl(40 100% 55%)" : "0 0 8px hsl(185 90% 55%)",
-          }}
-        />
-      </div>
-
-      {/* ── Scan lines ─────────────────────────────────────── */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.02]"
-        style={{ backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.5) 2px, rgba(0,0,0,0.5) 4px)" }}
-      />
     </div>
   );
 }

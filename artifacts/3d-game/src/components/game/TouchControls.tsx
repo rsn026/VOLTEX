@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { IconBoost, IconLeft, IconRight, IconUp } from "@/lib/icons";
 import { setTouchInput, type TouchControlKey } from "@/lib/touchInput";
 
 interface TouchControlsProps {
@@ -8,10 +9,9 @@ interface TouchControlsProps {
 }
 
 interface BtnProps {
-  label: string;
+  label: ReactNode;
   controlKey: TouchControlKey;
   color: string;
-  glow: string;
   size: number;
   ariaLabel: string;
   disabled?: boolean;
@@ -19,7 +19,10 @@ interface BtnProps {
   badge?: string | null;
 }
 
-function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled, pulse, badge }: BtnProps) {
+const IDLE_ON = "color-mix(in srgb, var(--vx-void) 58%, transparent)";
+const IDLE_OFF = "color-mix(in srgb, var(--vx-void) 40%, transparent)";
+
+function ControlBtn({ label, controlKey, color, size, ariaLabel, disabled, pulse, badge }: BtnProps) {
   const heldRef = useRef(false);
 
   const press = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -30,12 +33,12 @@ function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled,
     heldRef.current = true;
     setTouchInput(controlKey, true);
     e.currentTarget.style.transform = "scale(0.92)";
-    e.currentTarget.style.background = "rgba(20, 8, 50, 0.65)";
+    e.currentTarget.style.background = `color-mix(in srgb, ${color} 34%, var(--vx-void))`;
   };
 
   const release = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.currentTarget.style.transform = "scale(1)";
-    e.currentTarget.style.background = "rgba(8, 4, 24, 0.42)";
+    e.currentTarget.style.background = disabled ? IDLE_OFF : IDLE_ON;
     if (!heldRef.current) return;
     e.preventDefault();
     e.stopPropagation();
@@ -50,9 +53,7 @@ function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled,
     };
   }, [controlKey]);
 
-  const dimColor = "rgba(120, 120, 140, 0.55)";
-  const effectiveColor = disabled ? dimColor : color;
-  const effectiveGlow = disabled ? "rgba(40,40,60,0.25)" : glow;
+  const effectiveColor = disabled ? "var(--vx-ink-3)" : color;
 
   return (
     <div style={{ position: "relative", width: size, height: size }}>
@@ -69,12 +70,9 @@ function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled,
           width: size,
           height: size,
           borderRadius: "50%",
-          background: disabled ? "rgba(8, 4, 24, 0.28)" : "rgba(8, 4, 24, 0.42)",
+          background: disabled ? IDLE_OFF : IDLE_ON,
           border: `2px solid ${effectiveColor}`,
           color: effectiveColor,
-          fontFamily: "Courier New, monospace",
-          fontWeight: 900,
-          fontSize: Math.round(size * 0.42),
           lineHeight: 1,
           display: "flex",
           alignItems: "center",
@@ -83,11 +81,7 @@ function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled,
           WebkitUserSelect: "none",
           WebkitTapHighlightColor: "transparent",
           touchAction: "none",
-          boxShadow: disabled
-            ? `0 0 4px ${effectiveGlow}, inset 0 0 18px rgba(0,0,0,0.55)`
-            : `0 0 14px ${effectiveGlow}, inset 0 0 18px rgba(0,0,0,0.45)`,
-          backdropFilter: "blur(4px)",
-          transition: "transform 0.08s ease, background 0.08s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease",
+          transition: "transform 0.08s ease, background 0.08s ease, border-color 0.2s ease, color 0.2s ease",
           cursor: disabled ? "not-allowed" : "pointer",
           opacity: disabled ? 0.55 : 1,
           animation: pulse && !disabled ? "tcBoostPulse 0.9s ease-in-out infinite" : undefined,
@@ -104,9 +98,8 @@ function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled,
             alignItems: "center",
             justifyContent: "center",
             pointerEvents: "none",
-            color: "#ffffff",
-            fontFamily: "Courier New, monospace",
-            fontWeight: 900,
+            color: "var(--vx-ink)",
+            fontFamily: "var(--app-font-mono)",
             fontSize: Math.round(size * 0.26),
             textShadow: "0 0 6px rgba(0,0,0,0.9)",
           }}
@@ -116,8 +109,8 @@ function ControlBtn({ label, controlKey, color, glow, size, ariaLabel, disabled,
       )}
       <style>{`
         @keyframes tcBoostPulse {
-          0%, 100% { box-shadow: 0 0 14px ${glow}, inset 0 0 18px rgba(0,0,0,0.45); transform: scale(1); }
-          50% { box-shadow: 0 0 26px ${glow}, 0 0 40px ${glow}, inset 0 0 18px rgba(0,0,0,0.45); transform: scale(1.05); }
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
         }
       `}</style>
     </div>
@@ -132,6 +125,7 @@ export function TouchControls({ visible, boostReady = true, boostCooldown = 0 }:
   return (
     <div
       aria-hidden={false}
+      data-silent
       style={{
         position: "absolute",
         inset: 0,
@@ -150,8 +144,8 @@ export function TouchControls({ visible, boostReady = true, boostCooldown = 0 }:
           pointerEvents: "auto",
         }}
       >
-        <ControlBtn label="◀" controlKey="left"  color="#00e5ff" glow="rgba(0,229,255,0.55)" size={86} ariaLabel="Steer left" />
-        <ControlBtn label="▶" controlKey="right" color="#00e5ff" glow="rgba(0,229,255,0.55)" size={86} ariaLabel="Steer right" />
+        <ControlBtn label={<IconLeft size={44} strokeWidth={2} />} controlKey="left" color="var(--vx-cyan)" size={86} ariaLabel="Steer left" />
+        <ControlBtn label={<IconRight size={44} strokeWidth={2} />} controlKey="right" color="var(--vx-cyan)" size={86} ariaLabel="Steer right" />
       </div>
 
       <div
@@ -167,17 +161,16 @@ export function TouchControls({ visible, boostReady = true, boostCooldown = 0 }:
         }}
       >
         <ControlBtn
-          label={boostBadge ? "" : "⚡"}
+          label={boostBadge ? null : <IconBoost size={32} />}
           controlKey="boost"
-          color="#ffcc00"
-          glow="rgba(255,204,0,0.65)"
+          color="var(--vx-gold)"
           size={70}
           ariaLabel="Boost"
           disabled={boostDisabled}
           pulse={boostReady}
           badge={boostBadge}
         />
-        <ControlBtn label="▲" controlKey="forward" color="#ff2d78" glow="rgba(255,45,120,0.65)" size={104} ariaLabel="Accelerate" />
+        <ControlBtn label={<IconUp size={56} strokeWidth={2} />} controlKey="forward" color="var(--vx-magenta)" size={104} ariaLabel="Accelerate" />
       </div>
     </div>
   );

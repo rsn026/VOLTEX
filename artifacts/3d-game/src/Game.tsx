@@ -11,15 +11,16 @@ import { setActiveMap } from "@/lib/trackData";
 import { useMultiplayer } from "@/lib/useMultiplayer";
 import { loadEconomy } from "@/lib/economy";
 import { refreshWallet, useWallet } from "@/lib/wallet";
-import { loadSettings } from "@/lib/settings";
+import { loadSettings, subscribeSettings } from "@/lib/settings";
 import { audioManager } from "@/lib/audioManager";
+import { toast } from "@/lib/toast";
+import ToastViewport from "@/components/ToastViewport";
+import Shell from "@/components/shell/Shell";
+import { parentOf, type NavTarget } from "@/components/shell/nav";
+import { useEscapeBack } from "@/lib/useEscapeBack";
 
 type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage" | "shop" | "settings";
-
-interface Toast {
-  kind: "success" | "error";
-  text: string;
-}
+type MenuView = "main" | "play" | "championship" | "freeRace";
 
 export default function Game() {
   const [screen, setScreen] = useState<Screen>(() =>
@@ -29,7 +30,8 @@ export default function Game() {
   const [championshipLevel, setChampionshipLevel] = useState<number | undefined>(undefined);
   const [aiDifficulty, setAiDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("MEDIUM");
   const [balance, setBalance] = useState(() => loadEconomy().balance);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [menuView, setMenuView] = useState<MenuView>("main");
+  const [settingsFrom, setSettingsFrom] = useState<NavTarget>("home");
   const multiplayer = useMultiplayer();
   const { state: mpState } = multiplayer;
 
@@ -46,9 +48,14 @@ export default function Game() {
     window.history.replaceState({}, "", url);
   }, []);
 
-  // Apply persisted mute setting on app boot
+  // Apply persisted sound settings on app boot and whenever they change.
   useEffect(() => {
-    audioManager.setMuted(loadSettings().muted);
+    const apply = (s: ReturnType<typeof loadSettings>) => {
+      audioManager.setMuted(s.muted);
+      audioManager.setMusicVolume(s.musicVolume);
+    };
+    apply(loadSettings());
+    return subscribeSettings(apply);
   }, []);
 
   // Start background music on first user interaction (browser autoplay policy
@@ -73,6 +80,17 @@ export default function Game() {
       window.removeEventListener("keydown", start, true);
       window.removeEventListener("touchstart", start, true);
     };
+  }, []);
+
+  // One subtle click for every menu button. Touch driving buttons are excluded.
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      const button = (e.target as Element).closest?.("button, a[href]");
+      if (!button || button.matches(":disabled") || button.closest("[data-silent]")) return;
+      audioManager.playUIClick();
+    };
+    window.addEventListener("click", click, true);
+    return () => window.removeEventListener("click", click, true);
   }, []);
 
   // Pause background music while the in-race screen is up so it doesn't
@@ -102,7 +120,7 @@ export default function Game() {
     };
 
     if (status === "cancel") {
-      setToast({ kind: "error", text: "Purchase cancelled. No charge was made." });
+      toast.info("Purchase cancelled", "No charge was made.");
       cleanUrl();
       return;
     }
@@ -110,7 +128,7 @@ export default function Game() {
     if (status === "success") {
       const sessionId = params.get("session_id");
       if (!sessionId) {
-        setToast({ kind: "error", text: "Missing session id. Contact support if charged." });
+        toast.error("Payment could not be checked", "Missing session id. Contact support if you were charged.");
         cleanUrl();
         return;
       }
@@ -120,24 +138,27 @@ export default function Game() {
           if (data.paid && data.credits && data.credits > 0) {
             // The server has already credited the account; just re-read it.
             void refreshWallet();
-            setToast({ kind: "success", text: `+${data.credits.toLocaleString()} CR added to your account!` });
+            toast.success(`+${data.credits.toLocaleString()} CR added`, "Your credit pack is on your account.");
           } else if (data.paid) {
-            setToast({ kind: "error", text: "Payment received but not credited. Contact support." });
+            toast.error("Payment received but not credited", "Contact support.");
           } else {
-            setToast({ kind: "error", text: data.error ?? "Payment not confirmed." });
+            toast.error("Payment not confirmed", data.error);
           }
         })
-        .catch(() => setToast({ kind: "error", text: "Could not verify payment. Try refreshing." }))
+        .catch(() => toast.error("Could not verify payment", "Try refreshing the page."))
         .finally(cleanUrl);
     }
   }, []);
 
-  // Auto-dismiss toast
+  // Multiplayer errors arrive as state; show each one once.
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
+    if (!mpState.error) return;
+    if (mpState.error.startsWith("Connection failed")) {
+      toast.error("Could not reach multiplayer", "Check your connection and try again.");
+    } else {
+      toast.error("Multiplayer error", mpState.error);
+    }
+  }, [mpState.error]);
 
   useEffect(() => {
     if (mpState.raceStarted && screen === "multiplayer") {
@@ -157,32 +178,50 @@ export default function Game() {
     setScreen("game");
   };
 
-  const handleMenuBack = () => {
+  const active: NavTarget | null =
+    screen === "game" ? null : screen === "menu" ? (menuView === "main" ? "home" : menuView) : screen;
+  const backTo = active === "settings" ? settingsFrom : parentOf(active ?? "home");
+
+  const goTo = (target: NavTarget) => {
+    if (target === active) return;
+    if (target === "settings" && active) setSettingsFrom(active);
+    if (screen === "multiplayer" && target !== "multiplayer") {
+      if (mpState.roomCode) toast.info(`You left room ${mpState.roomCode}`);
+      multiplayer.disconnect();
+      multiplayer.resetRace();
+    }
+    setBalance(loadEconomy().balance);
+    if (target === "home" || target === "play" || target === "championship" || target === "freeRace") {
+      setMenuView(target === "home" ? "main" : target);
+      setScreen("menu");
+    } else {
+      setScreen(target);
+    }
+  };
+
+  const handleRaceExit = () => {
     multiplayer.disconnect();
     multiplayer.resetRace();
     setBalance(loadEconomy().balance);
+    setMenuView("main");
     setScreen("menu");
   };
 
-  const handleGarageBack = () => {
-    setBalance(loadEconomy().balance);
-    setScreen("menu");
+  const handleConnect: typeof multiplayer.connect = (name, action, mapId, code) => {
+    // Clear the last failure first, so failing the same way again is reported again.
+    if (mpState.error) multiplayer.disconnect();
+    multiplayer.connect(name, action, mapId, code);
   };
 
-  const handleShopBack = () => {
-    setBalance(loadEconomy().balance);
-    setScreen("menu");
-  };
+  // In a room, leaving takes a deliberate click: a stray Esc should not drop it.
+  useEscapeBack(active !== null && active !== "home" && !mpState.roomCode, () => goTo(backTo));
 
-  const toastEl = toast ? <ToastBanner toast={toast} onClose={() => setToast(null)} /> : null;
-
-  if (screen === "game") {
+  if (active === null) {
     return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
+      <div className="h-[100dvh] w-full overflow-hidden">
         <GamePage
           map={selectedMap}
-          onMenu={handleMenuBack}
+          onMenu={handleRaceExit}
           multiplayer={mpState.roomCode ? multiplayer : undefined}
           championshipLevel={championshipLevel}
           aiDifficulty={aiDifficulty}
@@ -191,105 +230,33 @@ export default function Game() {
     );
   }
 
-  if (screen === "leaderboard") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <LeaderboardPage onBack={() => setScreen("menu")} />
-      </div>
-    );
-  }
-
-  if (screen === "multiplayer") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <MultiplayerLobbyPage
-          state={mpState}
-          selectedMapId={selectedMap.id}
-          onConnect={(name, action, mapId, code) => multiplayer.connect(name, action, mapId, code)}
-          onStartRace={multiplayer.startRace}
-          onBack={handleMenuBack}
-        />
-      </div>
-    );
-  }
-
-  if (screen === "garage") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <GaragePage onBack={handleGarageBack} />
-      </div>
-    );
-  }
-
-  if (screen === "shop") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <ShopPage onBack={handleShopBack} balance={balance} />
-      </div>
-    );
-  }
-
-  if (screen === "settings") {
-    return (
-      <div className="w-screen h-screen overflow-hidden">
-        {toastEl}
-        <SettingsPage onBack={() => setScreen("menu")} />
-      </div>
-    );
-  }
-
   return (
-    <div className="w-screen h-screen overflow-hidden">
-      {toastEl}
-      <MenuPage
-        selectedMapId={selectedMap.id}
-        onSelectMap={setSelectedMap}
-        onStart={handleSoloStart}
-        onLeaderboard={() => setScreen("leaderboard")}
-        onMultiplayer={() => setScreen("multiplayer")}
-        onGarage={() => setScreen("garage")}
-        onShop={() => setScreen("shop")}
-        onSettings={() => setScreen("settings")}
-        balance={balance}
-      />
-    </div>
-  );
-}
-
-function ToastBanner({ toast, onClose }: { toast: Toast; onClose: () => void }) {
-  const isSuccess = toast.kind === "success";
-  return (
-    <div
-      onClick={onClose}
-      style={{
-        position: "fixed",
-        top: 18,
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 10000,
-        padding: "12px 20px",
-        background: isSuccess
-          ? "linear-gradient(180deg, rgba(34,204,85,0.95), rgba(20,120,50,0.95))"
-          : "linear-gradient(180deg, rgba(212,34,20,0.95), rgba(120,20,12,0.95))",
-        color: "#fff",
-        fontFamily: "system-ui, sans-serif",
-        fontWeight: 700,
-        fontSize: 13,
-        letterSpacing: "0.06em",
-        border: `1px solid ${isSuccess ? "#3df76b" : "#ff6a55"}`,
-        boxShadow: `0 0 24px ${isSuccess ? "rgba(34,204,85,0.5)" : "rgba(212,34,20,0.5)"}, 0 6px 20px rgba(0,0,0,0.5)`,
-        cursor: "pointer",
-        clipPath: "polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)",
-        maxWidth: "92vw",
-        textAlign: "center",
-      }}
-    >
-      {isSuccess ? "✓ " : "✕ "}
-      {toast.text}
-    </div>
+    <>
+      <Shell active={active} backTo={backTo} balance={balance} onNavigate={goTo}>
+        {screen === "menu" && (
+          <MenuPage
+            view={menuView}
+            selectedMapId={selectedMap.id}
+            onSelectMap={setSelectedMap}
+            onStart={handleSoloStart}
+            onNavigate={goTo}
+          />
+        )}
+        {screen === "leaderboard" && <LeaderboardPage onRace={() => goTo("freeRace")} />}
+        {screen === "multiplayer" && (
+          <MultiplayerLobbyPage
+            state={mpState}
+            selectedMapId={selectedMap.id}
+            onConnect={handleConnect}
+            onStartRace={multiplayer.startRace}
+            onBack={() => goTo("play")}
+          />
+        )}
+        {screen === "garage" && <GaragePage onBalanceChange={setBalance} />}
+        {screen === "shop" && <ShopPage />}
+        {screen === "settings" && <SettingsPage />}
+      </Shell>
+      <ToastViewport place="menu" />
+    </>
   );
 }

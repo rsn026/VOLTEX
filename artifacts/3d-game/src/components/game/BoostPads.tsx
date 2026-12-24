@@ -1,6 +1,7 @@
 import { useRef, useMemo } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { audioManager } from "@/lib/audioManager";
 import { getBoostPadPositions, BOOST_COOLDOWN, BOOST_ENERGY_MAX } from "@/lib/trackData";
 
 interface BoostPadProps {
@@ -53,6 +54,7 @@ function BoostPad({ position, boostEnergyRef, carPosition }: BoostPadProps) {
       if (dx * dx + dz * dz < PICKUP_RADIUS * PICKUP_RADIUS) {
         cooldownRef.current = BOOST_COOLDOWN;
         boostEnergyRef.current = BOOST_ENERGY_MAX;
+        audioManager.playBoostPickup();
       }
     }
   });

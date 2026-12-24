@@ -79,8 +79,8 @@ export default function GameScene({
         camera={{
           position: [startPos.x, 8, startPos.z + 16],
           fov: 65,
-          near: 0.1,
-          far: 800,
+          near: 0.5,
+          far: 2500,
         }}
         gl={{
           antialias: true,
