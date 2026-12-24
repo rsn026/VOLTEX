@@ -97,6 +97,25 @@ export default function SettingsPage() {
               {settings.muted ? "Unmute" : "Mute"}
             </Button>
           </Panel>
+          <Panel className="p-4">
+            <label className="flex flex-col gap-2">
+              <span className="flex justify-between text-[17px] font-bold">
+                Music volume
+                <span className="vx-num text-cy">{Math.round(settings.musicVolume * 100)}%</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(settings.musicVolume * 100)}
+                onChange={(e) => setSettings(updateSettings({ musicVolume: Number(e.target.value) / 100 }))}
+                className="h-8 w-full"
+                style={{ accentColor: "var(--vx-cyan)" }}
+                data-testid="slider-music-volume"
+              />
+            </label>
+          </Panel>
         </section>
 
         <section className="flex flex-col gap-3">

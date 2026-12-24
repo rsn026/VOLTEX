@@ -5,6 +5,8 @@
  * synthesised, so they need no asset files.
  */
 
+import { RACE_MUSIC_RATE, renderRaceMusic } from "@/lib/raceMusic";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
 import engineSampleUrl from "@assets/freesound_community-audi-v8-acceleration-sound-6067_1778927054664.mp3";
 
 /** Fundamental of the looped engine recording, used to tune the layer under it. */
@@ -46,6 +48,9 @@ interface RaceVoices {
   boosting: boolean;
 }
 
+/** Level of the menu synth bed at the default music volume. */
+const MENU_MUSIC_LEVEL = 0.07;
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 class AudioManager {
@@ -58,6 +63,17 @@ class AudioManager {
   private noiseBuffer: AudioBuffer | null = null;
   private race: RaceVoices | null = null;
 
+  private musicVolume = DEFAULT_SETTINGS.musicVolume;
+  // Race soundtrack: source → fade → duck → volume → master.
+  private trackBuffer: AudioBuffer | null = null;
+  private trackSource: AudioBufferSourceNode | null = null;
+  private trackFade: GainNode | null = null;
+  private trackDuck: GainNode | null = null;
+  private trackVolume: GainNode | null = null;
+  private trackState: "playing" | "paused" | "off" = "off";
+  private trackStartedAt = 0;
+  private trackOffset = 0;
+
   private init() {
     if (this.ctx) return;
     this.ctx = new AudioContext();
@@ -69,6 +85,12 @@ class AudioManager {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.muted ? 0 : 1;
     this.masterGain.connect(limiter);
+
+    this.trackVolume = this.ctx.createGain();
+    this.trackVolume.gain.value = this.musicVolume;
+    this.trackVolume.connect(this.masterGain);
+    this.trackDuck = this.ctx.createGain();
+    this.trackDuck.connect(this.trackVolume);
 
     // Two seconds of white noise, the raw material for most effects.
     const len = this.ctx.sampleRate * 2;
@@ -204,6 +226,8 @@ class AudioManager {
     this.ensureCtxRunning();
     const ctx = this.ctx;
     if (!ctx || !this.masterGain || this.race) return;
+    // Deferred so the countdown screen paints first.
+    setTimeout(() => this.loadTrack(), 50);
 
     const bus = ctx.createGain();
     bus.connect(this.masterGain);
@@ -315,6 +339,9 @@ class AudioManager {
     to(race.road.gain.gain, 0.6 * rumble + 0.05 * ratio, 0.08);
     to(race.road.filter.frequency, d.offTrack ? 420 : 200, 0.1);
 
+    // Step the music back while tyres, brakes or nitrous need to be heard.
+    if (this.trackDuck) to(this.trackDuck.gain, slide > 0 || braking > 0 || rumble > 0 || d.boost ? 0.65 : 1, 0.25);
+
     to(race.wind.gain.gain, 0.07 * ratio * ratio, 0.2);
 
     if (d.boost && !race.boosting) this.burst(900, 4200, 0.3, 0.55);
@@ -330,6 +357,7 @@ class AudioManager {
 
   /** Fade out and release every race voice. */
   stopRace() {
+    this.setRaceMusic("off");
     const race = this.race;
     if (!race || !this.ctx) return;
     this.race = null;
@@ -338,6 +366,75 @@ class AudioManager {
     race.bus.gain.setTargetAtTime(0, t, 0.15);
     for (const src of race.sources) src.stop(t + 0.8);
     setTimeout(() => race.bus.disconnect(), 1000);
+  }
+
+  // ─── Race soundtrack ───────────────────────────────────────────────────────
+
+  /** Builds the loop once; takes a fraction of a second, during the countdown. */
+  private loadTrack() {
+    if (this.trackBuffer || !this.ctx) return;
+    const samples = renderRaceMusic();
+    this.trackBuffer = this.ctx.createBuffer(1, samples.length, RACE_MUSIC_RATE);
+    this.trackBuffer.copyToChannel(samples, 0);
+  }
+
+  /** "paused" keeps the place in the track; "off" rewinds it. */
+  setRaceMusic(state: "playing" | "paused" | "off") {
+    if (state === this.trackState) return;
+    const before = this.trackState;
+    this.trackState = state;
+    if (state === "playing") {
+      this.cue();
+      this.loadTrack();
+      this.playTrack(before === "paused" ? 0.25 : 0.7);
+      return;
+    }
+    if (state === "off") this.trackOffset = 0;
+    const ctx = this.ctx;
+    const source = this.trackSource;
+    const fade = this.trackFade;
+    if (!ctx || !source || !fade || !this.trackBuffer) return;
+    const t = ctx.currentTime;
+    if (state === "paused") {
+      this.trackOffset = (this.trackOffset + t - this.trackStartedAt) % this.trackBuffer.duration;
+    }
+    const smooth = state === "paused" ? 0.07 : 0.4;
+    fade.gain.cancelScheduledValues(t);
+    fade.gain.setTargetAtTime(0, t, smooth);
+    source.stop(t + smooth * 5);
+    source.onended = () => fade.disconnect();
+    this.trackSource = null;
+    this.trackFade = null;
+  }
+
+  private playTrack(fadeIn = 0.7) {
+    const ctx = this.ctx;
+    if (!ctx || !this.trackDuck || !this.trackBuffer || this.trackSource) return;
+    const fade = ctx.createGain();
+    fade.gain.value = 0;
+    fade.gain.setTargetAtTime(1, ctx.currentTime, fadeIn);
+    fade.connect(this.trackDuck);
+    const source = ctx.createBufferSource();
+    source.buffer = this.trackBuffer;
+    source.loop = true;
+    source.connect(fade);
+    source.start(0, this.trackOffset);
+    this.trackSource = source;
+    this.trackFade = fade;
+    this.trackStartedAt = ctx.currentTime;
+  }
+
+  /** 0 to 1, shared by the menu and race music. */
+  setMusicVolume(volume: number) {
+    this.musicVolume = clamp01(volume);
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.trackVolume?.gain.setTargetAtTime(this.musicVolume, t, 0.05);
+    this.musicGain?.gain.setTargetAtTime(this.menuMusicLevel(), t, 0.05);
+  }
+
+  private menuMusicLevel() {
+    return (MENU_MUSIC_LEVEL * this.musicVolume) / DEFAULT_SETTINGS.musicVolume;
   }
 
   // ─── One-shot cues ─────────────────────────────────────────────────────────
@@ -441,7 +538,7 @@ class AudioManager {
     const out = ctx.createGain();
     out.gain.value = 0;
     out.connect(this.masterGain);
-    out.gain.setTargetAtTime(0.07, ctx.currentTime, 1.2);
+    out.gain.setTargetAtTime(this.menuMusicLevel(), ctx.currentTime, 1.2);
     this.musicGain = out;
 
     // Soft-clip / warm filter for the whole bed

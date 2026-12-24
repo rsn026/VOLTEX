@@ -11,7 +11,7 @@ import { setActiveMap } from "@/lib/trackData";
 import { useMultiplayer } from "@/lib/useMultiplayer";
 import { loadEconomy } from "@/lib/economy";
 import { refreshWallet, useWallet } from "@/lib/wallet";
-import { loadSettings } from "@/lib/settings";
+import { loadSettings, subscribeSettings } from "@/lib/settings";
 import { audioManager } from "@/lib/audioManager";
 import { toast } from "@/lib/toast";
 import ToastViewport from "@/components/ToastViewport";
@@ -48,9 +48,14 @@ export default function Game() {
     window.history.replaceState({}, "", url);
   }, []);
 
-  // Apply persisted mute setting on app boot
+  // Apply persisted sound settings on app boot and whenever they change.
   useEffect(() => {
-    audioManager.setMuted(loadSettings().muted);
+    const apply = (s: ReturnType<typeof loadSettings>) => {
+      audioManager.setMuted(s.muted);
+      audioManager.setMusicVolume(s.musicVolume);
+    };
+    apply(loadSettings());
+    return subscribeSettings(apply);
   }, []);
 
   // Start background music on first user interaction (browser autoplay policy

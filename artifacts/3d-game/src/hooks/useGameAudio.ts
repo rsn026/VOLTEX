@@ -24,6 +24,7 @@ export function useGameAudio({ status, countdown, won }: AudioGameState) {
 
   useEffect(() => {
     audioManager.setRacePaused(status === "paused");
+    audioManager.setRaceMusic(status === "racing" ? "playing" : status === "paused" ? "paused" : "off");
   }, [status]);
 
   // Restarting reuses the voices, so settle them back to a parked car.

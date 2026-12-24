@@ -11,6 +11,8 @@ export interface KeyBindings {
 
 export interface GameSettings {
   muted: boolean;
+  /** 0 to 1. */
+  musicVolume: number;
   platform: Platform;
   keys: KeyBindings;
 }
@@ -25,6 +27,7 @@ export const DEFAULT_KEYS: KeyBindings = {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   muted: false,
+  musicVolume: 0.15,
   platform: "desktop",
   keys: { ...DEFAULT_KEYS },
 };
@@ -50,6 +53,10 @@ function read(): GameSettings {
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
     cache = {
       muted: typeof parsed.muted === "boolean" ? parsed.muted : DEFAULT_SETTINGS.muted,
+      musicVolume:
+        typeof parsed.musicVolume === "number"
+          ? Math.min(1, Math.max(0, parsed.musicVolume))
+          : DEFAULT_SETTINGS.musicVolume,
       platform: parsed.platform === "mobile" ? "mobile" : "desktop",
       keys: { ...DEFAULT_KEYS, ...(parsed.keys ?? {}) },
     };

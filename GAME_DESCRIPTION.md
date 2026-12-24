@@ -90,7 +90,11 @@ attract loop the moment you load it.
   synthesized with the Web Audio API.
 - Race sounds fall silent on pause and in a background tab, and are released
   when you leave the race.
-- A **synthwave background music bed** (detuned saw pads → low-pass filter
+- Races have their own soundtrack, an original 16-bar, 140 BPM loop computed in
+  code. It fades in at GO, holds its place on pause, dips under skids, braking
+  and nitrous, and fades out at the finish. Settings has a music volume slider
+  (default 15%).
+- The menus have a **synthwave background music bed** (detuned saw pads → low-pass filter
   with slow LFO, square bass, triangle arpeggio cycling a 4-chord progression
   at ~92 BPM) is also synthesized in code — no music asset to download.
 - A single **mute toggle** in **Settings** routes through one master gain, so
@@ -158,8 +162,8 @@ game**.
 **Audio**
 - Real V8 engine sample, seamlessly looped, reactive to speed and throttle
 - Synthesized skid, braking, off-road, nitrous, countdown, lap, finish and UI sounds
-- Synthwave background music (in-code synth, no asset)
-- Single master mute toggle in Settings
+- Synthwave menu music and a race soundtrack (in-code, no assets)
+- Music volume slider and master mute in Settings
 
 **Economy**
 - Earn credits per race
