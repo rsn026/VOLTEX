@@ -24,7 +24,7 @@
     "pino-http": "^10",
     "stripe": "20.0.0",
     "stripe-replit-sync": "1.0.0",
-    "ws": "^8.20.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

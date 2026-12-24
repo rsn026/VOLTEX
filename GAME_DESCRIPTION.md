@@ -21,38 +21,31 @@ attract loop the moment you load it.
    handling profile) and a track.
 3. Race three laps against AI rivals (or other humans). Manage steering, brake,
    and a limited **nitrous boost**.
-4. Earn **credits** for finishing position and lap records. Spend them in the
-   **Shop** on car upgrades and cosmetics, or use real money via Stripe Checkout
-   for credit packs.
+4. Earn **credits** for your finishing position. Spend them in the **Garage** on
+   cars and upgrades, or buy credit packs in the **Shop** through Stripe
+   Checkout.
 5. Beat a level in Championship to unlock the next, harder one.
 
 ## Mechanics
 
 ### Driving model
-- Custom arcade physics tuned for "drift-friendly grip" — not a sim, but with
-  real weight transfer, oversteer when you boost mid-corner, and tire screech
-  when grip breaks.
-- Speed is reported in km/h on the HUD and feeds back into both visuals
-  (motion-blur lines, camera shake) and audio (engine pitch, screech mix).
-- **Nitrous boost** is a held action that adds thrust and a high-pass whine
-  while it's active, with a cooldown so you can't spam it.
+- Custom arcade physics: progressive steering, speed-dependent turning, drag,
+  and less grip on slippery surfaces or off the track.
+- Speed is shown in km/h on the HUD and drives the speed lines and engine audio.
+- **Nitrous boost** fires when its meter is full, lasts a few seconds, then
+  recharges.
 
 ### Tracks
 - Four hand-built circuits — **NEON OVAL**, **DESERT STORM**, **GREEN VALLEY**,
-  **GLACIER RUN** — each with its own scenery, lighting, particle system
-  (rain / dust / snow), and surface feel.
-- Lap times persist locally per-track in a **Records** screen so you can chase
-  your own best.
+  **GLACIER RUN** — each with its own scenery, lighting and surface feel.
+- Your best race times are saved in the browser and listed on the **Records**
+  screen.
 
 ### AI opponents
-- AI rivals follow the racing line via a waypoint system in
-  `components/game/AiBots.tsx`, with three difficulty tiers:
-  - **EASY** — slower top speed, wider racing line, more forgiving mistakes.
-  - **MEDIUM** — balanced; standard grip; will defend a position.
-  - **HARD** — aggressive cornering, near-optimal line, late braking, will
-    counter your overtakes.
-- In **Championship** mode, the AI difficulty automatically scales with your
-  level so the ladder gets progressively harder.
+- Three AI rivals drive the track, brake for corners and overtake. The driving
+  model is in `lib/aiDriver.ts`.
+- **Free Race** offers Easy, Medium and Hard.
+- In **Championship**, rival speed and grip rise with each of the 20 levels.
 
 ### Championship
 - A ladder of levels, each pinned to a specific track + difficulty.
@@ -66,8 +59,8 @@ attract loop the moment you load it.
   `lib/useMultiplayer.ts` to sync race state, positions, and the start gun.
 
 ### Economy & Shop
-- **Credits** are the in-game currency, earned by finishing races and beating
-  records.
+- **Credits** are the in-game currency, earned by finishing races (and from the
+  placeholder reward-ad screen).
 - The **Shop** sells credit packs via real Stripe Checkout (server-verified —
   the client never trusts the redirect alone; it calls
   `/api/shop/verify-session` to confirm payment before crediting your
@@ -115,12 +108,9 @@ game**.
 
 ### Inside the game (gameplay AI)
 - **Rival drivers** — every non-player car on the track is driven by an AI
-  controller (`AiBots.tsx`). It samples upcoming track waypoints, computes a
-  target steering angle and throttle, and applies difficulty-scaled noise to
-  braking points and racing-line offsets. HARD bots brake later, take a
-  tighter apex, and re-attack on the exit; EASY bots brake early and hold a
-  wider line.
-- **Difficulty scaling** — the championship picks an AI tier based on your
+  controller (`aiDriver.ts`). It looks at the curve ahead to set its speed and
+  line, and each rival has its own cornering and acceleration personality.
+- **Difficulty scaling** — the championship sets rival speed and grip from your
   current level so the ladder ramps without manual tuning.
 
 ### To build the game (developer tooling)
@@ -156,7 +146,7 @@ game**.
 
 **AI**
 - Three difficulty tiers (Easy / Medium / Hard)
-- Waypoint-following racing line with per-tier braking & line offsets
+- Curve-aware braking and racing lines, with a personality per rival
 - Auto-scaled difficulty in Championship
 
 **Audio**
