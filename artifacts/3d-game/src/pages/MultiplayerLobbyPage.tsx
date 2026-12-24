@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { MultiplayerState } from "@/lib/useMultiplayer";
 import { MAPS } from "@/lib/maps";
 import { formatTime } from "@/lib/trackData";
@@ -37,6 +37,19 @@ export default function MultiplayerLobbyPage({ state, selectedMapId, onConnect, 
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [view, setView] = useState<"choose" | "create" | "join">("choose");
+
+  // Esc on the form steps back to Create / Join, like the form's own Back button.
+  const onForm = view !== "choose" && !state.roomCode;
+  useEffect(() => {
+    if (!onForm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.target instanceof HTMLInputElement || document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setView("choose");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onForm]);
 
   const canSubmit = !!name.trim() && (view === "create" || code.length === 4);
 
@@ -218,7 +231,7 @@ function Results({ state, onBack }: { state: MultiplayerState; onBack: () => voi
         </ol>
         <Button onClick={onBack} data-testid="button-results-menu">
           <IconArrowLeft size={16} />
-          Back to menu
+          Back
         </Button>
       </Panel>
     </div>

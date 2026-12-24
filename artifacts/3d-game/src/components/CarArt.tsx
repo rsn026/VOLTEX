@@ -1,3 +1,4 @@
+import { useId, type CSSProperties } from "react";
 import type { CarDef } from "@/lib/carDefs";
 
 const INK = "#080410";
@@ -20,19 +21,20 @@ function Wheel({ cx, glow }: { cx: number; glow: string }) {
  * The foreground car from the menu backdrop, repainted in a garage car's own
  * livery: dark bodywork with lit edges, matching how it looks on track.
  */
-export function CarArt({ car, className }: { car: CarDef; className?: string }) {
+export function CarArt({ car, className, style }: { car: CarDef; className?: string; style?: CSSProperties }) {
+  const groundId = useId();
   const glow = car.glowColor;
   const mix = (pct: number) => `color-mix(in srgb, ${glow} ${pct}%, ${car.bodyColor})`;
   const edge = { stroke: glow, strokeWidth: 2.5, strokeLinejoin: "round" as const };
   return (
-    <svg viewBox="150 545 460 185" className={className} role="img" aria-label={car.name}>
+    <svg viewBox="150 545 460 185" className={className} style={style} role="img" aria-label={car.name}>
       <defs>
-        <radialGradient id="carArtGround">
+        <radialGradient id={groundId}>
           <stop offset="0%" stopColor={glow} stopOpacity="0.5" />
           <stop offset="100%" stopColor={glow} stopOpacity="0" />
         </radialGradient>
       </defs>
-      <ellipse cx="378" cy="712" rx="222" ry="17" fill="url(#carArtGround)" />
+      <ellipse cx="378" cy="712" rx="222" ry="17" fill={`url(#${groundId})`} />
 
       {/* Spoiler */}
       <rect x="194" y="584" width="9" height="62" style={{ fill: mix(20) }} />

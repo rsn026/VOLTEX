@@ -11,8 +11,6 @@ import {
   Lock,
   LogIn,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   Smartphone,
   TriangleAlert,
@@ -225,8 +223,6 @@ export const IconPhone = fromLucide(Smartphone);
 export const IconUsers = fromLucide(Users);
 export const IconSignIn = fromLucide(LogIn);
 export const IconSignOut = fromLucide(LogOut);
-export const IconCollapse = fromLucide(PanelLeftClose);
-export const IconExpand = fromLucide(PanelLeftOpen);
 export const IconLeft = fromLucide(ChevronLeft);
 export const IconRight = fromLucide(ChevronRight);
 export const IconUp = fromLucide(ChevronUp);

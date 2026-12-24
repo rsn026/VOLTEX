@@ -3,35 +3,34 @@ import { useLocation } from "wouter";
 import { Button, Segments } from "@/components/vx/ui";
 import { setAuthReturn } from "@/lib/authReturn";
 import { CHAMPIONSHIP_TOTAL, loadChampionship } from "@/lib/championship";
-import { IconArrowLeft, IconCredits, IconSignIn, IconSignOut, IconTrophy } from "@/lib/icons";
-import { getNavItem, type NavTarget } from "./nav";
-import { Hint } from "./Sidebar";
+import { IconArrowLeft, IconCredits, IconGear, IconSignIn, IconSignOut, IconTrophy } from "@/lib/icons";
+import { SCREEN_TITLES, type NavTarget } from "./nav";
+import { Hint } from "./Hint";
 
 interface StatusBarProps {
   active: NavTarget;
+  backTo: NavTarget;
   balance: number;
-  onBack: () => void;
   onNavigate: (target: NavTarget) => void;
 }
 
-export function StatusBar({ active, balance, onBack, onNavigate }: StatusBarProps) {
-  const { label } = getNavItem(active);
+export function StatusBar({ active, backTo, balance, onNavigate }: StatusBarProps) {
   const completed = loadChampionship().completed.length;
 
   return (
     <header className="vx-topbar">
       {active !== "home" && (
         <>
-          <Button variant="ghost" size="sm" onClick={onBack} className="max-md:!px-2" aria-label="Back to main menu" data-testid="button-back">
+          <Button size="sm" onClick={() => onNavigate(backTo)} aria-label={`Back to ${SCREEN_TITLES[backTo].toLowerCase()}`} data-testid="button-back">
             <IconArrowLeft size={16} />
-            <span className="max-lg:hidden">Back</span>
+            Back
           </Button>
-          <h1 className="vx-heading truncate text-lg max-sm:sr-only">{label}</h1>
+          <h1 className="vx-heading truncate pl-1 text-lg max-sm:sr-only">{SCREEN_TITLES[active]}</h1>
         </>
       )}
 
-      <div className="ml-auto flex items-center gap-1">
-        <Hint label={`Championship: ${completed} of ${CHAMPIONSHIP_TOTAL} levels complete`} show side="bottom">
+      <div className="vx-hud">
+        <Hint label={`Championship: ${completed} of ${CHAMPIONSHIP_TOTAL} levels complete`}>
           <button
             type="button"
             className="vx-chip max-[480px]:hidden"
@@ -47,7 +46,7 @@ export function StatusBar({ active, balance, onBack, onNavigate }: StatusBarProp
             </span>
           </button>
         </Hint>
-        <Hint label="Credits. Open the shop" show side="bottom">
+        <Hint label="Credits. Open the shop">
           <button
             type="button"
             className="vx-chip"
@@ -63,6 +62,18 @@ export function StatusBar({ active, balance, onBack, onNavigate }: StatusBarProp
         </Hint>
         <span aria-hidden className="mx-1 h-6 w-px bg-line" />
         <Account from={active === "shop" ? "shop" : "menu"} />
+        <Hint label="Settings">
+          <button
+            type="button"
+            className="vx-chip !px-2.5 text-ink-2 hover:text-ink aria-[current=page]:text-cy"
+            aria-label="Settings"
+            aria-current={active === "settings" ? "page" : undefined}
+            onClick={() => onNavigate("settings")}
+            data-testid="button-settings"
+          >
+            <IconGear size={20} />
+          </button>
+        </Hint>
       </div>
     </header>
   );
@@ -101,7 +112,7 @@ function Account({ from }: { from: "menu" | "shop" }) {
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
   return (
     <>
-      <Hint label="Account and profile" show side="bottom">
+      <Hint label="Account and profile">
         <button type="button" className="vx-chip" onClick={() => openUserProfile()} aria-label={`${name}. Account and profile`} data-testid="button-profile">
           {user.hasImage ? (
             <img src={user.imageUrl} alt="" className="h-7 w-7 rounded-sm object-cover" />
@@ -113,7 +124,7 @@ function Account({ from }: { from: "menu" | "shop" }) {
           <span className="max-w-36 truncate max-md:hidden" data-testid="text-player-name">{name}</span>
         </button>
       </Hint>
-      <Hint label="Sign out" show side="bottom">
+      <Hint label="Sign out">
         <button
           type="button"
           className="vx-chip !px-2.5 text-ink-2 hover:text-ink"

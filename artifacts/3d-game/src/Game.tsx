@@ -16,10 +16,11 @@ import { audioManager } from "@/lib/audioManager";
 import { toast } from "@/lib/toast";
 import ToastViewport from "@/components/ToastViewport";
 import Shell from "@/components/shell/Shell";
-import type { NavTarget } from "@/components/shell/nav";
+import { parentOf, type NavTarget } from "@/components/shell/nav";
+import { useEscapeBack } from "@/lib/useEscapeBack";
 
 type Screen = "menu" | "game" | "leaderboard" | "multiplayer" | "garage" | "shop" | "settings";
-type MenuView = "main" | "championship" | "freeRace";
+type MenuView = "main" | "play" | "championship" | "freeRace";
 
 export default function Game() {
   const [screen, setScreen] = useState<Screen>(() =>
@@ -30,6 +31,7 @@ export default function Game() {
   const [aiDifficulty, setAiDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">("MEDIUM");
   const [balance, setBalance] = useState(() => loadEconomy().balance);
   const [menuView, setMenuView] = useState<MenuView>("main");
+  const [settingsFrom, setSettingsFrom] = useState<NavTarget>("home");
   const multiplayer = useMultiplayer();
   const { state: mpState } = multiplayer;
 
@@ -160,14 +162,20 @@ export default function Game() {
     setScreen("game");
   };
 
+  const active: NavTarget | null =
+    screen === "game" ? null : screen === "menu" ? (menuView === "main" ? "home" : menuView) : screen;
+  const backTo = active === "settings" ? settingsFrom : parentOf(active ?? "home");
+
   const goTo = (target: NavTarget) => {
+    if (target === active) return;
+    if (target === "settings" && active) setSettingsFrom(active);
     if (screen === "multiplayer" && target !== "multiplayer") {
       if (mpState.roomCode) toast.info(`You left room ${mpState.roomCode}`);
       multiplayer.disconnect();
       multiplayer.resetRace();
     }
     setBalance(loadEconomy().balance);
-    if (target === "home" || target === "championship" || target === "freeRace") {
+    if (target === "home" || target === "play" || target === "championship" || target === "freeRace") {
       setMenuView(target === "home" ? "main" : target);
       setScreen("menu");
     } else {
@@ -189,7 +197,10 @@ export default function Game() {
     multiplayer.connect(name, action, mapId, code);
   };
 
-  if (screen === "game") {
+  // In a room, leaving takes a deliberate click: a stray Esc should not drop it.
+  useEscapeBack(active !== null && active !== "home" && !mpState.roomCode, () => goTo(backTo));
+
+  if (active === null) {
     return (
       <div className="h-[100dvh] w-full overflow-hidden">
         <GamePage
@@ -203,11 +214,9 @@ export default function Game() {
     );
   }
 
-  const active: NavTarget = screen === "menu" ? (menuView === "main" ? "home" : menuView) : screen;
-
   return (
     <>
-      <Shell active={active} balance={balance} onBack={() => goTo("home")} onNavigate={goTo}>
+      <Shell active={active} backTo={backTo} balance={balance} onNavigate={goTo}>
         {screen === "menu" && (
           <MenuPage
             view={menuView}
@@ -224,7 +233,7 @@ export default function Game() {
             selectedMapId={selectedMap.id}
             onConnect={handleConnect}
             onStartRace={multiplayer.startRace}
-            onBack={() => goTo("home")}
+            onBack={() => goTo("play")}
           />
         )}
         {screen === "garage" && <GaragePage onBalanceChange={setBalance} />}

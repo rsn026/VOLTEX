@@ -1,16 +1,6 @@
-import {
-  IconFlag,
-  IconGarage,
-  IconGear,
-  IconHome,
-  IconNetwork,
-  IconPodium,
-  IconShop,
-  IconTrophy,
-} from "@/lib/icons";
-
 export type NavTarget =
   | "home"
+  | "play"
   | "championship"
   | "freeRace"
   | "multiplayer"
@@ -19,28 +9,19 @@ export type NavTarget =
   | "leaderboard"
   | "settings";
 
-export interface NavItem {
-  id: NavTarget;
-  label: string;
-  Icon: typeof IconFlag;
-}
+export const SCREEN_TITLES: Record<NavTarget, string> = {
+  home: "Main menu",
+  play: "Select mode",
+  championship: "Championship",
+  freeRace: "Free race",
+  multiplayer: "Multiplayer",
+  garage: "Garage",
+  shop: "Shop",
+  leaderboard: "Records",
+  settings: "Settings",
+};
 
-/** Grouped as: start here, race, prepare, everything else. */
-export const NAV_GROUPS: NavItem[][] = [
-  [{ id: "home", label: "Main menu", Icon: IconHome }],
-  [
-    { id: "championship", label: "Championship", Icon: IconTrophy },
-    { id: "freeRace", label: "Free race", Icon: IconFlag },
-    { id: "multiplayer", label: "Multiplayer", Icon: IconNetwork },
-  ],
-  [
-    { id: "garage", label: "Garage", Icon: IconGarage },
-    { id: "shop", label: "Shop", Icon: IconShop },
-    { id: "leaderboard", label: "Records", Icon: IconPodium },
-  ],
-  [{ id: "settings", label: "Settings", Icon: IconGear }],
-];
-
-export function getNavItem(id: NavTarget): NavItem {
-  return NAV_GROUPS.flat().find((item) => item.id === id)!;
+/** Where BACK and Esc lead. Settings instead returns to wherever it was opened. */
+export function parentOf(screen: NavTarget): NavTarget {
+  return screen === "championship" || screen === "freeRace" || screen === "multiplayer" ? "play" : "home";
 }
