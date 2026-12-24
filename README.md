@@ -13,8 +13,6 @@ Race three rivals across four circuits, climb a 20-level championship, upgrade y
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle-4169E1?logo=postgresql&logoColor=white)
 
-![VOLTEX main menu](docs/screenshots/main-menu.jpg)
-
 </div>
 
 ## Contents
